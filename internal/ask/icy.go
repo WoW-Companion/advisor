@@ -98,6 +98,8 @@ type guideTools struct {
 	mu    sync.Mutex
 	pages []Source
 	tries int
+	// searches are the search pages read to find a page; errs the fetches that failed (refused, HTTP error)
+	searches, errs []string
 }
 
 // Source is a guide page an answer read: its title and address.
@@ -140,6 +142,7 @@ func (t *guideTools) Call(ctx context.Context, name string, args json.RawMessage
 	}
 	u, err := AllowedGuideURL(in.URL)
 	if err != nil {
+		t.fail(strings.TrimSpace(in.URL) + " (refused)")
 		return err.Error(), true, nil
 	}
 	t.mu.Lock()
@@ -151,20 +154,27 @@ func (t *guideTools) Call(ctx context.Context, name string, args json.RawMessage
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
 	if err != nil {
+		t.fail(u.String() + " (" + err.Error() + ")")
 		return err.Error(), true, nil
 	}
 	req.Header.Set("User-Agent", "wowc-advisor")
 	resp, err := t.hc.Do(req)
 	if err != nil {
+		t.fail(u.String() + " (couldn't be reached)")
 		return "couldn't read the page", true, nil
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
+		t.fail(u.String() + " (the page answered " + resp.Status + ")")
 		return "the page answered " + resp.Status, true, nil
 	}
 	body, _ := io.ReadAll(io.LimitReader(resp.Body, 2<<20))
 	t.mu.Lock()
-	t.pages = append(t.pages, Source{Title: pageTitle(string(body), guideSite(u)), URL: u.String()})
+	if isSearchURL(u) {
+		t.searches = append(t.searches, u.String())
+	} else {
+		t.pages = append(t.pages, Source{Title: pageTitle(string(body), guideSite(u)), URL: u.String()})
+	}
 	t.mu.Unlock()
 	return pageText(string(body), 20000), false, nil
 }
@@ -174,6 +184,48 @@ func (t *guideTools) Pages() []Source {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	return append([]Source(nil), t.pages...)
+}
+
+func (t *guideTools) fail(what string) {
+	t.mu.Lock()
+	t.errs = append(t.errs, what)
+	t.mu.Unlock()
+}
+
+// Note is what the check reports besides the pages read: that none matched (with the searches tried) and
+// each fetch that failed.
+func (t *guideTools) Note() string {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return CheckNote(t.pages, t.searches, t.errs)
+}
+
+func isSearchURL(u *url.URL) bool { return strings.HasSuffix(u.Path, "/search") }
+
+// CheckNote is the line a guide check adds under its answer besides the Sources line: "No Icy Veins or
+// Wowhead WoW Forever page covers this" (and the searches tried) when no page was read, and each fetch that
+// failed. "" when pages were read and none failed.
+func CheckNote(pages []Source, searches, errs []string) string {
+	var parts []string
+	if len(pages) == 0 {
+		s := "No Icy Veins or Wowhead WoW Forever page covers this."
+		if len(searches) > 0 {
+			s += " Searches tried: " + strings.Join(searches, "; ") + "."
+		}
+		parts = append(parts, s)
+	}
+	if len(errs) > 0 {
+		parts = append(parts, "Couldn't read: "+strings.Join(errs, "; ")+".")
+	}
+	return strings.Join(parts, " ")
+}
+
+// WithCheckNote ends the answer with the note, once.
+func WithCheckNote(answer, note string) string {
+	if note == "" || strings.Contains(answer, note) {
+		return answer
+	}
+	return strings.TrimRight(answer, " \n") + "\n\n" + note
 }
 
 var titleRE = regexp.MustCompile(`(?is)<title[^>]*>(.*?)</title>`)
@@ -252,8 +304,19 @@ func IcyPage(urls []string) string {
 func GuidePages(urls []string) []Source {
 	var out []Source
 	for _, u := range urls {
-		if p, err := AllowedGuideURL(u); err == nil {
+		if p, err := AllowedGuideURL(u); err == nil && !isSearchURL(p) {
 			out = append(out, Source{Title: guideSite(p), URL: p.String()})
+		}
+	}
+	return out
+}
+
+// GuideSearches are the allowed search pages among urls.
+func GuideSearches(urls []string) []string {
+	var out []string
+	for _, u := range urls {
+		if p, err := AllowedGuideURL(u); err == nil && isSearchURL(p) {
+			out = append(out, p.String())
 		}
 	}
 	return out

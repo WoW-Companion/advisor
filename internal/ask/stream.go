@@ -35,6 +35,8 @@ type Usage struct {
 	Saved    string   // the line a successful set_character_profile returned, for the end of the answer
 	Pages    []string // the web pages a CLI client read for the guides, in order
 	Sources  []Source // the guide pages the fetch tool read for an API client, in order
+	Check    string   // the guide check's note: no page matched, or a fetch failed; "" when the client reported none
+	Checked  bool     // an API client ran a guide check, so Check is complete
 	Entities []Entity // what the answer's tools touched, oldest first (empty when the client shows no tool trace)
 }
 

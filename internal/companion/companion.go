@@ -731,6 +731,9 @@ func (s *Server) answer(id, client string, t *turn, req askRequest, history stri
 	if err == nil {
 		text = ask.GuardAnswer(ac, req.Character, text)
 		text = ask.WithSources(text, sources)
+		if note := guideNote(q, ac, usage, sources); note != "" {
+			text = ask.WithCheckNote(text, note)
+		}
 	}
 	e.Answer, e.Streamed, e.Status = ask.WithSaved(text, usage.Saved), streamed, "done"
 	if s.settings().Usage {
@@ -763,6 +766,18 @@ func (s *Server) answer(id, client string, t *turn, req askRequest, history stri
 	}
 	s.mu.Unlock()
 	t.emit("done", e, true)
+}
+
+// guideNote is the line that reports a guide check beside the Sources line: that no page matched, or that a
+// fetch failed. A client that did not report its reads gets no claim either way.
+func guideNote(q ask.Question, ac ask.Config, usage ask.Usage, sources []ask.Source) string {
+	switch {
+	case usage.Checked:
+		return usage.Check
+	case q.Icy && ask.ClientName(ac.Command) == "claude" && ac.API == nil:
+		return ask.CheckNote(sources, ask.GuideSearches(usage.Pages), nil)
+	}
+	return ""
 }
 
 // stream sends a turn's events as Server-Sent Events: chunk events as text arrives, then one done.

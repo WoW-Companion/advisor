@@ -531,8 +531,14 @@ const KnowHowRule = " This is a question about how the game works, not about the
 	"Attach tactics only to the bosses and creatures listed in the facts, and leave out anything you are not sure exists in WoW Forever. " +
 	"Tailor it to the saved class, role and spec (a Fury warrior is a damage dealer by default: threat, and the interrupts they have at their level). " +
 	"When the player is under the level, give one line, \"You're N; it opens around M.\", then the full plan for when they are ready. " +
-	"Write the answer itself plainly and never comment on where the information comes from: a source line is added under it for you. "
+	"Write the answer itself plainly and never comment on where the information comes from: a source line is added under it for you. " + GapRule
+
+// GapRule keeps an answer from stating as fact what neither the facts nor a guide page holds.
+const GapRule = " Never state as fact what neither the facts nor a guide page you read says. When the facts hold no reward, vendor or reputation data for a quest line or faction, " +
+	"say that gap in one line (\"the game data has no quest rewards for these lines\"); never claim that no reward suits the player's class, that one line is harder or easier to combine with another, or any other mechanic you cannot point to. "
 
 // IcyRule is added when the player pressed Check guides: the same question, refined from the guides.
 const IcyRule = " The player asked you to check the guides: read the matching WoW Forever guide at icy-veins.com/wow-forever/ or wowhead.com/forever/ with your web or fetch tool (at most 3 pages), " +
-	"refine the tactics from it, and keep our facts over anything it says that differs. Paraphrase it and quote at most one short phrase per source. Fetch nothing else. "
+	"refine the tactics from it, and keep our facts over anything it says that differs. Paraphrase it and quote at most one short phrase per source. Fetch nothing else. " +
+	"Search first (https://www.wowhead.com/forever/search?q=<the subject's words>) to find the page. When no page matches, answer from our facts alone and claim nothing from a guide; " +
+	"never say which pages you read or that you found none: the line under the answer reports it. "
