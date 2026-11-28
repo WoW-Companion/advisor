@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.108
+
+- Training errands skip recipes you already know, even if an old trainer visit offers them.
+- Class training a city cannot serve now goes to Later, naming cities with your trainer.
+
 ## 0.7.107
 
 - A quest you abandoned is no longer offered again as a pick-up until you unhide it.
