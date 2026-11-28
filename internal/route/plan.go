@@ -278,6 +278,7 @@ type spot struct {
 	approx   bool          // placed at a subzone's centre named in the quest text, not at the objective's own spot
 	zoneOnly bool          // no position anywhere: the zone is all that is known, so no coordinates are shown
 	trip     *questie.Trip // a turn-in that is a journey: nothing to do, handed in elsewhere (never merged with an ordinary one)
+	wait     string        // on a turn-in: what it waits for ("Friendly"), shown in its label
 	unplaced bool          // an objective with no known location: never routed, listed under Find
 	npc      int           // the NPC's id, on a pick-up or turn-in; 0 when unknown
 	ready    bool          // a turn-in for a quest in the log that is done: it can be handed in now
@@ -306,6 +307,9 @@ type quest struct {
 	done     bool   // the log says every objective is done
 	hint     string // Questie's own objective text, for a quest with no place
 	event    bool   // a holiday-event quest the player opted in to: optional, after the rest
+
+	repNotes []string // open reputation objectives, as notes: never stops
+	repNeed  string   // the level the turn-in waits for ("Friendly"); "" when no reputation objective is open
 
 	// Pick-up facts (an unstarted quest): the dungeon it leads to with its level range, the quest's
 	// XP from the table (0: unknown) and whether it is a holiday or festival quest.
@@ -413,6 +417,25 @@ func planWith(c character.Character, src source, opt Options) Plan {
 			}
 			continue
 		}
+		if pair, ok := rivalChoice(c, p.Basis.InLog, q.id); ok {
+			// Rival quests: the plan asks, the player chooses. Neither is routed until one is hidden.
+			why := pair.choiceWhy()
+			if q.id != min(pair.A.Quest, pair.B.Quest) {
+				why = "Rival quest: see the choice for " + pair.A.Side + " or " + pair.B.Side
+			}
+			p.Parked = append(p.Parked, parkedOf(q, lvl, ParkHidden, why))
+			continue
+		}
+		if len(q.repNotes) > 0 {
+			for _, n := range q.repNotes {
+				p.Notes = append(p.Notes, q.name+": "+n)
+			}
+			if t := q.turnin; t != nil {
+				t.wait = q.repNeed
+				later = append(later, t)
+				q.turnin = nil
+			}
+		}
 		if q.pickup == nil && !q.locked && !q.must && !deliveryOnly(q) {
 			if q.elite && !c.ElitesIncluded() {
 				p.Parked = append(p.Parked, parkedOf(q, lvl, ParkElite, "Elite: needs a group"))
@@ -439,7 +462,7 @@ func planWith(c character.Character, src source, opt Options) Plan {
 				sp.event = true
 			}
 		}
-		if len(q.chain()) > 0 || len(q.unplaced) > 0 {
+		if len(q.chain()) > 0 || len(q.unplaced) > 0 || len(q.repNotes) > 0 {
 			listed = append(listed, q)
 		}
 		if q.pickup != nil && !q.locked {
@@ -732,6 +755,9 @@ func stopOf(n int, s *spot) Stop {
 		st.Label = with("Turn in ", " to ")
 		if t := s.trip; t != nil {
 			st.Label = tripLabel(*t, strings.Join(s.names, ", "))
+		}
+		if s.wait != "" {
+			st.Label += " (needs " + s.wait + ")"
 		}
 	}
 	return st

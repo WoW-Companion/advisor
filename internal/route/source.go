@@ -408,6 +408,10 @@ func (s *questieSource) quests(c character.Character, at *questie.Where) []*ques
 		for _, o := range lq.Objectives {
 			if o.ObjectiveDone() {
 				done = append(done, strings.ToLower(o.Text))
+			} else if isReputationObjective(o) {
+				// A reputation level is reached by other steps, never a stop: a note, and the turn-in waits.
+				note, need := reputationNote(o)
+				q.repNotes, q.repNeed = append(q.repNotes, note), need
 			} else {
 				open = append(open, o.Text)
 			}
@@ -434,7 +438,7 @@ func (s *questieSource) quests(c character.Character, at *questie.Where) []*ques
 		if q.turnin != nil && ready && len(q.unplaced) == 0 {
 			q.turnin.ready, q.turnin.level = true, q.level
 		}
-		if !ready && len(q.objs) == 0 && len(q.unplaced) == 0 {
+		if !ready && len(q.objs) == 0 && len(q.unplaced) == 0 && q.repNeed == "" {
 			q.turnin = nil
 			q.unplaced = []*spot{{kind: KindObjective, unplaced: true, quests: []int{qq.ID}, names: []string{qq.Name}, label: "Finish " + qq.Name + " (location unknown)"}}
 		}
