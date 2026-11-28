@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/WoW-Companion/advisor/internal/character"
+	"github.com/WoW-Companion/advisor/internal/learn"
 	"github.com/WoW-Companion/advisor/internal/levelup"
 	"github.com/WoW-Companion/advisor/internal/questie"
 )
@@ -98,12 +99,20 @@ func addErrands(p *Plan, c character.Character, src source, opt Options, in shar
 				m, x, y, label, placed = cmp.Or(pl.Trainer.Map, cur), pl.Trainer.X, pl.Trainer.Y, "Train now with "+pl.Trainer.Name, true
 			}
 		}
-		if !placed {
-			if area := trainerArea(zone, c.Class); area != "" {
-				label += " (" + area + ")"
+		switch {
+		case placed || hasClassTrainer(c, zone):
+			if !placed {
+				if area := trainerArea(zone, c.Class); area != "" {
+					label += " (" + area + ")"
+				}
 			}
+			add(ErrandTrain, label, trainWhy(n), m, x, y)
+		default:
+			// The hub has no trainer for the class (a rogue in Thunder Bluff): a stop there could not be placed, so
+			// the training waits in "later" with the cities that have one.
+			p.Later = append(p.Later, Stop{N: len(p.Later) + 1, Kind: KindErrand, Label: classTrainingLater(c, zone, n), Place: zone,
+				X: NoPos, Y: NoPos, ZoneOnly: true, Errand: ErrandTrain})
 		}
-		add(ErrandTrain, label, trainWhy(n), m, x, y)
 	}
 	addProfessionTrainers(p, c, qs, opt, cur, zone, add)
 	if !c.BankCaptured {
@@ -207,4 +216,38 @@ var classQuarters = map[string]map[string]string{
 // trainerArea names the part of a city the class trainers are in, "" when it is not known.
 func trainerArea(zone, class string) string {
 	return classQuarters[strings.ToLower(strings.TrimSpace(zone))][strings.ToUpper(strings.TrimSpace(class))]
+}
+
+// hasClassTrainer is true when the city holds a trainer for the character's class. A character whose class or side
+// the table does not know keeps the stop, as before.
+func hasClassTrainer(c character.Character, zone string) bool {
+	cities := levelup.ClassCities(c.Faction, c.Class)
+	if len(cities) == 0 {
+		return true
+	}
+	for _, city := range cities {
+		if strings.EqualFold(city, strings.TrimSpace(zone)) {
+			return true
+		}
+	}
+	return false
+}
+
+// classTrainingLater words the training the hub cannot serve: the cities that have the class's trainer, those on the
+// zone's continent first. "Rogue training: Orgrimmar or Undercity, 3 new ranks".
+func classTrainingLater(c character.Character, zone string, n int) string {
+	cities := levelup.ClassCities(c.Faction, c.Class)
+	cont := learn.ContinentOf(zone)
+	sort.SliceStable(cities, func(i, j int) bool {
+		return cont != "" && learn.ContinentOf(cities[i]) == cont && learn.ContinentOf(cities[j]) != cont
+	})
+	if len(cities) > 2 {
+		cities = cities[:2]
+	}
+	class := strings.ToUpper(c.Class[:min(1, len(c.Class))]) + strings.ToLower(c.Class[min(1, len(c.Class)):])
+	what := strconv.Itoa(n) + " new ranks"
+	if n == 1 {
+		what = "1 new rank"
+	}
+	return class + " training: " + strings.Join(cities, " or ") + ", " + what
 }

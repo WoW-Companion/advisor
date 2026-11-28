@@ -221,7 +221,7 @@ func (p *planner) applyObserved(recipes []Recipe) (known map[int64]bool, only ma
 	only = map[string]bool{}
 	for i := range recipes {
 		r := &recipes[i]
-		e, ok := p.c.Recipe(p.prof, r.Name)
+		e, ok := p.c.RecipeEntry(p.prof, r.SpellID, r.Name, r.CreatesItem)
 		if !ok {
 			if r.CreatesItem != 0 && p.c.LikelyKnowsMaker(p.prof, r.CreatesItem) {
 				// No recipe list was captured and the product is in the bags or bank: the recipe is probably known.
