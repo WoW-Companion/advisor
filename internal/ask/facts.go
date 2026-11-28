@@ -44,7 +44,7 @@ func Facts(cfg Config, q Question) string {
 	}
 	c, f := cc.c, cc.f
 	if cc.ds == nil {
-		return NoDataFacts + "\n\n" + subjectFacts(cfg, cc, q) + capRunes(brief.Character(c, f.ClientOf(c), time.Now()), FactsBudget)
+		return NoDataFacts + "\n\n" + subjectFacts(cfg, cc, q) + strings.TrimPrefix(join(GuideGapFacts(q.Text))+"\n\n", "\n\n") + capRunes(brief.Character(c, f.ClientOf(c), time.Now()), FactsBudget)
 	}
 	all := advice.WhatsNextWith(c, cc.ds, cc.qx)
 	var plan route.Plan
@@ -60,7 +60,7 @@ func Facts(cfg Config, q Question) string {
 	if g, ok := digest.FindGiver(c, cc.qx, digest.PlanQuests(all), digest.PlanNPCs(all)); ok {
 		giver = "Quest giver with something for the character now (not in the plan): " + g.Text() + "."
 	}
-	return capRunes(subjectFacts(cfg, cc, q)+brief.Character(c, f.ClientOf(c), time.Now())+"\n\n"+styleLine(c)+join(seasonalFacts(c, cc.qx))+join(bagFacts(c, cc.ds))+join(protectedFacts(cc, q.Text))+join(WeaponFacts(c, cc.ds, q.Text))+join(professionPlanFacts(cc, q.Text))+join(talentFacts(c, cc.ds))+join(talentBuildFacts(c, cc.ds, q.Text))+join(StandingFacts(c, q.Text))+join(LootRollFacts(c, cc.ds, q.Text))+join(ItemTooltipFacts(cc.ds, q.Text))+join(DisenchantFacts(cc.ds, q.Text))+join(GatherFacts(cc.ds, q.Text))+join(RecipeSkillFacts(cc.ds, q.Text))+join(SetFacts(cc.ds, q.Text))+join(CreatureFacts(cc.ds, q.Text))+join(LimitFacts(q.Text))+join(NamedQuestFacts(cc.ds, q.Text))+join(TrainerWhereFacts(c, q.Text))+join(SummonStoneFacts(cc.ds, q.Text))+join(ProficiencyFacts(c, cc.ds, q.Text))+join(AmmoBagFacts(cc.ds, q.Text))+"\n\n"+next+join(trainFacts(cc))+join(giver), FactsBudget)
+	return capRunes(subjectFacts(cfg, cc, q)+brief.Character(c, f.ClientOf(c), time.Now())+"\n\n"+styleLine(c)+join(seasonalFacts(c, cc.qx))+join(bagFacts(c, cc.ds))+join(protectedFacts(cc, q.Text))+join(WeaponFacts(c, cc.ds, q.Text))+join(professionPlanFacts(cc, q.Text))+join(talentFacts(c, cc.ds))+join(talentBuildFacts(c, cc.ds, q.Text))+join(StandingFacts(c, q.Text))+join(LootRollFacts(c, cc.ds, q.Text))+join(ItemTooltipFacts(cc.ds, q.Text))+join(DisenchantFacts(cc.ds, q.Text))+join(GatherFacts(cc.ds, q.Text))+join(RecipeSkillFacts(cc.ds, q.Text))+join(SetFacts(cc.ds, q.Text))+join(CreatureFacts(cc.ds, q.Text))+join(LimitFacts(q.Text))+join(NamedQuestFacts(cc.ds, q.Text))+join(GuideGapFacts(q.Text))+join(TrainerWhereFacts(c, q.Text))+join(SummonStoneFacts(cc.ds, q.Text))+join(ProficiencyFacts(c, cc.ds, q.Text))+join(AmmoBagFacts(cc.ds, q.Text))+"\n\n"+next+join(trainFacts(cc))+join(giver), FactsBudget)
 }
 
 func join(s string) string {
@@ -276,6 +276,14 @@ func (c Config) Prompt(q Question) string {
 
 // PromptGround is Prompt and the grounding of a know-how question (the zero Grounding for any other).
 func (c Config) PromptGround(q Question) (string, Grounding) {
+	p, g := c.promptGround(q)
+	if !q.Icy && c.guidesFor(q) {
+		p = withGuideRule(p)
+	}
+	return p, g
+}
+
+func (c Config) promptGround(q Question) (string, Grounding) {
 	p := PromptWithFacts(q, c.Options.Length, Facts(c, q))
 	g := GroundFor(c, q)
 	if TalentQuestion(q.Text) {

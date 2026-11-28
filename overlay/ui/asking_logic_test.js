@@ -210,7 +210,7 @@ console.log('ok');
   console.log('working line ok');
 }
 
-// The source line and the Check Icy Veins button: the line is the server's, the link only for an Icy
+// The source line and the Check guides button: the line is the server's, the link only for an Icy
 // Veins WoW Forever page, and the button only when offered.
 {
   const url = 'https://www.icy-veins.com/wow-forever/ragefire-chasm';
@@ -218,21 +218,18 @@ console.log('ok');
   const plain = A.sourceLine(doc, { footer: 'Tactics: general WoW knowledge · Levels and bosses: your game', icy_offer: true }, () => asked.push(1));
   assert.strictEqual(plain.length, 2);
   assert.strictEqual(plain[0].textContent, 'Tactics: general WoW knowledge · Levels and bosses: your game');
-  assert.strictEqual(plain[1].textContent, 'Check Icy Veins');
+  assert.strictEqual(plain[1].textContent, 'Check guides');
   plain[1].onclick();
   assert.deepStrictEqual(asked, [1]);
   assert(plain[1].disabled, 'one press only');
   assert.strictEqual(A.sourceLine(doc, { footer: 'x', icy_offer: false }, () => {}).length, 1, 'no button when the client cannot browse');
   assert.strictEqual(A.sourceLine(doc, { footer: '', icy_offer: false }, () => {}).length, 0);
-  const checked = A.sourceLine(doc, { footer: 'Tactics: guides', sources: [{ title: 'Ragefire Chasm', url }] }, () => {});
-  assert.strictEqual(checked.length, 2);
-  assert.strictEqual(checked[1].textContent, 'Sources: Ragefire Chasm');
-  assert.strictEqual(checked[1].children[0].href, url);
-  const evil = A.sourceLine(doc, { footer: 'a', sources: [{ title: 'x', url: 'https://evil.example/wow-forever/x' }] }, () => {});
-  assert(evil[1].children.every(c => c.tag !== 'a'), 'a link only to the guide sites');
-  const none = A.sourceLine(doc, { footer: 'Tactics: general WoW knowledge', check_note: 'No Icy Veins or Wowhead WoW Forever page covers this.' }, () => {});
-  assert.strictEqual(none.length, 2);
-  assert.strictEqual(none[1].textContent, 'No Icy Veins or Wowhead WoW Forever page covers this.');
+  const checked = A.sourceLine(doc, { footer: 'Tactics: general WoW knowledge · Icy Veins', source_url: url }, () => {});
+  assert.strictEqual(checked.length, 1);
+  assert.strictEqual(checked[0].children[0].href, url);
+  assert.strictEqual(checked[0].textContent, 'Tactics: general WoW knowledge · Icy Veins');
+  const evil = A.sourceLine(doc, { footer: 'a · Icy Veins', source_url: 'https://evil.example/wow-forever/x' }, () => {});
+  assert.strictEqual(evil[0].children.length, 0, 'a link only to Icy Veins');
 }
 
 // Time chips: under a What next? answer only, one per session length, each asking a plain question.

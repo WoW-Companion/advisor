@@ -139,7 +139,7 @@ func TestFooterIsBuiltFromTheGrounding(t *testing.T) {
 		{Grounding{KnowHow: true, Levels: true, Bosses: true, Quests: true, Drops: true}, "Tactics: general WoW knowledge · Levels, bosses, quests and drops: your game"},
 		{Grounding{KnowHow: true, Levels: true, Bosses: true}, "Tactics: general WoW knowledge · Levels and bosses: your game"},
 		{Grounding{KnowHow: true}, "Tactics: general WoW knowledge"},
-		{Grounding{KnowHow: true, Bosses: true, Guides: true}, "Tactics: guides · Bosses: your game"},
+		{Grounding{KnowHow: true, Bosses: true, IcyURL: "https://www.icy-veins.com/wow-forever/x"}, "Tactics: general WoW knowledge · Bosses: your game · Icy Veins"},
 		{Grounding{KnowHow: true, Quests: true, Seen: true}, "Tactics: general WoW knowledge · Quests: your game · Trainers, vendors, gathering and quest givers: seen by you"},
 		{Grounding{}, ""},
 	} {
@@ -174,24 +174,24 @@ func TestIcyFetchRefusesOtherHostsAndPaths(t *testing.T) {
 	for _, u := range []string{"https://example.com/wow-forever/x", "https://www.icy-veins.com/wow-classic/x", "https://www.icy-veins.com/", "https://www.icy-veins.com/wow-forever/",
 		"http://www.icy-veins.com/wow-forever/x", "https://www.icy-veins.com.evil.example/wow-forever/x", "https://www.icy-veins.com/wow-forever/../wow/x",
 		"https://user@www.icy-veins.com/wow-forever/x", "https://www.icy-veins.com:8443/wow-forever/x", "file:///etc/passwd", ""} {
-		if _, err := AllowedIcyURL(u); err == nil {
+		if _, err := AllowedGuideURL(u); err == nil {
 			t.Errorf("%q was allowed", u)
 		}
 	}
-	if _, err := AllowedIcyURL("https://www.icy-veins.com/wow-forever/ragefire-chasm"); err != nil {
+	if _, err := AllowedGuideURL("https://www.icy-veins.com/wow-forever/ragefire-chasm"); err != nil {
 		t.Errorf("a guide page was refused: %v", err)
 	}
-	tools := newIcyTools(nil, nil)
+	tools := newGuideTools(nil, nil)
 	args, _ := json.Marshal(map[string]string{"url": "https://example.com/wow-forever/x"})
-	text, isErr, err := tools.Call(context.Background(), IcyTool, args)
-	if err != nil || !isErr || !strings.Contains(text, "icy-veins.com/wow-forever") || len(tools.Check().Pages) != 0 {
+	text, isErr, err := tools.Call(context.Background(), GuideTool, args)
+	if err != nil || !isErr || !strings.Contains(text, "wowhead.com/forever") || len(tools.Pages()) != 0 {
 		t.Errorf("refusal = %q %v %v", text, isErr, err)
 	}
 }
 
-func TestIcyToolListedAndClaudeArgv(t *testing.T) {
-	defs, err := newIcyTools(emptyTools{}, nil).List(context.Background())
-	if err != nil || len(defs) != 1 || defs[0].Name != IcyTool {
+func TestGuideToolListedAndClaudeArgv(t *testing.T) {
+	defs, err := newGuideTools(emptyTools{}, nil).List(context.Background())
+	if err != nil || len(defs) != 1 || defs[0].Name != GuideTool {
 		t.Errorf("tools %v %v", defs, err)
 	}
 	argv := WithBrowse(Argv(Presets["claude"], "p", "mcp.json"), Presets["claude"])
@@ -201,6 +201,9 @@ func TestIcyToolListedAndClaudeArgv(t *testing.T) {
 	}
 	if strings.Join(WithBrowse(Presets["codex"], Presets["codex"]), " ") != strings.Join(Presets["codex"], " ") {
 		t.Error("codex argv changed")
+	}
+	if IcyPage([]string{"https://example.com/a", "https://www.icy-veins.com/wow-forever/x"}) != "https://www.icy-veins.com/wow-forever/x" || IcyPage([]string{"https://example.com/a"}) != "" {
+		t.Error("IcyPage")
 	}
 }
 

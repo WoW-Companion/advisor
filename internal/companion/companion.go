@@ -108,14 +108,13 @@ type Entry struct {
 	UsageTip  string `json:"usage_tip,omitempty"` // the usage line's tooltip: cached tokens are cheaper but may still count
 	Usage     string `json:"usage,omitempty"`     // "≈3.1k tokens · haiku": tokens when the CLI reported them, and the model; only with the setting on
 	// Footer is the small line under a know-how answer, built by the server from what grounded it;
-	// Sources are the guide pages a guide check read (title and link), CheckNote says that none matched
-	// or that a fetch failed. IcyOffer shows the Check Icy Veins button.
-	Footer    string          `json:"footer,omitempty"`
-	Sources   []ask.GuidePage `json:"sources,omitempty"`
-	CheckNote string          `json:"check_note,omitempty"`
-	IcyOffer  bool            `json:"icy_offer,omitempty"`
-	Notice    string          `json:"notice,omitempty"` // a one-line notice, e.g. the reasoning setting was dropped
-	At        int64           `json:"at"`
+	// SourceURL is the Icy Veins page when the answer was checked against it (the line's last part
+	// links there). IcyOffer shows the Check guides button.
+	Footer    string `json:"footer,omitempty"`
+	SourceURL string `json:"source_url,omitempty"`
+	IcyOffer  bool   `json:"icy_offer,omitempty"`
+	Notice    string `json:"notice,omitempty"` // a one-line notice, e.g. the reasoning setting was dropped
+	At        int64  `json:"at"`
 	// Needs is set, with Status "needs", when the question needs a play style the character has not
 	// saved: the choices to show as buttons. No AI call was made. Saving the choice (POST /api/profile)
 	// asks the question again, once, and says so with a "reask" event.
@@ -273,6 +272,7 @@ type Server struct {
 	digest    DigestState
 	opts      ask.Options
 	usageOn   bool
+	guidesOn  bool // the setting "Look up guides when my data has no answer"
 	setup     setupCache
 	data      dataState
 	planKeys  map[string]map[string]bool // character -> every step of its current plan, for "N new steps"
@@ -294,7 +294,7 @@ func New(cfg Config) *Server {
 	s := &Server{cfg: cfg, Token: hex.EncodeToString(b), turns: map[string]*turn{}, busy: map[string]bool{}, pending: map[string]askRequest{}, subs: map[chan event]bool{}}
 	s.data.dir = cfg.Dataset
 	s.digest = DigestState{Enabled: cfg.AutoDigest}
-	s.opts, s.usageOn = cfg.Ask.Options.Normalize(), !cfg.NoUsage
+	s.opts, s.usageOn, s.guidesOn = cfg.Ask.Options.Normalize(), !cfg.NoUsage, true
 	s.digest.Status = s.digestStatus(cfg.AutoDigest)
 	return s
 }
@@ -650,7 +650,7 @@ type askRequest struct {
 	// character's suggested asks gets that entry's ref without it.
 	Ref string `json:"ref,omitempty"`
 	// Icy asks the same question again with the AI client allowed to read the matching Icy Veins
-	// WoW Forever guide (the Check Icy Veins button).
+	// WoW Forever guide (the Check guides button).
 	Icy bool `json:"icy,omitempty"`
 }
 
@@ -724,8 +724,16 @@ func (s *Server) answer(id, client string, t *turn, req askRequest, history stri
 	text, streamed, usage, err := ask.RespondUsage(s.ctx, ac, q, prompt, s.cfg.Stream, func(chunk string) {
 		t.emit("chunk", map[string]string{"text": chunk}, false)
 	})
+	sources := usage.Sources
+	if len(sources) == 0 {
+		sources = ask.GuidePages(usage.Pages)
+	}
 	if err == nil {
 		text = ask.GuardAnswer(ac, req.Character, text)
+		text = ask.WithSources(text, sources)
+		if note := guideNote(q, ac, usage, sources); note != "" {
+			text = ask.WithCheckNote(text, note)
+		}
 	}
 	e.Answer, e.Streamed, e.Status = ask.WithSaved(text, usage.Saved), streamed, "done"
 	if s.settings().Usage {
@@ -735,11 +743,8 @@ func (s *Server) answer(id, client string, t *turn, req askRequest, history stri
 		}
 	}
 	e.Notice = usage.Notice
-	if err == nil {
-		e.Sources, e.CheckNote = usage.CheckReport(q.Icy)
-	}
-	if err == nil && ground.KnowHow {
-		ground.Guides = usage.Check.Used()
+	if err == nil && (ground.KnowHow || len(sources) > 0) {
+		ground.Guides = len(sources) > 0
 		e.Footer = ground.Footer()
 		e.IcyOffer = ground.Offer() && ask.CanBrowse(ac)
 	}
@@ -761,6 +766,18 @@ func (s *Server) answer(id, client string, t *turn, req askRequest, history stri
 	}
 	s.mu.Unlock()
 	t.emit("done", e, true)
+}
+
+// guideNote is the line that reports a guide check beside the Sources line: that no page matched, or that a
+// fetch failed. A client that did not report its reads gets no claim either way.
+func guideNote(q ask.Question, ac ask.Config, usage ask.Usage, sources []ask.Source) string {
+	switch {
+	case usage.Checked:
+		return usage.Check
+	case q.Icy && ask.ClientName(ac.Command) == "claude" && ac.API == nil:
+		return ask.CheckNote(sources, ask.GuideSearches(usage.Pages), nil)
+	}
+	return ""
 }
 
 // stream sends a turn's events as Server-Sent Events: chunk events as text arrives, then one done.

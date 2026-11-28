@@ -170,3 +170,21 @@ func TestSeasonalToggleRoundTrip(t *testing.T) {
 		t.Error("off not saved")
 	}
 }
+
+func TestGuideLookupSettingDefaultsOnAndReachesTheAsk(t *testing.T) {
+	s := New(Config{Ask: ask.Config{Command: []string{"claude"}}})
+	if !s.settings().Guides || !s.askCfg().Guides {
+		t.Fatal("the guide lookup should start on")
+	}
+	post := func(body string) {
+		s.setSettings(httptest.NewRecorder(), httptest.NewRequest("POST", "/api/settings", strings.NewReader(body)))
+	}
+	post(`{"length":"brief","guides":false}`)
+	if s.settings().Guides || s.askCfg().Guides {
+		t.Error("the setting did not turn off")
+	}
+	post(`{"length":"brief"}`)
+	if s.askCfg().Guides {
+		t.Error("a request without the setting changed it")
+	}
+}

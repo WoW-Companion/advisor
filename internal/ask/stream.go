@@ -25,16 +25,19 @@ func Respond(ctx context.Context, cfg Config, q Question, prompt string, stream 
 
 // Usage is what the CLI reported for one ask. Tokens is zero when it reported nothing.
 type Usage struct {
-	Tokens   int         // input, output and cache tokens together
-	In       int         // fresh input: new input plus tokens written to the cache
-	Out      int         // output
-	Cached   int         // tokens read from the cache
-	CostUSD  float64     // total_cost_usd, when reported
-	Model    string      // the model that ran: reported by Claude, else the one the command line selected
-	Notice   string      // a one-line notice for the player, e.g. a rejected flag that was dropped
-	Saved    string      // the line a successful set_character_profile returned, for the end of the answer
-	Check    *GuideCheck // what the guide check read or tried; nil when none ran or the client did not report it
-	Entities []Entity    // what the answer's tools touched, oldest first (empty when the client shows no tool trace)
+	Tokens   int      // input, output and cache tokens together
+	In       int      // fresh input: new input plus tokens written to the cache
+	Out      int      // output
+	Cached   int      // tokens read from the cache
+	CostUSD  float64  // total_cost_usd, when reported
+	Model    string   // the model that ran: reported by Claude, else the one the command line selected
+	Notice   string   // a one-line notice for the player, e.g. a rejected flag that was dropped
+	Saved    string   // the line a successful set_character_profile returned, for the end of the answer
+	Pages    []string // the web pages a CLI client read for the guides, in order
+	Sources  []Source // the guide pages the fetch tool read for an API client, in order
+	Check    string   // the guide check's note: no page matched, or a fetch failed; "" when the client reported none
+	Checked  bool     // an API client ran a guide check, so Check is complete
+	Entities []Entity // what the answer's tools touched, oldest first (empty when the client shows no tool trace)
 }
 
 // UsageTip is the tooltip of the usage line.
@@ -95,7 +98,7 @@ func RespondUsage(ctx context.Context, cfg Config, q Question, prompt string, st
 
 func respondOne(ctx context.Context, cfg Config, q Question, prompt string, stream bool, onText func(string)) (text string, streamed bool, usage Usage, err error) {
 	if cfg.API != nil {
-		return respondAPI(ctx, cfg, prompt, q.Icy, onText)
+		return respondAPI(ctx, cfg, prompt, cfg.guidesFor(q), onText)
 	}
 	usage.Model = ModelUsed(cfg.Command, cfg.Options)
 	cfg.Notice = func(n string) { usage.Notice = n }
@@ -113,8 +116,7 @@ func respondOne(ctx context.Context, cfg Config, q Question, prompt string, stre
 	var result string
 	var failed bool
 	var trace Trace
-	var fetches []guideFetch
-	fetchAt := map[string]int{} // tool id -> index in fetches
+	var pages []string
 	// The text of the assistant message being streamed is held until it ends: a message that stops to
 	// call a tool is the model thinking aloud and is dropped; only the last message is the answer.
 	var held []string
@@ -190,19 +192,8 @@ func respondOne(ctx context.Context, cfg Config, q Question, prompt string, stre
 							URL string `json:"url"`
 						}
 						if json.Unmarshal(c.Input, &in) == nil && in.URL != "" {
-							f := guideFetch{URL: in.URL, Title: slugTitle(in.URL)}
-							if u, err := AllowedIcyURL(in.URL); err != nil {
-								f.Err = "refused (" + err.Error() + ")"
-							} else {
-								f.Search = isSearchURL(u)
-							}
-							fetchAt[c.ID] = len(fetches)
-							fetches = append(fetches, f)
+							pages = append(pages, in.URL)
 						}
-					}
-				case c.Type == "tool_result" && c.IsError:
-					if i, ok := fetchAt[c.ToolUseID]; ok && fetches[i].Err == "" {
-						fetches[i].Err = "the page couldn't be read: " + firstRunes(rawText(c.Content), 120)
 					}
 				case c.Type == "tool_result" && !c.IsError:
 					trace.Result(c.ToolUseID, rawText(c.Content))
@@ -231,10 +222,7 @@ func respondOne(ctx context.Context, cfg Config, q Question, prompt string, stre
 	if failed {
 		return "", false, usage, errors.New("the agent reported an error")
 	}
-	usage.Entities, usage.Saved = trace.Entities(), trace.Saved()
-	if q.Icy {
-		usage.Check = checkOf(fetches)
-	}
+	usage.Entities, usage.Saved, usage.Pages = trace.Entities(), trace.Saved(), pages
 	text = strings.TrimSpace(result)
 	if text == "" {
 		text = strings.TrimSpace(acc.String())
@@ -298,13 +286,4 @@ func rawText(raw json.RawMessage) string {
 		b.WriteString(p.Text)
 	}
 	return b.String()
-}
-
-// firstRunes is s on one line, cut at n runes.
-func firstRunes(s string, n int) string {
-	s = strings.Join(strings.Fields(s), " ")
-	if r := []rune(s); len(r) > n {
-		return string(r[:n]) + "…"
-	}
-	return s
 }

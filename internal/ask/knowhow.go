@@ -328,16 +328,17 @@ func hasAny(t string, words []string) bool {
 type Grounding struct {
 	Topic    Topic
 	Subject  string
-	Levels   bool   // a level range
-	Bosses   bool   // bosses or creatures
-	Quests   bool   // dungeon quests with givers
-	Drops    bool   // drops for the character
-	Spells   bool   // the class's spells at the character's level
-	Notes    bool   // the profession notes
-	Guides   bool   // a guide page was read for this answer
+	Levels   bool // a level range
+	Bosses   bool // bosses or creatures
+	Quests   bool // dungeon quests with givers
+	Drops    bool // drops for the character
+	Spells   bool // the class's spells at the character's level
+	Notes    bool // the profession notes
+	IcyURL   string
 	Pack     string // the facts handed to the model; "" when there are none
 	KnowHow  bool
-	Browsing bool // the answer was checked against Icy Veins
+	Browsing bool // the answer was checked against the guides
+	Guides   bool // the answer read guide pages
 	Seen     bool // some of the facts are ones the player saw in game (trainers, vendors, gathering, quest givers)
 }
 
@@ -346,12 +347,11 @@ type Grounding struct {
 // shows only when present; "" when neither is.
 func (g Grounding) Footer() string {
 	var parts []string
-	if g.KnowHow {
-		if g.Guides {
-			parts = append(parts, "Tactics: guides")
-		} else {
-			parts = append(parts, "Tactics: general WoW knowledge")
-		}
+	switch {
+	case g.Guides:
+		parts = append(parts, "Tactics: guides")
+	case g.KnowHow:
+		parts = append(parts, "Tactics: general WoW knowledge")
 	}
 	var have []string
 	for _, p := range []struct {
@@ -373,10 +373,13 @@ func (g Grounding) Footer() string {
 	if g.Seen {
 		parts = append(parts, "Trainers, vendors, gathering and quest givers: "+character.SeenByYou)
 	}
+	if g.IcyURL != "" {
+		parts = append(parts, "Icy Veins")
+	}
 	return strings.Join(parts, " · ")
 }
 
-// Offer reports whether the answer may carry the Check Icy Veins button: a know-how answer about a
+// Offer reports whether the answer may carry the Check guides button: a know-how answer about a
 // dungeon, class or profession that has not already been checked.
 func (g Grounding) Offer() bool {
 	return g.KnowHow && !g.Browsing && g.Topic != TopicNone && g.Topic != TopicLevelUp && g.Topic != TopicSession && g.Topic != TopicTriage
@@ -534,8 +537,8 @@ const KnowHowRule = " This is a question about how the game works, not about the
 const GapRule = " Never state as fact what neither the facts nor a guide page you read says. When the facts hold no reward, vendor or reputation data for a quest line or faction, " +
 	"say that gap in one line (\"the game data has no quest rewards for these lines\"); never claim that no reward suits the player's class, that one line is harder or easier to combine with another, or any other mechanic you cannot point to. "
 
-// IcyRule is added when the player pressed Check Icy Veins: the same question, refined from the guide.
-const IcyRule = " The player asked you to check the guides. Find the matching page first, with at most 3 fetches in all (a search page counts): " +
-	"Wowhead's WoW Forever search page (https://www.wowhead.com/forever/search?q=<the subject's words>) or the Icy Veins WoW Forever pages (icy-veins.com/wow-forever/). " +
-	"Read the page that matches, refine the tactics from it, and keep our facts over anything it says that differs. Never copy its text; say it in your own words. Fetch nothing else. " +
-	"When no page matches, answer from our facts alone and claim nothing from a guide. Never say which pages you read or that you found none: the line under the answer reports it. "
+// IcyRule is added when the player pressed Check guides: the same question, refined from the guides.
+const IcyRule = " The player asked you to check the guides: read the matching WoW Forever guide at icy-veins.com/wow-forever/ or wowhead.com/forever/ with your web or fetch tool (at most 3 pages), " +
+	"refine the tactics from it, and keep our facts over anything it says that differs. Paraphrase it and quote at most one short phrase per source. Fetch nothing else. " +
+	"Search first (https://www.wowhead.com/forever/search?q=<the subject's words>) to find the page. When no page matches, answer from our facts alone and claim nothing from a guide; " +
+	"never say which pages you read or that you found none: the line under the answer reports it. "
