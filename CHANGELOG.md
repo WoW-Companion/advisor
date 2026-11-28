@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.109
+
+- The chat reads Wowhead's WoW Forever pages as well as Icy Veins for quest and faction questions.
+- New setting to look up guides by itself when your data has no answer; the button is Check guides.
+- Answers that used a guide end with a Sources line and say "Tactics: guides".
+
 ## 0.7.108
 
 - Training errands skip recipes you already know, even if an old trainer visit offers them.
