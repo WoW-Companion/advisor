@@ -302,7 +302,11 @@ func guideLua(b *strings.Builder, indent string, g Guide) {
 
 // guideBody is the guide's table, without its key or a trailing comma.
 func guideBody(b *strings.Builder, indent string, g Guide) {
-	fmt.Fprintf(b, "{\n%s  questID = %d, quest = %s, class = %t, steps = %s,\n", indent, g.QuestID, digest.Quote(g.Quest), g.Class, idList(g.Steps))
+	planned := ""
+	if g.Extra {
+		planned = " planned = false,"
+	}
+	fmt.Fprintf(b, "{\n%s  questID = %d, quest = %s, class = %t,%s steps = %s,\n", indent, g.QuestID, digest.Quote(g.Quest), g.Class, planned, idList(g.Steps))
 	fmt.Fprintf(b, "%s  objectives = {", indent)
 	for i, o := range g.Objectives {
 		if i > 0 {

@@ -139,6 +139,12 @@ guidance = {                      -- per character, keyed by quest id; data only
 Names and positions come from the dataset or the player's own capture, never invented; an item without
 `map`, `x` and `y` has only a `zone`. Older addons ignore the block.
 
+A guide may also carry `planned = false`: the quest is not routed, but the player may pick it up on the way
+(a quest an item dropped in a zone of the run or of a trip starts, or one an NPC there offers that the plan
+leaves out). Its `steps` are empty and `after` points to the route's first step; a guide without the key is
+planned. Up to 80 such guides are written, nearest zone first, each with placed objectives and a placed
+turn-in; the farthest go first when they would make the plan's Plan.lua more than 1.5 times its size without them.
+
 ## Schema 1.3: places and "here" data
 
 Steps are a quest's open objectives, one per thing left to do, each with the verb its objective type
