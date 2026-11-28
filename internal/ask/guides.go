@@ -1,0 +1,73 @@
+package ask
+
+import (
+	"regexp"
+	"strings"
+)
+
+// Questions the dataset cannot answer: what a quest line finally rewards, which of two factions to
+// pick, what a reputation vendor sells. For these the model may read the WoW Forever guides (Icy Veins
+// and Wowhead) by itself, when the player's setting allows it.
+var guideGapRE = []*regexp.Regexp{
+	regexp.MustCompile(`(?i)\b(quest ?lines?|quest chains?|questlines?)\b.*\b(reward|best|better|which|pick|choose|final|worth)`),
+	regexp.MustCompile(`(?i)\b(reward|best|better|which|pick|choose|final|worth)\b.*\b(quest ?lines?|quest chains?|questlines?)\b`),
+	regexp.MustCompile(`(?i)\bfactions?\b.*\b(which|best|better|pick|choose|between|join|side with|reward|worth)\b`),
+	regexp.MustCompile(`(?i)\b(which|best|better|pick|choose|between|join|side with|worth)\b.*\bfactions?\b`),
+	regexp.MustCompile(`(?i)\b(rep|reputation)\b.*\b(vendors?|rewards?|sells?|recipes?|honou?red|revered|exalted)\b`),
+	regexp.MustCompile(`(?i)\b(vendors?|rewards?)\b.*\b(rep|reputation)\b`),
+}
+
+// GuideGap reports whether the question is of a kind our data has no rows for (quest-line final rewards,
+// faction or reputation choices, reputation vendor goods).
+func GuideGap(text string) bool {
+	text = currentText(text)
+	for _, re := range guideGapRE {
+		if re.MatchString(text) {
+			return true
+		}
+	}
+	return false
+}
+
+// currentText is the player's own question, without the chat history put before it.
+func currentText(text string) string {
+	if i := strings.LastIndex(text, currentMarker); i >= 0 {
+		return text[i+len(currentMarker):]
+	}
+	return text
+}
+
+// GuideGapFacts is the facts line that tells the model the dataset has a hole for this question; "" for
+// any other.
+func GuideGapFacts(text string) string {
+	if !GuideGap(text) {
+		return ""
+	}
+	return "Dataset gap: our data has no quest-reward rows and no faction-vendor reputation rows, so it cannot say what a quest line finally rewards, " +
+		"what a faction's vendor sells, or which faction to pick. Do not guess it; weigh the character's class, spec and professions above against what the guides say."
+}
+
+// guidesFor reports whether the answer to q may read guide pages: the player pressed Check guides, or
+// the setting is on, the client can browse and the question is one the data cannot answer.
+func (c Config) guidesFor(q Question) bool {
+	return q.Icy || (c.Guides && CanBrowse(c) && GuideGap(q.Text))
+}
+
+// GuideRule is added to the prompt when the model may look guides up by itself.
+const GuideRule = " Our facts come first. Only when they cannot answer (a quest line's final rewards, a faction or reputation choice, what a reputation vendor sells, " +
+	"or where an item comes from when the facts give no source) read the WoW Forever guides with guide_fetch or your web fetch tool, at most 3 pages: " +
+	"search https://www.wowhead.com/forever/search?q=<words>, then open the best news, quest, item or npc page; Icy Veins pages at icy-veins.com/wow-forever/ are allowed too. " +
+	"Fetch nothing else, and nothing when the facts already answer. For a faction or quest-line choice, weigh the character's class, spec and professions from the facts " +
+	"and say which pick fits them. Keep our facts over a page that differs. Paraphrase every page and quote at most one short phrase per source. " +
+	"The sources and the \"Tactics: guides\" line are added under your answer for you; do not write them. "
+
+// withGuideRule puts GuideRule before the answer-format rule of the prompt.
+func withGuideRule(p string) string {
+	if i := strings.Index(p, " "+FormatRule); i >= 0 {
+		return p[:i] + GuideRule + p[i+1:]
+	}
+	if i := strings.LastIndex(p, "\n\nQuestion: "); i >= 0 {
+		return p[:i] + GuideRule + p[i:]
+	}
+	return p + GuideRule
+}

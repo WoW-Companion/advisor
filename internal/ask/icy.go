@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -16,36 +17,56 @@ import (
 	"github.com/WoW-Companion/advisor/internal/provider"
 )
 
-// Icy Veins is read only at runtime, by the player's own AI client, when the player presses Check Icy
-// Veins. Nothing is stored or shipped, and no text of it is copied into this repository.
+// Guide pages (Icy Veins and Wowhead, both WoW Forever only) are read only at runtime, by the player's own
+// AI client: when the player presses Check guides, or by itself when the advisor's data has no answer and
+// the player's setting allows it. Nothing is stored or shipped, and no text of them is copied into this
+// repository.
 
-// IcyTool is the name of the fetch tool the API agent loop gets for that button.
-const IcyTool = "icy_veins_fetch"
+// GuideTool is the name of the fetch tool the API agent loop gets.
+const GuideTool = "guide_fetch"
 
-// icyPrefix is the only part of Icy Veins the fetch tool may read.
-const icyPrefix = "/wow-forever/"
+// MaxGuideFetches is how many pages one answer may read.
+const MaxGuideFetches = 3
 
-// ErrIcyURL is why a fetch was refused.
-var ErrIcyURL = errors.New("only https://www.icy-veins.com/wow-forever/ pages can be fetched")
+// guideSites are the only parts of the web the fetch tool may read: host and path prefix.
+var guideSites = []struct {
+	hosts  []string
+	prefix string
+}{
+	{[]string{"www.icy-veins.com", "icy-veins.com"}, "/wow-forever/"},
+	{[]string{"www.wowhead.com", "wowhead.com"}, "/forever/"},
+}
 
-// AllowedIcyURL parses raw and returns it when it is an https page under icy-veins.com/wow-forever/.
-func AllowedIcyURL(raw string) (*url.URL, error) {
+// ErrGuideURL is why a fetch was refused.
+var ErrGuideURL = errors.New("only https://www.icy-veins.com/wow-forever/ and https://www.wowhead.com/forever/ pages can be fetched")
+
+// AllowedGuideURL parses raw and returns it when it is an https page under icy-veins.com/wow-forever/ or
+// wowhead.com/forever/ (its search, news, item, quest and npc pages included).
+func AllowedGuideURL(raw string) (*url.URL, error) {
 	u, err := url.Parse(strings.TrimSpace(raw))
-	if err != nil || u.Scheme != "https" || u.User != nil || u.Port() != "" {
-		return nil, ErrIcyURL
+	if err != nil || u.Scheme != "https" || u.User != nil || u.Port() != "" || strings.Contains(u.Path, "..") {
+		return nil, ErrGuideURL
 	}
-	if h := strings.ToLower(u.Hostname()); h != "www.icy-veins.com" && h != "icy-veins.com" {
-		return nil, ErrIcyURL
+	h := strings.ToLower(u.Hostname())
+	for _, s := range guideSites {
+		if slices.Contains(s.hosts, h) && strings.HasPrefix(u.Path, s.prefix) && len(u.Path) > len(s.prefix) {
+			return u, nil
+		}
 	}
-	if strings.Contains(u.Path, "..") || !strings.HasPrefix(u.Path, icyPrefix) || len(u.Path) == len(icyPrefix) {
-		return nil, ErrIcyURL
+	return nil, ErrGuideURL
+}
+
+// guideSite names the site of an allowed guide URL.
+func guideSite(u *url.URL) string {
+	if strings.HasSuffix(strings.ToLower(u.Hostname()), "wowhead.com") {
+		return "Wowhead"
 	}
-	return u, nil
+	return "Icy Veins"
 }
 
 // CanBrowse reports whether the client that will answer can read a web page: an API client (the
 // advisor gives it the fetch tool) or Claude Code (its own WebFetch). Other CLI clients can't, so the
-// Check Icy Veins button is hidden for them.
+// Check guides button is hidden for them.
 func CanBrowse(cfg Config) bool {
 	return cfg.API != nil || ClientName(cfg.Command) == "claude"
 }
@@ -64,21 +85,25 @@ func WithBrowse(argv, command []string) []string {
 				out[i+1] = "WebFetch"
 			}
 		case "--allowedTools":
-			out[i+1] += ",WebFetch(domain:www.icy-veins.com),WebFetch(domain:icy-veins.com)"
+			out[i+1] += ",WebFetch(domain:www.icy-veins.com),WebFetch(domain:icy-veins.com),WebFetch(domain:www.wowhead.com),WebFetch(domain:wowhead.com)"
 		}
 	}
 	return out
 }
 
-// icyTools adds the fetch tool to an agent loop's tools and remembers the pages it read.
-type icyTools struct {
+// guideTools adds the fetch tool to an agent loop's tools and remembers the pages it read.
+type guideTools struct {
 	provider.Tools
 	hc    *http.Client
 	mu    sync.Mutex
-	pages []string
+	pages []Source
+	tries int
 }
 
-func newIcyTools(inner provider.Tools, hc *http.Client) *icyTools {
+// Source is a guide page an answer read: its title and address.
+type Source struct{ Title, URL string }
+
+func newGuideTools(inner provider.Tools, hc *http.Client) *guideTools {
 	if hc == nil {
 		hc = &http.Client{Timeout: 20 * time.Second}
 	}
@@ -87,24 +112,24 @@ func newIcyTools(inner provider.Tools, hc *http.Client) *icyTools {
 		if len(via) > 3 {
 			return errors.New("too many redirects")
 		}
-		_, err := AllowedIcyURL(req.URL.String())
+		_, err := AllowedGuideURL(req.URL.String())
 		return err
 	}
-	return &icyTools{Tools: inner, hc: &c}
+	return &guideTools{Tools: inner, hc: &c}
 }
 
-func (t *icyTools) List(ctx context.Context) ([]provider.ToolDef, error) {
+func (t *guideTools) List(ctx context.Context) ([]provider.ToolDef, error) {
 	defs, err := t.Tools.List(ctx)
 	if err != nil {
 		return nil, err
 	}
-	return append(defs, provider.ToolDef{Name: IcyTool,
-		Description: "Read one WoW Forever guide page of Icy Veins (an https://www.icy-veins.com/wow-forever/ URL) as plain text, to refine tactics. Any other address is refused.",
-		Schema:      json.RawMessage(`{"type":"object","properties":{"url":{"type":"string","description":"the guide page, https://www.icy-veins.com/wow-forever/..."}},"required":["url"]}`)}), nil
+	return append(defs, provider.ToolDef{Name: GuideTool,
+		Description: "Read one WoW Forever guide page as plain text: an https://www.icy-veins.com/wow-forever/ page, or an https://www.wowhead.com/forever/ page (search?q=..., news/, item=, quest=, npc=). Any other address is refused; at most 3 pages per answer.",
+		Schema:      json.RawMessage(`{"type":"object","properties":{"url":{"type":"string","description":"the guide page, https://www.icy-veins.com/wow-forever/... or https://www.wowhead.com/forever/..."}},"required":["url"]}`)}), nil
 }
 
-func (t *icyTools) Call(ctx context.Context, name string, args json.RawMessage) (string, bool, error) {
-	if name != IcyTool {
+func (t *guideTools) Call(ctx context.Context, name string, args json.RawMessage) (string, bool, error) {
+	if name != GuideTool {
 		return t.Tools.Call(ctx, name, args)
 	}
 	var in struct {
@@ -113,9 +138,16 @@ func (t *icyTools) Call(ctx context.Context, name string, args json.RawMessage) 
 	if json.Unmarshal(args, &in) != nil {
 		return "the arguments weren't valid JSON", true, nil
 	}
-	u, err := AllowedIcyURL(in.URL)
+	u, err := AllowedGuideURL(in.URL)
 	if err != nil {
 		return err.Error(), true, nil
+	}
+	t.mu.Lock()
+	t.tries++
+	over := t.tries > MaxGuideFetches
+	t.mu.Unlock()
+	if over {
+		return "that is enough pages for one answer; answer from what you have read", true, nil
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
 	if err != nil {
@@ -132,16 +164,57 @@ func (t *icyTools) Call(ctx context.Context, name string, args json.RawMessage) 
 	}
 	body, _ := io.ReadAll(io.LimitReader(resp.Body, 2<<20))
 	t.mu.Lock()
-	t.pages = append(t.pages, u.String())
+	t.pages = append(t.pages, Source{Title: pageTitle(string(body), guideSite(u)), URL: u.String()})
 	t.mu.Unlock()
 	return pageText(string(body), 20000), false, nil
 }
 
 // Pages are the guide pages read, in order.
-func (t *icyTools) Pages() []string {
+func (t *guideTools) Pages() []Source {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	return append([]string(nil), t.pages...)
+	return append([]Source(nil), t.pages...)
+}
+
+var titleRE = regexp.MustCompile(`(?is)<title[^>]*>(.*?)</title>`)
+
+// pageTitle is the page's <title> as one short plain line, the site's name when it has none.
+func pageTitle(h, site string) string {
+	m := titleRE.FindStringSubmatch(h)
+	if m == nil {
+		return site
+	}
+	t := strings.Join(strings.Fields(html.UnescapeString(tagRE.ReplaceAllString(m[1], " "))), " ")
+	t = strings.NewReplacer("[", "(", "]", ")").Replace(t)
+	if r := []rune(t); len(r) > 90 {
+		t = string(r[:90])
+	}
+	if t == "" {
+		return site
+	}
+	return t
+}
+
+// SourcesLine is the line that ends an answer which read guide pages: "Sources: [title](url), ..."; ""
+// when none were read. It comes from what was fetched, never from the model.
+func SourcesLine(pages []Source) string {
+	var parts []string
+	for _, p := range pages {
+		parts = append(parts, "["+p.Title+"]("+p.URL+")")
+	}
+	if len(parts) == 0 {
+		return ""
+	}
+	return "Sources: " + strings.Join(parts, ", ")
+}
+
+// WithSources ends the answer with the sources line, once.
+func WithSources(answer string, pages []Source) string {
+	line := SourcesLine(pages)
+	if line == "" || strings.Contains(answer, line) {
+		return answer
+	}
+	return strings.TrimRight(answer, " \n") + "\n\n" + line
 }
 
 var (
@@ -168,9 +241,20 @@ func pageText(h string, max int) string {
 // checked the same way the fetch tool checks it).
 func IcyPage(urls []string) string {
 	for _, u := range urls {
-		if p, err := AllowedIcyURL(u); err == nil {
+		if p, err := AllowedGuideURL(u); err == nil && guideSite(p) == "Icy Veins" {
 			return p.String()
 		}
 	}
 	return ""
+}
+
+// GuidePages are the allowed guide pages among urls (what a client's own tool read), as sources.
+func GuidePages(urls []string) []Source {
+	var out []Source
+	for _, u := range urls {
+		if p, err := AllowedGuideURL(u); err == nil {
+			out = append(out, Source{Title: guideSite(p), URL: p.String()})
+		}
+	}
+	return out
 }

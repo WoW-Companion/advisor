@@ -19,6 +19,7 @@ type Settings struct {
 	Custom    string `json:"custom_model"`         // the model name for "custom"
 	Reasoning string `json:"reasoning"`            // low, medium or high
 	Usage     bool   `json:"usage"`                // show the token usage line under answers
+	Guides    bool   `json:"guides"`               // look up the community guides when the data has no answer
 	ModelNote string `json:"model_note,omitempty"` // what the models mean for the current AI client
 	// Client and Choices tell the overlay what to offer for the current AI client; the overlay
 	// remembers each client's last choice and sends it back. Both are ignored in a request.
@@ -36,7 +37,7 @@ func (s *Server) settingsLocked() Settings {
 	o, u := s.opts, s.usageOn
 	c := ask.ClientName(s.cfg.Ask.Command)
 	ch := ask.ChoicesFor(c)
-	return Settings{Length: o.Length, Model: o.Tier, Custom: o.Custom, Reasoning: o.Reasoning, Usage: u, ModelNote: ch.ModelNote, Client: c, Choices: ch}
+	return Settings{Length: o.Length, Model: o.Tier, Custom: o.Custom, Reasoning: o.Reasoning, Usage: u, Guides: s.guidesOn, ModelNote: ch.ModelNote, Client: c, Choices: ch}
 }
 
 // askCfg is the agent config with the current answer options.
@@ -45,6 +46,7 @@ func (s *Server) askCfg() ask.Config {
 	defer s.mu.Unlock()
 	c := s.cfg.Ask
 	c.Options = s.opts
+	c.Guides = s.guidesOn
 	c.Dataset = s.datasetDir()
 	if c.SavedVariables == "" {
 		c.SavedVariables = s.cfg.ForeverScribe // the capture the facts, needs and subjects are read from
@@ -52,14 +54,20 @@ func (s *Server) askCfg() ask.Config {
 	return c.WithClients(s.providerSettings(), s.keyStore(), s.cfg.HTTP)
 }
 
-// setSettings takes {"length","model","custom_model","reasoning","usage"}; unknown values fall back to the defaults.
+// setSettings takes {"length","model","custom_model","reasoning","usage","guides"}; unknown values fall back to the defaults.
 func (s *Server) setSettings(w http.ResponseWriter, r *http.Request) {
-	var req Settings
+	var req struct {
+		Settings
+		Guides *bool `json:"guides"` // absent: unchanged
+	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, MaxBody)).Decode(&req); err != nil {
 		http.Error(w, "bad request", http.StatusBadRequest)
 		return
 	}
 	s.mu.Lock()
+	if req.Guides != nil {
+		s.guidesOn = *req.Guides
+	}
 	s.opts = ask.Options{Length: req.Length, Tier: req.Model, Custom: req.Custom, Reasoning: req.Reasoning}.Normalize()
 	s.usageOn = req.Usage
 	s.mu.Unlock()

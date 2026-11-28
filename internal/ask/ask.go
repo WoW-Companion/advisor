@@ -86,7 +86,7 @@ type Question struct {
 	// Ref is the subject the question is about (a digest entry's ref, see docs/digest.md); empty for a
 	// free-typed question. The advisor expands it into the entry's facts.
 	Ref string
-	// Icy is set when the player pressed Check Icy Veins: the same question is asked again and the AI
+	// Icy is set when the player pressed Check guides: the same question is asked again and the AI
 	// client may read the matching WoW Forever guide at runtime.
 	Icy bool
 }
@@ -100,6 +100,7 @@ type Config struct {
 	MCPConfig      string             // path of the MCP config file handed to the agent; may be empty
 	Options        Options            // answer length, model tier and reasoning, see Options
 	API            *API               // set: ask this model provider API instead of running Command
+	Guides         bool               // the player's setting: the model may look up guides by itself when the data has no answer
 	Server         func() *mcp.Server // builds the advisor's tools for an API client (nil: none)
 	Fallback       []Config           // tried in order when this client cannot start (see RespondUsage)
 	Notice         func(string)       // told a one-line notice, e.g. that the CLI rejected a flag (may be nil)
@@ -170,7 +171,7 @@ func execOnce(ctx context.Context, cfg Config, q Question, prompt string, extra 
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	argv := WithModel(Argv(cfg.Command, prompt, cfg.MCPConfig), cfg.Command, cfg.Options)
-	if q.Icy {
+	if cfg.guidesFor(q) {
 		argv = WithBrowse(argv, cfg.Command)
 	}
 	argv = append(argv, extra...)

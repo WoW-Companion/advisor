@@ -107,7 +107,7 @@ roles damage, tank, healer, balanced; activities leveling, dungeons, PvP, mixed;
 Saving the choice with `POST /api/profile` asks the original question once more automatically and sends a
 `reask` event (`{ id, character, question }`) on `/api/events`; stream that `id` as usual.
 
-## Know-how questions and Check Icy Veins
+## Know-how questions and Check guides
 
 A question is **personal** ("what should I do", "my gear", "can I make X": answered strictly from the
 player's data) or **game know-how** (strategy, tactics, boss mechanics, rotations, how a profession works,
@@ -121,11 +121,22 @@ model's memory, ours win. The server, not the model, adds a footer line from wha
 ("Tactics: general WoW knowledge · Levels, bosses, quests and drops: your game"); each part shows only
 when present.
 
-**Check Icy Veins** (overlay button, opt-in) asks the same question again and lets the player's own AI
-client read the matching Icy Veins WoW Forever guide at runtime; nothing is stored or shipped. API
-clients get a fetch tool limited to `https://www.icy-veins.com/wow-forever/` pages; Claude Code gets its
-own WebFetch, pre-approved for that site; other CLI clients can't browse, so the button is hidden. The
-footer then ends with "Icy Veins", linked to the page that was read.
+**Check guides** (overlay button) asks the same question again and lets the player's own AI client read
+the matching WoW Forever guide at runtime. The guides are two sites, and only these pages: Icy Veins
+(`https://www.icy-veins.com/wow-forever/`) and Wowhead (`https://www.wowhead.com/forever/`, including its
+search, news, item, quest and npc pages). Nothing is stored or shipped, and no guide text is copied into this
+repository or into the app: the pages are read by the player's own client and only paraphrased in the answer.
+API clients get a fetch tool (`guide_fetch`) that refuses any other host, any other path (for example
+`/classic/`), `..`, http, a port or a user part, and at most 3 pages per answer; Claude Code gets its own
+WebFetch, pre-approved for the two sites; other CLI clients can't browse, so the button is hidden.
+
+**Look up guides when my data has no answer** (Ask settings, on by default) lets API clients and Claude Code
+read the guides without a button press when the question is one our data has no rows for: a quest line's
+final rewards, a faction or reputation choice, what a reputation vendor sells. The facts say so ("Dataset
+gap: ...") and the prompt tells the model to use the facts first and the guides only for the gap, to weigh
+the character's class, spec and professions for a pick, to paraphrase and to quote at most one short phrase per
+source. Off, only the button reads guides. An answer that read guides ends with a `Sources:` line of the
+page titles and links, and its footer says "Tactics: guides".
 
 ## Limits
 
