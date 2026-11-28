@@ -6,7 +6,7 @@ const win = window.__TAURI__.window.getCurrentWindow();
 
 const $ = id => document.getElementById(id);
 const log = $('log'), who = $('who'), badge = $('badge'), text = $('text'), send = $('send');
-const DEFAULTS = { schema: 1, opacity: 92, solidHover: false, mode: 'overlay', keyVis: 'Ctrl+Shift+W', keyCt: 'Ctrl+Shift+T', nextOpen: null, settingsOpen: false, chatOpen: true, size: 'M', checkUpdates: true, updateNow: false, autoUpdate: false, skipped: [], later: {}, cleared: [], who: '', setupSeen: false, setupHidden: [], gameDir: '', length: 'standard', density: 'compact', byClient: {}, usage: true, follow: true, pinned: '', groups: { ai: true }, quickBar: true, dismissedSugg: {}, notesSeen: { app: '', addon: '' }, notesSeedFixed: false };
+const DEFAULTS = { schema: 1, opacity: 92, solidHover: false, mode: 'overlay', keyVis: 'Ctrl+Shift+W', keyCt: 'Ctrl+Shift+T', nextOpen: null, settingsOpen: false, chatOpen: true, size: 'M', checkUpdates: true, updateNow: false, autoUpdate: false, skipped: [], later: {}, cleared: [], who: '', setupSeen: false, setupHidden: [], gameDir: '', length: 'standard', density: 'compact', byClient: {}, usage: true, guides: true, follow: true, pinned: '', groups: { ai: true }, quickBar: true, dismissedSugg: {}, notesSeen: { app: '', addon: '' }, notesSeedFixed: false };
 // nextOpen null means automatic: open until the chat has a message, then collapsed. A click makes it a choice.
 const cfg = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('wowc') || '{}') };
 cfg.settingsOpen = false; // the settings open from the gear for this session only; a launch starts calm
@@ -335,7 +335,7 @@ function fill(sel, items, value, note, none) {
 }
 function showAnswerSettings() {
   const { c, ch } = clientChoice();
-  $('length').value = cfg.length; $('density').value = WowcMd.norm(cfg.density); $('usage').checked = cfg.usage !== false;
+  $('length').value = cfg.length; $('density').value = WowcMd.norm(cfg.density); $('usage').checked = cfg.usage !== false; $('guides').checked = cfg.guides !== false;
   fill($('model'), ch.models.map(m => [m.tier, m.label]), c.model, ch.model_note || '', 'Own model');
   fill($('reasoning'), ch.reasoning.map(r => [r, r[0].toUpperCase() + r.slice(1)]), c.reasoning, ch.reasoning_note || '', 'Own default');
   $('model-custom').value = c.custom;
@@ -347,7 +347,7 @@ function setClientChoice(patch) {
 async function pushSettings() {
   showAnswerSettings();
   const { c } = clientChoice();
-  try { await api('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ length: cfg.length, model: c.model, custom_model: c.custom, reasoning: c.reasoning, usage: cfg.usage !== false }) }); } catch (e) { /* the next state load pushes again */ }
+  try { await api('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ length: cfg.length, model: c.model, custom_model: c.custom, reasoning: c.reasoning, usage: cfg.usage !== false, guides: cfg.guides !== false }) }); } catch (e) { /* the next state load pushes again */ }
 }
 $('density').onchange = ev => { cfg.density = WowcMd.norm(ev.target.value); save(); WowcMd.applyDensity(log, cfg.density); };
 $('length').onchange = ev => { cfg.length = ev.target.value; save(); pushSettings(); };
@@ -355,6 +355,7 @@ $('model').onchange = ev => { setClientChoice({ model: ev.target.value }); if (e
 $('reasoning').onchange = ev => setClientChoice({ reasoning: ev.target.value });
 $('model-custom').onchange = ev => setClientChoice({ custom: ev.target.value.trim() });
 $('usage').onchange = ev => { cfg.usage = ev.target.checked; save(); pushSettings(); };
+$('guides').onchange = ev => { cfg.guides = ev.target.checked; save(); pushSettings(); };
 async function pushDigest() {
   try { await api('/api/auto-digest', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ on: cfg.autoDigest !== false }) }); } catch (e) { /* shown by the next state load */ }
 }

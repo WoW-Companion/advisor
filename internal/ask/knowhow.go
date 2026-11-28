@@ -337,7 +337,8 @@ type Grounding struct {
 	IcyURL   string
 	Pack     string // the facts handed to the model; "" when there are none
 	KnowHow  bool
-	Browsing bool // the answer was checked against Icy Veins
+	Browsing bool // the answer was checked against the guides
+	Guides   bool // the answer read guide pages
 	Seen     bool // some of the facts are ones the player saw in game (trainers, vendors, gathering, quest givers)
 }
 
@@ -346,7 +347,10 @@ type Grounding struct {
 // shows only when present; "" when neither is.
 func (g Grounding) Footer() string {
 	var parts []string
-	if g.KnowHow {
+	switch {
+	case g.Guides:
+		parts = append(parts, "Tactics: guides")
+	case g.KnowHow:
 		parts = append(parts, "Tactics: general WoW knowledge")
 	}
 	var have []string
@@ -375,7 +379,7 @@ func (g Grounding) Footer() string {
 	return strings.Join(parts, " · ")
 }
 
-// Offer reports whether the answer may carry the Check Icy Veins button: a know-how answer about a
+// Offer reports whether the answer may carry the Check guides button: a know-how answer about a
 // dungeon, class or profession that has not already been checked.
 func (g Grounding) Offer() bool {
 	return g.KnowHow && !g.Browsing && g.Topic != TopicNone && g.Topic != TopicLevelUp && g.Topic != TopicSession && g.Topic != TopicTriage
@@ -529,6 +533,6 @@ const KnowHowRule = " This is a question about how the game works, not about the
 	"When the player is under the level, give one line, \"You're N; it opens around M.\", then the full plan for when they are ready. " +
 	"Write the answer itself plainly and never comment on where the information comes from: a source line is added under it for you. "
 
-// IcyRule is added when the player pressed Check Icy Veins: the same question, refined from the guide.
-const IcyRule = " The player asked you to check Icy Veins: read the matching WoW Forever guide at icy-veins.com/wow-forever/ with your web or fetch tool, " +
-	"refine the tactics from it, and keep our facts over anything it says that differs. Never copy its text; say it in your own words. Fetch nothing else. "
+// IcyRule is added when the player pressed Check guides: the same question, refined from the guides.
+const IcyRule = " The player asked you to check the guides: read the matching WoW Forever guide at icy-veins.com/wow-forever/ or wowhead.com/forever/ with your web or fetch tool (at most 3 pages), " +
+	"refine the tactics from it, and keep our facts over anything it says that differs. Paraphrase it and quote at most one short phrase per source. Fetch nothing else. "

@@ -109,7 +109,7 @@ type Entry struct {
 	Usage     string `json:"usage,omitempty"`     // "≈3.1k tokens · haiku": tokens when the CLI reported them, and the model; only with the setting on
 	// Footer is the small line under a know-how answer, built by the server from what grounded it;
 	// SourceURL is the Icy Veins page when the answer was checked against it (the line's last part
-	// links there). IcyOffer shows the Check Icy Veins button.
+	// links there). IcyOffer shows the Check guides button.
 	Footer    string `json:"footer,omitempty"`
 	SourceURL string `json:"source_url,omitempty"`
 	IcyOffer  bool   `json:"icy_offer,omitempty"`
@@ -272,6 +272,7 @@ type Server struct {
 	digest    DigestState
 	opts      ask.Options
 	usageOn   bool
+	guidesOn  bool // the setting "Look up guides when my data has no answer"
 	setup     setupCache
 	data      dataState
 	planKeys  map[string]map[string]bool // character -> every step of its current plan, for "N new steps"
@@ -293,7 +294,7 @@ func New(cfg Config) *Server {
 	s := &Server{cfg: cfg, Token: hex.EncodeToString(b), turns: map[string]*turn{}, busy: map[string]bool{}, pending: map[string]askRequest{}, subs: map[chan event]bool{}}
 	s.data.dir = cfg.Dataset
 	s.digest = DigestState{Enabled: cfg.AutoDigest}
-	s.opts, s.usageOn = cfg.Ask.Options.Normalize(), !cfg.NoUsage
+	s.opts, s.usageOn, s.guidesOn = cfg.Ask.Options.Normalize(), !cfg.NoUsage, true
 	s.digest.Status = s.digestStatus(cfg.AutoDigest)
 	return s
 }
@@ -649,7 +650,7 @@ type askRequest struct {
 	// character's suggested asks gets that entry's ref without it.
 	Ref string `json:"ref,omitempty"`
 	// Icy asks the same question again with the AI client allowed to read the matching Icy Veins
-	// WoW Forever guide (the Check Icy Veins button).
+	// WoW Forever guide (the Check guides button).
 	Icy bool `json:"icy,omitempty"`
 }
 
@@ -723,8 +724,13 @@ func (s *Server) answer(id, client string, t *turn, req askRequest, history stri
 	text, streamed, usage, err := ask.RespondUsage(s.ctx, ac, q, prompt, s.cfg.Stream, func(chunk string) {
 		t.emit("chunk", map[string]string{"text": chunk}, false)
 	})
+	sources := usage.Sources
+	if len(sources) == 0 {
+		sources = ask.GuidePages(usage.Pages)
+	}
 	if err == nil {
 		text = ask.GuardAnswer(ac, req.Character, text)
+		text = ask.WithSources(text, sources)
 	}
 	e.Answer, e.Streamed, e.Status = ask.WithSaved(text, usage.Saved), streamed, "done"
 	if s.settings().Usage {
@@ -734,9 +740,9 @@ func (s *Server) answer(id, client string, t *turn, req askRequest, history stri
 		}
 	}
 	e.Notice = usage.Notice
-	if err == nil && ground.KnowHow {
-		ground.IcyURL = ask.IcyPage(usage.Pages)
-		e.Footer, e.SourceURL = ground.Footer(), ground.IcyURL
+	if err == nil && (ground.KnowHow || len(sources) > 0) {
+		ground.Guides = len(sources) > 0
+		e.Footer = ground.Footer()
 		e.IcyOffer = ground.Offer() && ask.CanBrowse(ac)
 	}
 	if err != nil {

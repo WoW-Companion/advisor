@@ -278,7 +278,7 @@
     return rest || t;
   }
   // sourceLine: the small line under a know-how answer (the server built it from what grounded the
-  // answer) and the Check Icy Veins button. A line's last part, "Icy Veins", links to the guide page when
+  // answer) and the Check guides button. A line's last part, "Icy Veins", links to the guide page when
   // it is an Icy Veins WoW Forever page. The button shows only when the server offers it (the client can
   // browse, the answer is about a dungeon, class or profession, and it was not checked already).
   const ICY = /^https:\/\/(www\.)?icy-veins\.com\/wow-forever\//;
@@ -298,7 +298,7 @@
     }
     if (e && e.icy_offer) {
       const b = doc.createElement('button');
-      b.className = 'icy-btn'; b.type = 'button'; b.textContent = 'Check Icy Veins';
+      b.className = 'icy-btn'; b.type = 'button'; b.textContent = 'Check guides';
       b.onclick = () => { b.disabled = true; onIcy(); };
       out.push(b);
     }

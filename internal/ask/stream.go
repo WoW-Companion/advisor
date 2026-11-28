@@ -33,7 +33,8 @@ type Usage struct {
 	Model    string   // the model that ran: reported by Claude, else the one the command line selected
 	Notice   string   // a one-line notice for the player, e.g. a rejected flag that was dropped
 	Saved    string   // the line a successful set_character_profile returned, for the end of the answer
-	Pages    []string // the web pages the client read for Check Icy Veins, in order
+	Pages    []string // the web pages a CLI client read for the guides, in order
+	Sources  []Source // the guide pages the fetch tool read for an API client, in order
 	Entities []Entity // what the answer's tools touched, oldest first (empty when the client shows no tool trace)
 }
 
@@ -95,7 +96,7 @@ func RespondUsage(ctx context.Context, cfg Config, q Question, prompt string, st
 
 func respondOne(ctx context.Context, cfg Config, q Question, prompt string, stream bool, onText func(string)) (text string, streamed bool, usage Usage, err error) {
 	if cfg.API != nil {
-		return respondAPI(ctx, cfg, prompt, q.Icy, onText)
+		return respondAPI(ctx, cfg, prompt, cfg.guidesFor(q), onText)
 	}
 	usage.Model = ModelUsed(cfg.Command, cfg.Options)
 	cfg.Notice = func(n string) { usage.Notice = n }

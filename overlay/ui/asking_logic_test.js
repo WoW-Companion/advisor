@@ -210,7 +210,7 @@ console.log('ok');
   console.log('working line ok');
 }
 
-// The source line and the Check Icy Veins button: the line is the server's, the link only for an Icy
+// The source line and the Check guides button: the line is the server's, the link only for an Icy
 // Veins WoW Forever page, and the button only when offered.
 {
   const url = 'https://www.icy-veins.com/wow-forever/ragefire-chasm';
@@ -218,7 +218,7 @@ console.log('ok');
   const plain = A.sourceLine(doc, { footer: 'Tactics: general WoW knowledge · Levels and bosses: your game', icy_offer: true }, () => asked.push(1));
   assert.strictEqual(plain.length, 2);
   assert.strictEqual(plain[0].textContent, 'Tactics: general WoW knowledge · Levels and bosses: your game');
-  assert.strictEqual(plain[1].textContent, 'Check Icy Veins');
+  assert.strictEqual(plain[1].textContent, 'Check guides');
   plain[1].onclick();
   assert.deepStrictEqual(asked, [1]);
   assert(plain[1].disabled, 'one press only');
