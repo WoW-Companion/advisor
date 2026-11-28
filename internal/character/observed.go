@@ -406,6 +406,39 @@ func (c Character) Recipe(profession, name string) (SeenRecipe, bool) {
 	return SeenRecipe{}, false
 }
 
+// RecipeEntry finds the recipe the profession's window listed by spell id, name (case-blind) or created item id,
+// whichever the caller holds; a zero id or empty name is not matched.
+func (c Character) RecipeEntry(profession string, spell int64, name string, creates int64) (SeenRecipe, bool) {
+	rs, ok := c.Recipes[strings.ToLower(strings.TrimSpace(profession))]
+	if !ok {
+		return SeenRecipe{}, false
+	}
+	name = strings.TrimSpace(name)
+	for _, r := range rs.Entries {
+		if spell != 0 && r.ID == spell || name != "" && strings.EqualFold(r.Name, name) || creates != 0 && r.Makes == creates {
+			return r, true
+		}
+	}
+	return SeenRecipe{}, false
+}
+
+// TrainerUsed reports whether a trainer the player opened lists the recipe (by spell id or name) as "used": already
+// learned. The window's own list is the newer word when it holds the recipe; this is for a recipe it lacks.
+func (c Character) TrainerUsed(spell int64, name string) bool {
+	if c.Seen == nil {
+		return false
+	}
+	name = strings.TrimSpace(name)
+	for _, t := range c.Seen.Trainers {
+		for _, o := range t.Offers {
+			if o.State == "used" && (spell != 0 && o.Spell == spell || name != "" && strings.EqualFold(strings.TrimSpace(o.Name), name)) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // WithRecipeProfessions adds a profession for each one the character has recorded recipes for and
 // the skills do not list: a recipe window only opens for a profession the character has. The skill
 // level of an added one is unknown. It returns c unchanged when nothing needs adding.

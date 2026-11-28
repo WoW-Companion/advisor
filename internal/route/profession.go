@@ -141,6 +141,13 @@ func (s *questieSource) trainerIn(m int, zone, side string, from *Point, profess
 	return name, tm, x, y, ok
 }
 
+// recipeLearned says the newest capture holds the recipe as learned: a known spell, a line in the profession's recipe
+// list (matched by spell id or name), or a trainer service shown "used". A trainer snapshot that still offers it never
+// revives it: the list and the known spells are the character's own word.
+func recipeLearned(c character.Character, profession string, spell int64, name string) bool {
+	return c.KnowsRecipe(profession, spell, name, 0) == character.RecipeKnown || c.TrainerUsed(spell, name)
+}
+
 // guideTrainRecipe is the recipe the dataset's guide step covering the character's skill needs, when a trainer teaches it
 // and the character does not know it yet, with the rank whose trainer teaches it. found says the dataset holds a guide
 // for the profession and the character's known spells are captured, so its answer stands over the skill-up path's: the
@@ -164,7 +171,7 @@ func guideTrainRecipe(c character.Character, ds store.DataStore, profession stri
 		return "", "", true
 	}
 	st := rt.Steps[i]
-	if st.Gather || st.LearnedFrom != "trainer" || st.SpellID == 0 || c.KnownSpells[st.SpellID] {
+	if st.Gather || st.LearnedFrom != "trainer" || st.SpellID == 0 || recipeLearned(c, profession, st.SpellID, st.Recipe) {
 		return "", "", true
 	}
 	return st.Recipe, professions.LoadNotes(ds).TierAt(skill).Name, true
@@ -186,6 +193,9 @@ func addProfessionTrainers(p *Plan, c character.Character, qs *questieSource, op
 			recipe, rank, found := guideTrainRecipe(c, opt.Data, h.Profession)
 			if !found {
 				recipe, rank = h.TrainRecipe, ""
+			}
+			if recipe != "" && recipeLearned(c, h.Profession, 0, recipe) {
+				continue
 			}
 			if recipe != "" {
 				what, tier, why = recipe, rank, "your next "+h.Profession+" step uses a recipe a trainer teaches"
