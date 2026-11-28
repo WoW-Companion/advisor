@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.7.110
+
+- Check Icy Veins now lists the pages it read, or says no guide page covers the question.
+- A guide page that couldn't be opened is shown instead of silently skipped.
+- The guide check can search Wowhead's WoW Forever pages to find the right page.
+- Answers about quest-line rewards say the game data has none, instead of guessing.
+- A reputation goal like "Friendly with Gelkis" is now a note on the quest, never a route stop.
+- That quest's turn-in waits in Later as "needs Friendly" until the standing is reached.
+- Rival quests (Gelkis or Magram Alliance) are no longer both routed: the plan asks you to choose.
+- Hide the rival you skip and the other quest routes as normal.
+
 ## 0.7.109
 
 - The chat reads Wowhead's WoW Forever pages as well as Icy Veins for quest and faction questions.
