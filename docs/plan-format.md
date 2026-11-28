@@ -469,6 +469,11 @@ planPrefs = { levelReach = 3, hidden = { [12345] = true }, includeElite = false 
   player's level + `levelReach` is no step and no trip: it is `parked` as `toohigh`, "level 38 · doable around 35".
   Pick-up candidates use the same limit. A ready turn-in and a delivery ("speak with", nothing to do) are never
   filtered by level.
+- A reputation objective ("Friendly with Gelkis Clan Centaur", or objective type `reputation`) is never a step: it is a
+  note in `notes`, and the quest's turn-in waits in `later` labelled "(needs Friendly)". Rival quests held together
+  (Gelkis Alliance 1368 and Magram Alliance 1367, from the project's own table `internal/route/rivals.json`) are
+  both parked as `hidden` with the line "Choose Gelkis or Magram (rivals): hide the one you skip"; hide one and the
+  other routes normally.
 - An elite quest is parked as `elite`, "Elite: needs a group", unless `includeElite`. A quest is elite when the
   capture says so (`elite = true`, or a `group` above 0, on its quest entry); where the capture is silent, when the
   installed QuestieDB's own quest tag or type (read from its `src/meta/questMeta.lua` field names) says group,

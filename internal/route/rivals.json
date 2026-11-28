@@ -1,0 +1,10 @@
+{
+  "source": "Written by hand for this project from in-game quest text (Desolace): accepting Gelkis Alliance or Magram Alliance makes the other clan hostile. Not copied from QuestieDB or any GPL data set.",
+  "pairs": [
+    {
+      "zone": "Desolace",
+      "a": {"quest": 1368, "name": "Gelkis Alliance", "side": "Gelkis", "faction": "Gelkis Clan Centaur", "raises": "kill Magram centaurs or turn in Gelkis quests"},
+      "b": {"quest": 1367, "name": "Magram Alliance", "side": "Magram", "faction": "Magram Clan Centaur", "raises": "kill Gelkis centaurs or turn in Magram quests"}
+    }
+  ]
+}
