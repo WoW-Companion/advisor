@@ -195,7 +195,12 @@ func TestOfflineBenchmarkCapitalErrands(t *testing.T) {
 		for _, e := range p.Errands {
 			kinds[e.Kind] = true
 		}
+		// The test character is a mage; Thunder Bluff and Darnassus hold no mage trainer, so the class training waits in
+		// "later" there and only the bank errand is a stop.
 		got := kinds[route.ErrandTrain] && kinds[route.ErrandBank]
+		if tc.zone == "Thunder Bluff" || tc.zone == "Darnassus" {
+			got = !kinds[route.ErrandTrain] && kinds[route.ErrandBank] && len(p.Later) == 1
+		}
 		out = append(out, benchRow{fmt.Sprintf("%s in %s: the city errands", tc.side, tc.zone), fmt.Sprintf("%d errands (train %v, bank %v)", len(p.Errands), kinds[route.ErrandTrain], kinds[route.ErrandBank]),
 			fmt.Sprintf("errands offered: %v (%s)", tc.want, tc.why), mcErrandSrc, resultIf(got == tc.want && (tc.want || len(p.Errands) == 0), "an errand in the wrong city, or none in the right one")})
 	}
