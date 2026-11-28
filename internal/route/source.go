@@ -20,7 +20,9 @@ import (
 type questieSource struct {
 	qx     *questie.Index
 	opt    Options
-	follow func(use []*quest, cur int, opt Options) []*quest // set by quests
+	follow func(use []*quest, cur int, opt Options) []*quest                 // set by quests
+	place  func(qq *questie.Quest, ax, ay float64) (found, unplaced []*spot) // set by quests: a quest's objectives, none done
+	turnin func(qq *questie.Quest, ax, ay float64) *spot                     // set by quests: a quest's turn-in nearest (ax, ay)
 }
 
 // eliteOf says whether a quest is elite, by the first source that answers: the capture (an elite flag or a
@@ -475,6 +477,10 @@ func (s *questieSource) quests(c character.Character, at *questie.Where) []*ques
 			markTrip(s.qx, q.turnin, qq, at)
 			out = append(out, q)
 		}
+	}
+	s.place = func(qq *questie.Quest, ax, ay float64) ([]*spot, []*spot) { return objectives(qq, nil, nil, ax, ay) }
+	s.turnin = func(qq *questie.Quest, ax, ay float64) *spot {
+		return spotFrom(KindTurnIn, qq, qq.Finishers, ax, ay, true)
 	}
 	s.follow = func(use []*quest, cur int, opt Options) []*quest {
 		who := advice.WhoOf(c)

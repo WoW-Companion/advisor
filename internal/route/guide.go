@@ -15,6 +15,7 @@ type Guide struct {
 	Steps      []int       `json:"steps,omitempty"`      // the route steps that serve the quest, in order
 	Objectives []GuideItem `json:"objectives,omitempty"` // what to do once accepted
 	TurnIn     *GuideItem  `json:"turn_in,omitempty"`    // where to hand it in; absent when withheld or unknown
+	Extra      bool        `json:"extra,omitempty"`      // not a planned quest: a quest the player may pick up on the way, routed live once accepted (Plan.lua planned = false)
 	After      string      `json:"after"`                // a short line pointing to the next planned step
 }
 

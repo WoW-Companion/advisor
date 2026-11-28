@@ -677,6 +677,9 @@ func planWith(c character.Character, src source, opt Options) Plan {
 		p.Later[len(p.Later)-1].Diff = DiffOf(s.level, lvl)
 	}
 	shapeSharedPlan(&p, c, src, opt, sharedInput{reach: reach, listed: append(listed, chosen...), later: later, legs: legs, cur: cur, known: known, lvl: lvl})
+	if known {
+		addExtraGuides(&p, c, src, at, cur)
+	}
 	return p
 }
 
