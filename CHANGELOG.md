@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.107
+
+- A quest you abandoned is no longer offered again as a pick-up until you unhide it.
+- An abandoned quest is parked as hidden, "Abandoned by you"; accepting it again plans it as normal.
+
 ## 0.7.106
 
 - A profession rank is sent to a trainer only in a city where the guide says that rank is taught.
