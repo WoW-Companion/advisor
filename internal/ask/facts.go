@@ -293,6 +293,11 @@ func (c Config) PromptGround(q Question) (string, Grounding) {
 		return p, Grounding{}
 	}
 	if !g.KnowHow {
+		if strings.Contains(LimitFacts(q.Text), questRewardGapMarker) {
+			if i := strings.Index(p, " "+FormatRule); i >= 0 {
+				p = p[:i] + GapRule + p[i+1:]
+			}
+		}
 		return p, g
 	}
 	p = strings.Replace(p, "; do not guess.", ". Facts about the character come only from the tools.", 1)

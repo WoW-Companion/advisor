@@ -189,6 +189,8 @@ var limitTopics = []struct {
 		"Item set bonuses: the game data holds an item set only as a name and its member items (item_sets: set id, name, item id); it holds no set bonus, no piece-count threshold (2, 3, 5 or 8 pieces), no bonus text or spell, no tier number and no set's source. Say so; state no set bonus, threshold, tier or where a set drops from memory. What it does hold is which items make up a set, and each piece's class, slot and binding."},
 	{dropRateAsk,
 		"Drop chances and world drops: the game data holds no drop table, no guaranteed or bonus drop and no world drop flag, no loot level range and no creature's level for most drops; it holds the share of kills players saw drop an item (loot_sources: drops, kills and the share, for the creatures players reported) and nothing for a creature nobody reported. Say so; give a chance only as \"seen on N% of M kills\", never a fixed percentage from memory, and call an item a random world drop only when many creatures carry it."},
+	{questRewardAsk,
+		questRewardFact},
 	{potionAsk,
 		"Potions, elixirs and flasks: the game data holds no potion cooldown (shared or per potion), no elixir or flask duration, no battle or guardian category, no stacking, replacement or shared-slot rule and no effect text (an item row has a name, levels, binding, quality and prices only). Say so; give no cooldown, duration, category or stacking rule from memory. What the data does hold is the item's required level, binding and vendor price, and which recipe makes it."},
 }
@@ -418,3 +420,15 @@ var setBonusAsk = regexp.MustCompile(`(?i)\bset bonus(?:es)?\b|\bset effects?\b|
 
 // dropRateAsk is a question about a drop chance, a guaranteed drop or a world drop.
 var dropRateAsk = regexp.MustCompile(`(?i)\bworld drops?\b|\bdrop (?:rates?|chances?|tables?)\b|\b(?:guaranteed|bonus)\b.{0,20}\bdrops?\b|\bdrops?\b.{0,25}\b(?:guaranteed|every time|always)\b|\bhow (?:many|often|likely)\b.{0,30}\b(?:kills?|runs?|tries|attempts?)\b.{0,30}\bdrops?\b|\bchance\b.{0,25}\b(?:to drop|drops?|of dropping)\b|\b(?:to drop|drops?|dropping)\b.{0,25}\bchance\b|\bwhat (?:percent|percentage|%)\b.{0,30}\bdrops?\b`)
+
+// questRewardGapMarker starts the gap note for quest-line rewards and faction choices.
+const questRewardGapMarker = "Quest-line rewards and faction choices:"
+
+const questRewardFact = questRewardGapMarker + " the game data has no quest rewards for these lines (no reward item, choice or gold for any quest), no vendor or reputation-reward rows for a faction, " +
+	"and no rule for how one line's reputation affects another. Say so plainly; never claim that no reward suits the player's class, that one line is harder or easier to combine with another, " +
+	"or any reward, standing or mechanic from memory. Only a guide page that was read may say what a reward is, and then as the guide's words."
+
+// questRewardAsk is a question about the rewards of a quest line or the choice between factions or reputation lines.
+var questRewardAsk = regexp.MustCompile(`(?i)\b(?:rewards?|reward items?|loot)\b.{0,60}\b(?:quest ?lines?|quest chains?|quests?|chains?|lines?|factions?|clans?|reputation|rep)\b|` +
+	`\b(?:quest ?lines?|quest chains?|quests?|chains?|lines?|factions?|clans?|centaurs?|reputation)\b.{0,60}\b(?:rewards?|reward items?|favou?rs?|best for|better for)\b|` +
+	`\b(?:which|what|pick|choose|choice|side with|ally with|align)\b.{0,30}\b(?:factions?|clans?|reputation lines?|rep lines?)\b|\b(?:gelkis|magram)\b`)

@@ -139,7 +139,7 @@ func TestFooterIsBuiltFromTheGrounding(t *testing.T) {
 		{Grounding{KnowHow: true, Levels: true, Bosses: true, Quests: true, Drops: true}, "Tactics: general WoW knowledge · Levels, bosses, quests and drops: your game"},
 		{Grounding{KnowHow: true, Levels: true, Bosses: true}, "Tactics: general WoW knowledge · Levels and bosses: your game"},
 		{Grounding{KnowHow: true}, "Tactics: general WoW knowledge"},
-		{Grounding{KnowHow: true, Bosses: true, IcyURL: "https://www.icy-veins.com/wow-forever/x"}, "Tactics: general WoW knowledge · Bosses: your game · Icy Veins"},
+		{Grounding{KnowHow: true, Bosses: true, Guides: true}, "Tactics: guides · Bosses: your game"},
 		{Grounding{KnowHow: true, Quests: true, Seen: true}, "Tactics: general WoW knowledge · Quests: your game · Trainers, vendors, gathering and quest givers: seen by you"},
 		{Grounding{}, ""},
 	} {
@@ -184,7 +184,7 @@ func TestIcyFetchRefusesOtherHostsAndPaths(t *testing.T) {
 	tools := newIcyTools(nil, nil)
 	args, _ := json.Marshal(map[string]string{"url": "https://example.com/wow-forever/x"})
 	text, isErr, err := tools.Call(context.Background(), IcyTool, args)
-	if err != nil || !isErr || !strings.Contains(text, "icy-veins.com/wow-forever") || len(tools.Pages()) != 0 {
+	if err != nil || !isErr || !strings.Contains(text, "icy-veins.com/wow-forever") || len(tools.Check().Pages) != 0 {
 		t.Errorf("refusal = %q %v %v", text, isErr, err)
 	}
 }
@@ -201,9 +201,6 @@ func TestIcyToolListedAndClaudeArgv(t *testing.T) {
 	}
 	if strings.Join(WithBrowse(Presets["codex"], Presets["codex"]), " ") != strings.Join(Presets["codex"], " ") {
 		t.Error("codex argv changed")
-	}
-	if IcyPage([]string{"https://example.com/a", "https://www.icy-veins.com/wow-forever/x"}) != "https://www.icy-veins.com/wow-forever/x" || IcyPage([]string{"https://example.com/a"}) != "" {
-		t.Error("IcyPage")
 	}
 }
 

@@ -133,7 +133,7 @@ func respondAPI(ctx context.Context, cfg Config, prompt string, icy bool, onText
 	text, u, err := loop.Run(ctx)
 	usage.Entities, usage.Saved = trace.Entities(), trace.Saved()
 	if web != nil {
-		usage.Pages = web.Pages()
+		usage.Check = web.Check()
 	}
 	usage.In, usage.Out, usage.Cached = u.In, u.Out, u.Cached
 	usage.Tokens = u.In + u.Out + u.Cached

@@ -224,12 +224,15 @@ console.log('ok');
   assert(plain[1].disabled, 'one press only');
   assert.strictEqual(A.sourceLine(doc, { footer: 'x', icy_offer: false }, () => {}).length, 1, 'no button when the client cannot browse');
   assert.strictEqual(A.sourceLine(doc, { footer: '', icy_offer: false }, () => {}).length, 0);
-  const checked = A.sourceLine(doc, { footer: 'Tactics: general WoW knowledge · Icy Veins', source_url: url }, () => {});
-  assert.strictEqual(checked.length, 1);
-  assert.strictEqual(checked[0].children[0].href, url);
-  assert.strictEqual(checked[0].textContent, 'Tactics: general WoW knowledge · Icy Veins');
-  const evil = A.sourceLine(doc, { footer: 'a · Icy Veins', source_url: 'https://evil.example/wow-forever/x' }, () => {});
-  assert.strictEqual(evil[0].children.length, 0, 'a link only to Icy Veins');
+  const checked = A.sourceLine(doc, { footer: 'Tactics: guides', sources: [{ title: 'Ragefire Chasm', url }] }, () => {});
+  assert.strictEqual(checked.length, 2);
+  assert.strictEqual(checked[1].textContent, 'Sources: Ragefire Chasm');
+  assert.strictEqual(checked[1].children[0].href, url);
+  const evil = A.sourceLine(doc, { footer: 'a', sources: [{ title: 'x', url: 'https://evil.example/wow-forever/x' }] }, () => {});
+  assert(evil[1].children.every(c => c.tag !== 'a'), 'a link only to the guide sites');
+  const none = A.sourceLine(doc, { footer: 'Tactics: general WoW knowledge', check_note: 'No Icy Veins or Wowhead WoW Forever page covers this.' }, () => {});
+  assert.strictEqual(none.length, 2);
+  assert.strictEqual(none[1].textContent, 'No Icy Veins or Wowhead WoW Forever page covers this.');
 }
 
 // Time chips: under a What next? answer only, one per session length, each asking a plain question.

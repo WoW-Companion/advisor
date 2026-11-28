@@ -108,13 +108,14 @@ type Entry struct {
 	UsageTip  string `json:"usage_tip,omitempty"` // the usage line's tooltip: cached tokens are cheaper but may still count
 	Usage     string `json:"usage,omitempty"`     // "≈3.1k tokens · haiku": tokens when the CLI reported them, and the model; only with the setting on
 	// Footer is the small line under a know-how answer, built by the server from what grounded it;
-	// SourceURL is the Icy Veins page when the answer was checked against it (the line's last part
-	// links there). IcyOffer shows the Check Icy Veins button.
-	Footer    string `json:"footer,omitempty"`
-	SourceURL string `json:"source_url,omitempty"`
-	IcyOffer  bool   `json:"icy_offer,omitempty"`
-	Notice    string `json:"notice,omitempty"` // a one-line notice, e.g. the reasoning setting was dropped
-	At        int64  `json:"at"`
+	// Sources are the guide pages a guide check read (title and link), CheckNote says that none matched
+	// or that a fetch failed. IcyOffer shows the Check Icy Veins button.
+	Footer    string          `json:"footer,omitempty"`
+	Sources   []ask.GuidePage `json:"sources,omitempty"`
+	CheckNote string          `json:"check_note,omitempty"`
+	IcyOffer  bool            `json:"icy_offer,omitempty"`
+	Notice    string          `json:"notice,omitempty"` // a one-line notice, e.g. the reasoning setting was dropped
+	At        int64           `json:"at"`
 	// Needs is set, with Status "needs", when the question needs a play style the character has not
 	// saved: the choices to show as buttons. No AI call was made. Saving the choice (POST /api/profile)
 	// asks the question again, once, and says so with a "reask" event.
@@ -734,9 +735,12 @@ func (s *Server) answer(id, client string, t *turn, req askRequest, history stri
 		}
 	}
 	e.Notice = usage.Notice
+	if err == nil {
+		e.Sources, e.CheckNote = usage.CheckReport(q.Icy)
+	}
 	if err == nil && ground.KnowHow {
-		ground.IcyURL = ask.IcyPage(usage.Pages)
-		e.Footer, e.SourceURL = ground.Footer(), ground.IcyURL
+		ground.Guides = usage.Check.Used()
+		e.Footer = ground.Footer()
 		e.IcyOffer = ground.Offer() && ask.CanBrowse(ac)
 	}
 	if err != nil {

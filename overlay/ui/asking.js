@@ -278,22 +278,38 @@
     return rest || t;
   }
   // sourceLine: the small line under a know-how answer (the server built it from what grounded the
-  // answer) and the Check Icy Veins button. A line's last part, "Icy Veins", links to the guide page when
-  // it is an Icy Veins WoW Forever page. The button shows only when the server offers it (the client can
-  // browse, the answer is about a dungeon, class or profession, and it was not checked already).
-  const ICY = /^https:\/\/(www\.)?icy-veins\.com\/wow-forever\//;
+  // answer), the guide check's report (a "Sources:" line of links, and a note when no page matched or a
+  // fetch failed) and the Check Icy Veins button. A link shows only for a WoW Forever page of Icy Veins
+  // or Wowhead. The button shows only when the server offers it (the client can browse, the answer is
+  // about a dungeon, class or profession, and it was not checked already).
+  const GUIDE = /^https:\/\/(www\.)?(icy-veins\.com\/wow-forever|wowhead\.com\/forever)\//;
   function sourceLine(doc, e, onIcy) {
     const out = [];
     if (e && e.footer) {
       const s = doc.createElement('small');
       s.className = 'source-line';
-      const i = e.footer.lastIndexOf('Icy Veins');
-      if (e.source_url && ICY.test(e.source_url) && i >= 0 && i + 9 === e.footer.length) {
-        s.textContent = e.footer.slice(0, i);
-        const a = doc.createElement('a');
-        a.href = e.source_url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = 'Icy Veins';
-        s.append(a);
-      } else s.textContent = e.footer;
+      s.textContent = e.footer;
+      out.push(s);
+    }
+    const pages = e && Array.isArray(e.sources) ? e.sources : [];
+    if (pages.length) {
+      const s = doc.createElement('small');
+      s.className = 'source-line guide-sources';
+      s.textContent = 'Sources: ';
+      pages.forEach((p, i) => {
+        if (i) { const sep = doc.createElement('span'); sep.textContent = ', '; s.append(sep); }
+        if (GUIDE.test(p.url || '')) {
+          const a = doc.createElement('a');
+          a.href = p.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = p.title || p.url;
+          s.append(a);
+        } else { const t = doc.createElement('span'); t.textContent = p.title || ''; s.append(t); }
+      });
+      out.push(s);
+    }
+    if (e && e.check_note) {
+      const s = doc.createElement('small');
+      s.className = 'source-line guide-note';
+      s.textContent = e.check_note;
       out.push(s);
     }
     if (e && e.icy_offer) {

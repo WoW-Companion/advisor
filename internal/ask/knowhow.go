@@ -328,13 +328,13 @@ func hasAny(t string, words []string) bool {
 type Grounding struct {
 	Topic    Topic
 	Subject  string
-	Levels   bool // a level range
-	Bosses   bool // bosses or creatures
-	Quests   bool // dungeon quests with givers
-	Drops    bool // drops for the character
-	Spells   bool // the class's spells at the character's level
-	Notes    bool // the profession notes
-	IcyURL   string
+	Levels   bool   // a level range
+	Bosses   bool   // bosses or creatures
+	Quests   bool   // dungeon quests with givers
+	Drops    bool   // drops for the character
+	Spells   bool   // the class's spells at the character's level
+	Notes    bool   // the profession notes
+	Guides   bool   // a guide page was read for this answer
 	Pack     string // the facts handed to the model; "" when there are none
 	KnowHow  bool
 	Browsing bool // the answer was checked against Icy Veins
@@ -347,7 +347,11 @@ type Grounding struct {
 func (g Grounding) Footer() string {
 	var parts []string
 	if g.KnowHow {
-		parts = append(parts, "Tactics: general WoW knowledge")
+		if g.Guides {
+			parts = append(parts, "Tactics: guides")
+		} else {
+			parts = append(parts, "Tactics: general WoW knowledge")
+		}
 	}
 	var have []string
 	for _, p := range []struct {
@@ -368,9 +372,6 @@ func (g Grounding) Footer() string {
 	}
 	if g.Seen {
 		parts = append(parts, "Trainers, vendors, gathering and quest givers: "+character.SeenByYou)
-	}
-	if g.IcyURL != "" {
-		parts = append(parts, "Icy Veins")
 	}
 	return strings.Join(parts, " · ")
 }
@@ -527,8 +528,14 @@ const KnowHowRule = " This is a question about how the game works, not about the
 	"Attach tactics only to the bosses and creatures listed in the facts, and leave out anything you are not sure exists in WoW Forever. " +
 	"Tailor it to the saved class, role and spec (a Fury warrior is a damage dealer by default: threat, and the interrupts they have at their level). " +
 	"When the player is under the level, give one line, \"You're N; it opens around M.\", then the full plan for when they are ready. " +
-	"Write the answer itself plainly and never comment on where the information comes from: a source line is added under it for you. "
+	"Write the answer itself plainly and never comment on where the information comes from: a source line is added under it for you. " + GapRule
+
+// GapRule keeps an answer from stating as fact what neither the facts nor a guide page holds.
+const GapRule = " Never state as fact what neither the facts nor a guide page you read says. When the facts hold no reward, vendor or reputation data for a quest line or faction, " +
+	"say that gap in one line (\"the game data has no quest rewards for these lines\"); never claim that no reward suits the player's class, that one line is harder or easier to combine with another, or any other mechanic you cannot point to. "
 
 // IcyRule is added when the player pressed Check Icy Veins: the same question, refined from the guide.
-const IcyRule = " The player asked you to check Icy Veins: read the matching WoW Forever guide at icy-veins.com/wow-forever/ with your web or fetch tool, " +
-	"refine the tactics from it, and keep our facts over anything it says that differs. Never copy its text; say it in your own words. Fetch nothing else. "
+const IcyRule = " The player asked you to check the guides. Find the matching page first, with at most 3 fetches in all (a search page counts): " +
+	"Wowhead's WoW Forever search page (https://www.wowhead.com/forever/search?q=<the subject's words>) or the Icy Veins WoW Forever pages (icy-veins.com/wow-forever/). " +
+	"Read the page that matches, refine the tactics from it, and keep our facts over anything it says that differs. Never copy its text; say it in your own words. Fetch nothing else. " +
+	"When no page matches, answer from our facts alone and claim nothing from a guide. Never say which pages you read or that you found none: the line under the answer reports it. "
