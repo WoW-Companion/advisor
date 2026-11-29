@@ -103,6 +103,12 @@ func flightList(c character.Character, src source, p *Plan, cur int) []Flight {
 			out = append(out, Flight{Map: f.Map, X: round1(f.X), Y: round1(f.Y), Name: f.Name, Node: node, Known: true})
 		}
 	}
+	// A captured flight map node of a known state also marks the master standing at it.
+	for i := range out {
+		if n, ok := c.Seen.NodeNear(out[i].Map, out[i].X, out[i].Y); ok && n.Known() {
+			out[i].Known = true
+		}
+	}
 	slices.SortStableFunc(out, func(a, b Flight) int {
 		return cmp.Or(cmp.Compare(a.Map, b.Map), cmp.Compare(a.Name, b.Name))
 	})
