@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.112
+
+- Reward and faction answers now use the quest rewards your own game showed
+- Quest lines are compared by their final reward, scored for your character
+- Turn-in steps note a reward choice that would upgrade your gear
+
 ## 0.7.111
 
 - A quest you pick up on the way (a dropped item, an off-route giver) is routed at once.
