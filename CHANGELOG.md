@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.114
+
+- Flight directions name places ("Fly from Thunder Bluff to Shadowprey Village"), not flight masters.
+- Flight points are labelled from the addon's captured flight map nodes, by map and position.
+- A reachable or unreachable captured node marks the flight master at it as a known flight point.
+- The assumed `observed.taxi` key is gone; the addon never wrote it.
+
 ## 0.7.113
 
 - Questions about item sources, farming, dungeon loot, recipes and class quests can now check guides
