@@ -40,7 +40,7 @@ The plan follows the [product principles](product-principles.md): one numbered r
   planned. With 2 or fewer free quest-log slots (40, or the client's size) only that many pick-ups are
   planned, dungeon quests first, then class quests, then by XP, and a note says the log is nearly full.
 - Open quests above the level reach (see "Schema 1.8"), stops on another map, and stops past the 20th go to `later`.
-  The map with the most `later` stops is named as a final `travel` stop: "Fly to <place> (<flight master>), <zone>"
+  The map with the most `later` stops is named as a final `travel` stop: "Fly to <place> (<zone>)"
   when the player knows a flight master there, else "Walk or ride to <zone> from <side>"; across continents the
   hub comes first ("Zeppelin to Orgrimmar, then fly to ..."). A dungeon reads "Travel to <place> (<zone>)",
   never a map number. An unknown flight point is never suggested as a flight. See "Schema 1.5".
@@ -220,7 +220,7 @@ Per character, keyed by the zone's map id, data only:
 zones = {
   [1442] = {
     zone = "Stonetalon Mountains",
-    travel = "Fly to Sun Rock Retreat (Tharm), Stonetalon Mountains",   -- the route step that goes there
+    travel = "Fly to Sun Rock Retreat (Stonetalon Mountains)",   -- the route step that goes there
     arrival = { kind = "flight", npc = 3881, name = "Tharm", place = "Sun Rock Retreat", map = 1442, x = 45.0, y = 59.0 },
     order = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 },   -- the `n` of the zone's stops in `later`, each once
   },
@@ -264,7 +264,7 @@ commitment and is in exactly one of three places.
 
 - `steps` is the run here: the numbered stops on the player's map, the ones the map draws (1..N). A journey
   is never a step: there are no `travel` steps any more. `exit = { label, map, x, y, via }` is the run's
-  last line, for example "Fly to Sun Rock Retreat (Tharm), Stonetalon Mountains". `via` is `flight`,
+  last line, for example "Fly to Sun Rock Retreat (Stonetalon Mountains)". `via` is `flight`,
   `zeppelin`, `boat` or `walk`; `x`, `y` are -1 when the arrival is not known. It is absent when the next
   trip is in the player's own zone (or there is no trip).
 - `trips` is the logged quests that wait outside the run, one entry per destination zone, in suggested
@@ -273,7 +273,7 @@ commitment and is in exactly one of three places.
   ```lua
   trips = {
     { order = 1, map = 1434, zone = "Stranglethorn Vale", ready = 2, todo = 0, pickups = 0, questIDs = { 201, 202 },
-      reason = "2 ready to turn in", travel = "Fly to Booty Bay (Test Master), Stranglethorn Vale" },
+      reason = "2 ready to turn in", travel = "Fly to Booty Bay (Stranglethorn Vale)" },
   },
   ```
 
@@ -454,7 +454,7 @@ first. The search is nearest-neighbour from every start, improved by 2-opt.
 
 - `eta` on a trip is the estimated minutes of travel from the previous trip (from the exit for the first one).
 - A trip's `travel`, and the `exit` label, name the real legs: "Zeppelin from Undercity to Grom'gol, then ride
-  to Stranglethorn Vale", "Fly Tarren Mill → Hammerfall". "Walk or ride to <zone>" is used only when no faster
+  to Stranglethorn Vale", "Fly from Tarren Mill to Hammerfall (Arathi Highlands)". "Walk or ride to <zone>" is used only when no faster
   known link exists. A trip's travel starts where the trip before it ends.
 - A dungeon's `parked` reason and a trip's `instance` name the instance and its entrance zone: "needs a group:
   Razorfen Kraul (The Barrens)". They never say "another area".
@@ -506,8 +506,8 @@ These keys are additive (no schema bump): a reader that does not know them ignor
 - `flights = { { map, x, y, name, node, known }, ... }` lists the flight masters on the run's map and on the
   maps of its other zones and trips, for the character's side: from Questie's taxi NPCs, and the character's
   captured flight paths (`known = true`; one the data does not have is added). `name` is the flight master,
-  `node` the place the flight path is named after. At most 60 entries; the addon can suggest "Fly Booty Bay
-  -> Grom'gol" for a far stop from `known` masters.
+  `node` the place the flight path is named after. At most 60 entries; the addon can suggest "Fly from Booty Bay
+  to Grom'gol" for a far stop from `known` masters.
 - `start = { map, x, y, at }` is always written: the position of the save the plan was built from and `at`,
   the capture time (unix seconds, 0 when unknown). With no position, `map = 0` and `x = y = -1`. The addon
   compares it with the player's live position to see how far they have moved since.

@@ -237,8 +237,8 @@ func (g *graph) display(n string, flights map[string][]flightPoint) string {
 // flightPoint is a flight master the character has opened.
 type flightPoint struct {
 	zone  string
-	label string // "Tarren Mill", or the flight master's name when the place is not known
-	full  string // "Tarren Mill (Ghan Redhoof)": the place with the flight master, for a flight from nowhere
+	label string // the place: "Tarren Mill", or "Hillsbrad Foothills flight point"; never the flight master's name
+	ask   string // the flight master's name, a secondary detail
 	x, y  float64
 }
 
@@ -251,19 +251,56 @@ func flightPoints(c character.Character, src source) map[string][]flightPoint {
 		if zone == "" {
 			continue
 		}
-		place := ""
-		if ps, ok := src.(placeSource); ok {
-			place = ps.flightPlace(f.NPC)
-		}
-		label := cmp.Or(place, f.Name, zone)
-		full := label
-		if place != "" && f.Name != "" {
-			full = place + " (" + f.Name + ")"
-		}
+		place := flightPlaceName(src, c.Seen, f, zone)
+		label := cmp.Or(place, zone+" flight point")
 		k := strings.ToLower(zone)
-		out[k] = append(out[k], flightPoint{zone: zone, label: label, full: full, x: f.X, y: f.Y})
+		out[k] = append(out[k], flightPoint{zone: zone, label: label, ask: f.Name, x: f.X, y: f.Y})
 	}
 	return out
+}
+
+// nodePlace is the place part of a taxi node name: "Ratchet, The Barrens" is "Ratchet".
+func nodePlace(node string) string {
+	p, _, _ := strings.Cut(node, ",")
+	return strings.TrimSpace(p)
+}
+
+// flightPlaceName is the place a flight point stands in, "" when nothing names it. In order: the taxi node
+// name recorded for the flight master; the captured node name that matches the data's town for it (or, with no
+// town, the only captured node of its zone); the data's town.
+func flightPlaceName(src source, o *character.Observed, f character.SeenFlight, zone string) string {
+	if p := nodePlace(f.Node); p != "" {
+		return p
+	}
+	town := ""
+	if ps, ok := src.(placeSource); ok {
+		town = ps.flightPlace(f.NPC)
+	}
+	if o != nil {
+		var inZone []string
+		for _, n := range o.Taxi {
+			p, z, _ := strings.Cut(n, ",")
+			p, z = strings.TrimSpace(p), strings.TrimSpace(z)
+			if town != "" && p != "" && (strings.Contains(strings.ToLower(p), strings.ToLower(town)) || strings.Contains(strings.ToLower(town), strings.ToLower(p))) {
+				return p
+			}
+			if strings.EqualFold(z, zone) {
+				inZone = append(inZone, p)
+			}
+		}
+		if town == "" && len(inZone) == 1 {
+			return inZone[0]
+		}
+	}
+	return town
+}
+
+// flightWhere is "Shadowprey Village (Desolace)": the place with its zone, as the zone alone when it is the place.
+func flightWhere(p flightPoint) string {
+	if strings.EqualFold(p.label, p.zone) || p.label == p.zone+" flight point" {
+		return p.label
+	}
+	return p.label + " (" + p.zone + ")"
 }
 
 // nearestPoint is the flight point of the zone nearest (x, y); the first one when no position is given.
@@ -281,7 +318,7 @@ func nearestPoint(pts []flightPoint, near *[2]float64) flightPoint {
 }
 
 // legsText is the plain wording of a path: "Zeppelin from Undercity to Grom'gol, then ride to Stranglethorn
-// Vale", "Fly Tarren Mill → Hammerfall". Walking legs in a row are one "walk or ride" leg, and a path that is
+// Vale", "Fly from Tarren Mill to Hammerfall (Arathi Highlands)". Walking legs in a row are one "walk or ride" leg, and a path that is
 // only walking says so. near is where the player stands in the first zone, when known; arrive is where the
 // last flight should land (the flight point nearest the work).
 func legsText(legs []leg, flights map[string][]flightPoint, near, arrive *[2]float64) (text, via string) {
@@ -309,9 +346,9 @@ func legsText(legs []leg, flights map[string][]flightPoint, near, arrive *[2]flo
 				to = nearestPoint(flights[strings.ToLower(l.to)], nil)
 			}
 			if pts := flights[strings.ToLower(l.from)]; len(pts) > 0 {
-				parts = append(parts, "Fly "+nearestPoint(pts, near).label+" → "+to.label)
+				parts = append(parts, "Fly from "+nearestPoint(pts, near).label+" to "+flightWhere(to))
 			} else {
-				parts = append(parts, "Fly to "+to.full+", "+l.to)
+				parts = append(parts, "Fly to "+flightWhere(to))
 			}
 			if via == "" {
 				via = "flight"

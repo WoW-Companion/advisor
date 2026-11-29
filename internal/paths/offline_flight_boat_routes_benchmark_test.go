@@ -136,13 +136,13 @@ func fbRows(t *testing.T, cases []fbCase, src string) []benchRow {
 func TestOfflineBenchmarkFlightConnections(t *testing.T) {
 	m := fbMaster
 	out := fbRows(t, []fbCase{
-		{check: "Horde, Durotar to Thunder Bluff, its flight master opened", side: "Horde", from: "Durotar", to: "Thunder Bluff", flights: []character.SeenFlight{m(60, "Thunder Bluff", "Horde")}, want: "Fly to Synthetic Master 60, Thunder Bluff"},
-		{check: "Alliance, Stormwind City to Wetlands, Menethil Harbor opened", side: "Alliance", from: "Stormwind City", to: "Wetlands", flights: []character.SeenFlight{m(61, "Wetlands", "Alliance")}, want: "Fly to Synthetic Master 61, Wetlands"},
-		{check: "Alliance, Stormwind City to Duskwood, Darkshire opened", side: "Alliance", from: "Stormwind City", to: "Duskwood", flights: []character.SeenFlight{m(62, "Duskwood", "Alliance")}, want: "Fly to Synthetic Master 62, Duskwood"},
-		{check: "Horde, Undercity to Silverpine Forest, The Sepulcher opened", side: "Horde", from: "Undercity", to: "Silverpine Forest", flights: []character.SeenFlight{m(63, "Silverpine Forest", "Horde")}, want: "Fly to Synthetic Master 63, Silverpine Forest"},
-		{check: "Horde, Undercity to Stranglethorn Vale, a neutral master opened", side: "Horde", from: "Undercity", to: "Stranglethorn Vale", flights: []character.SeenFlight{m(64, "Stranglethorn Vale", "")}, want: "Fly to Synthetic Master 64, Stranglethorn Vale"},
-		{check: "Alliance, Stormwind City to Stranglethorn Vale, the same neutral master opened", side: "Alliance", from: "Stormwind City", to: "Stranglethorn Vale", flights: []character.SeenFlight{m(64, "Stranglethorn Vale", "")}, want: "Fly to Synthetic Master 64, Stranglethorn Vale"},
-		{check: "Horde, Orgrimmar to Hillsbrad Foothills, its master opened: the zeppelin first", side: "Horde", from: "Orgrimmar", to: "Hillsbrad Foothills", flights: []character.SeenFlight{m(65, "Hillsbrad Foothills", "Horde")}, want: "Zeppelin to Undercity, then fly to Synthetic Master 65"},
+		{check: "Horde, Durotar to Thunder Bluff, its flight master opened", side: "Horde", from: "Durotar", to: "Thunder Bluff", flights: []character.SeenFlight{m(60, "Thunder Bluff", "Horde")}, want: "Fly to Thunder Bluff flight point"},
+		{check: "Alliance, Stormwind City to Wetlands, Menethil Harbor opened", side: "Alliance", from: "Stormwind City", to: "Wetlands", flights: []character.SeenFlight{m(61, "Wetlands", "Alliance")}, want: "Fly to Wetlands flight point"},
+		{check: "Alliance, Stormwind City to Duskwood, Darkshire opened", side: "Alliance", from: "Stormwind City", to: "Duskwood", flights: []character.SeenFlight{m(62, "Duskwood", "Alliance")}, want: "Fly to Duskwood flight point"},
+		{check: "Horde, Undercity to Silverpine Forest, The Sepulcher opened", side: "Horde", from: "Undercity", to: "Silverpine Forest", flights: []character.SeenFlight{m(63, "Silverpine Forest", "Horde")}, want: "Fly to Silverpine Forest flight point"},
+		{check: "Horde, Undercity to Stranglethorn Vale, a neutral master opened", side: "Horde", from: "Undercity", to: "Stranglethorn Vale", flights: []character.SeenFlight{m(64, "Stranglethorn Vale", "")}, want: "Fly to Stranglethorn Vale flight point"},
+		{check: "Alliance, Stormwind City to Stranglethorn Vale, the same neutral master opened", side: "Alliance", from: "Stormwind City", to: "Stranglethorn Vale", flights: []character.SeenFlight{m(64, "Stranglethorn Vale", "")}, want: "Fly to Stranglethorn Vale flight point"},
+		{check: "Horde, Orgrimmar to Hillsbrad Foothills, its master opened: the zeppelin first", side: "Horde", from: "Orgrimmar", to: "Hillsbrad Foothills", flights: []character.SeenFlight{m(65, "Hillsbrad Foothills", "Horde")}, want: "Zeppelin to Undercity, then fly to Hillsbrad Foothills flight point"},
 	}, fbFlightSrc)
 	finish(t, "advice-flight-connections", "Offline flight path connections: the flight master a route flies to", out)
 }
@@ -227,7 +227,7 @@ func TestOfflineBenchmarkFlightDiscoverFirst(t *testing.T) {
 		{check: "Horde, an Alliance master opened in Wetlands: no flight", side: "Horde", from: "Undercity", to: "Wetlands", flights: []character.SeenFlight{m(71, "Wetlands", "Alliance")}, prefix: "Fly", never: []string{"Synthetic Master"}},
 		{check: "an orc with no faction captured, an Alliance master opened: no flight", race: "Orc", from: "Orgrimmar", to: "Hillsbrad Foothills", flights: []character.SeenFlight{m(72, "Hillsbrad Foothills", "Alliance")}, never: []string{"Synthetic Master"}},
 		{check: "Horde, Undercity to the Barrens, the Barrens master opened: the sea first, never a bare flight", side: "Horde", from: "Undercity", to: "The Barrens", flights: []character.SeenFlight{m(73, "The Barrens", "Horde")}, prefix: "Fly"},
-		{check: "Alliance, Darkshore to Azuremyst Isle, its master opened: the boat first, never a flight over the sea", side: "Alliance", from: "Darkshore", to: "Azuremyst Isle", flights: []character.SeenFlight{m(74, "Azuremyst Isle", "Alliance")}, prefix: "Fly", want: "Boat to Valaar's Berth, then fly to Synthetic Master 74"},
+		{check: "Alliance, Darkshore to Azuremyst Isle, its master opened: the boat first, never a flight over the sea", side: "Alliance", from: "Darkshore", to: "Azuremyst Isle", flights: []character.SeenFlight{m(74, "Azuremyst Isle", "Alliance")}, prefix: "Fly", want: "Boat to Valaar's Berth, then fly to Azuremyst Isle flight point"},
 	}, fbFlightSrc)
 	finish(t, "advice-flight-discover-first", "Offline flight paths to discover first", out)
 }

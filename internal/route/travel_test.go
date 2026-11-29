@@ -90,7 +90,7 @@ func TestKnownFlightPathsAreNamedAsFlights(t *testing.T) {
 		{NPC: 2, Name: "Undercity", Map: mapUndercity, Faction: "Horde", T: 1},
 	}}
 	p := Build(c, ix)
-	if p.Exit == nil || p.Exit.Via != "flight" || !strings.HasPrefix(p.Exit.Label, "Fly Undercity → Hammerfall") {
+	if p.Exit == nil || p.Exit.Via != "flight" || !strings.HasPrefix(p.Exit.Label, "Fly from Undercity flight point to Arathi Highlands flight point") {
 		t.Errorf("exit %+v", p.Exit)
 	}
 }

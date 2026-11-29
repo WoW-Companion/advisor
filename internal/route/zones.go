@@ -1,7 +1,6 @@
 package route
 
 import (
-	"cmp"
 	"math"
 	"slices"
 	"sort"
@@ -145,9 +144,7 @@ func arrivalFor(c character.Character, src source, m int, spots []*spot, from *P
 	}
 	if best != nil {
 		a := Arrival{Kind: ArriveFlight, NPC: best.NPC, Name: best.Name, Map: m, X: round1(best.X), Y: round1(best.Y), Known: true}
-		if ps, ok := src.(placeSource); ok {
-			a.Place = ps.flightPlace(best.NPC)
-		}
+		a.Place = flightPlaceName(src, c.Seen, *best, src.mapName(m))
 		return a
 	}
 	a := Arrival{Kind: ArriveWalk, Map: m}
@@ -232,14 +229,14 @@ func travelLabel(c character.Character, src source, m int, a Arrival, cur int, c
 		}
 	}
 	if a.Kind == ArriveFlight {
-		where := cmp.Or(a.Place, a.Name, zone)
-		if a.Place != "" && a.Name != "" {
-			where = a.Place + " (" + a.Name + ")"
+		where := zone + " flight point"
+		if a.Place != "" {
+			where = a.Place + " (" + zone + ")"
 		}
 		if hub != "" {
 			return hub + ", then fly to " + where
 		}
-		return "Fly to " + where + ", " + zone
+		return "Fly to " + where
 	}
 	walk := "walk or ride to " + zone
 	if a.Name != "" {

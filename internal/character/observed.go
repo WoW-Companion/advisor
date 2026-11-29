@@ -85,6 +85,8 @@ type Observed struct {
 	Givers   []SeenGiver
 	// Flights are the flight masters the player opened.
 	Flights []SeenFlight
+	// Taxi are the flight node names the capture holds ("Ratchet, The Barrens"), from the flight map.
+	Taxi []string
 }
 
 // Empty reports whether nothing was observed.
@@ -142,9 +144,10 @@ func ParseObserved(vars map[string]any) *Observed {
 	})
 	o.Flights, _ = each(obs["flightmasters"], func(t lua.Table) (SeenFlight, bool) {
 		f := SeenFlight{NPC: i640(t["npc"]), Name: asStr(t["name"]), Map: i0(t["map"]), X: fl(t["x"]), Y: fl(t["y"]),
-			Faction: asStr(t["faction"]), T: i640(t["t"])}
+			Faction: asStr(t["faction"]), T: i640(t["t"]), Node: asStr(t["node"])}
 		return f, f.Name != "" || f.NPC != 0
 	})
+	o.Taxi = taxiNames(obs["taxi"])
 	o.Gather, _ = each(obs["gathering"], func(t lua.Table) (SeenGather, bool) {
 		g := SeenGather{Kind: asStr(t["kind"]), Source: asStr(t["source"]), Map: i0(t["map"]), CX: i0(t["cx"]), CY: i0(t["cy"]),
 			N: i0(t["n"]), T: i640(t["t"]), SkillMin: i0(t["skillMin"]), SkillMax: i0(t["skillMax"]), Items: map[int64]int{}}
@@ -286,6 +289,7 @@ type SeenFlight struct {
 	X, Y    float64
 	Faction string
 	T       int64
+	Node    string // the taxi node name recorded for this flight master, when the addon had it
 }
 
 // FlightsFor lists the seen flight masters open to the faction, newest first.
@@ -541,4 +545,23 @@ func (c Character) KnowsRecipe(profession string, spell int64, name string, crea
 		return RecipeNotKnown
 	}
 	return RecipeUnknown
+}
+
+// taxiNames reads a list of flight node names: plain strings or tables with a name.
+func taxiNames(v any) []string {
+	var out []string
+	names, _ := each(v, func(t lua.Table) (string, bool) {
+		n := asStr(t["name"])
+		return n, n != ""
+	})
+	out = append(out, names...)
+	if t, ok := v.(lua.Table); ok {
+		for _, x := range t {
+			if s, ok := x.(string); ok && s != "" {
+				out = append(out, s)
+			}
+		}
+	}
+	sort.Strings(out)
+	return out
 }

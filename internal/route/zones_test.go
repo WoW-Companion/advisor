@@ -89,7 +89,7 @@ func TestZoneIsOneChainFromTheKnownFlightMaster(t *testing.T) {
 	if z.Arrival.Kind != ArriveFlight || z.Arrival.NPC != 50 || z.Arrival.Name != "Tharm" || z.Arrival.Place != "Sun Rock Retreat" || z.Arrival.X != 45 || z.Arrival.Y != 59 {
 		t.Fatalf("arrival %+v", z.Arrival)
 	}
-	if z.Travel != "Fly to Sun Rock Retreat (Tharm), Stonetalon Mountains" {
+	if z.Travel != "Fly to Sun Rock Retreat (Stonetalon Mountains)" {
 		t.Errorf("travel %q", z.Travel)
 	}
 	var inZone int
@@ -151,7 +151,7 @@ func TestZoneWithoutKnownFlightIsWalkedFromTheBarrens(t *testing.T) {
 
 func TestCrossContinentTravelNamesTheZeppelin(t *testing.T) {
 	z, _ := zoneStops(t, Build(stoneChar(mapUndercity, true), stoneWorld()), mapStonetalon)
-	if want := "Zeppelin to Grom'gol, then boat to Ratchet, then fly to Sun Rock Retreat (Tharm)"; z.Travel != want {
+	if want := "Zeppelin to Grom'gol, then boat to Ratchet, then fly to Sun Rock Retreat (Stonetalon Mountains)"; z.Travel != want {
 		t.Errorf("travel %q, want %q", z.Travel, want)
 	}
 	z, _ = zoneStops(t, Build(stoneChar(mapUndercity, false), stoneWorld()), mapStonetalon)
@@ -182,7 +182,7 @@ func TestPlanLuaCarriesZones(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(Envelope{Plans: []Plan{p}}.Lua(), `[1442] = { zone = "Stonetalon Mountains", travel = "Fly to Sun Rock Retreat (Tharm), Stonetalon Mountains", arrival = { kind = "flight", npc = 50, name = "Tharm", place = "Sun Rock Retreat", map = 1442, x = 45.0, y = 59.0 }, order = {`) || vars == nil {
+	if !strings.Contains(Envelope{Plans: []Plan{p}}.Lua(), `[1442] = { zone = "Stonetalon Mountains", travel = "Fly to Sun Rock Retreat (Stonetalon Mountains)", arrival = { kind = "flight", npc = 50, name = "Tharm", place = "Sun Rock Retreat", map = 1442, x = 45.0, y = 59.0 }, order = {`) || vars == nil {
 		t.Errorf("zones missing from Plan.lua")
 	}
 }
