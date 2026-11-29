@@ -44,6 +44,7 @@ func GuideGapFacts(text string) string {
 		return ""
 	}
 	return "Dataset gap: our data has no quest-reward rows and no faction-vendor reputation rows, so it cannot say what a quest line finally rewards, " +
+		"except the rewards listed above as seen in the player's own game, which come first and which a guide only fills the gaps of; " +
 		"what a faction's vendor sells, or which faction to pick. Do not guess it; weigh the character's class, spec and professions above against what the guides say."
 }
 

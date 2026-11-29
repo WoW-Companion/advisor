@@ -680,6 +680,7 @@ func planWith(c character.Character, src source, opt Options) Plan {
 	if known {
 		addExtraGuides(&p, c, src, at, cur)
 	}
+	addRewardHints(&p, c, opt.Data)
 	return p
 }
 
