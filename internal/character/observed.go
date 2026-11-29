@@ -252,6 +252,9 @@ func AttachAddon(addonSV string, c Character) Character {
 		return c
 	}
 	t, o := ParseAddon(string(raw), c.Key, c.Name)
+	if vars, err := lua.Parse(string(raw)); err == nil && c.QuestRewards == nil {
+		c.QuestRewards = ParseQuestRewards(vars)
+	}
 	if t != nil {
 		c.Totals = t
 	}

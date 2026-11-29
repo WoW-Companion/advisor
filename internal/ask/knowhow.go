@@ -2,6 +2,7 @@ package ask
 
 import (
 	"fmt"
+	"github.com/WoW-Companion/advisor/internal/rewards"
 	"math"
 	"regexp"
 	"strconv"
@@ -339,6 +340,7 @@ type Grounding struct {
 	KnowHow  bool
 	Browsing bool // the answer was checked against the guides
 	Guides   bool // the answer read guide pages
+	Rewards  bool // quest rewards the player's own game showed grounded the answer
 	Seen     bool // some of the facts are ones the player saw in game (trainers, vendors, gathering, quest givers)
 }
 
@@ -357,7 +359,7 @@ func (g Grounding) Footer() string {
 	for _, p := range []struct {
 		ok bool
 		s  string
-	}{{g.Levels, "levels"}, {g.Bosses, "bosses"}, {g.Quests, "quests"}, {g.Drops, "drops"}, {g.Spells, "spells"}, {g.Notes, "profession notes"}} {
+	}{{g.Levels, "levels"}, {g.Bosses, "bosses"}, {g.Quests, "quests"}, {g.Drops, "drops"}, {g.Spells, "spells"}, {g.Notes, "profession notes"}, {g.Rewards, "quest rewards"}} {
 		if p.ok {
 			have = append(have, p.s)
 		}
@@ -401,9 +403,10 @@ func ground(cc loaded, q Question) Grounding {
 	if i := strings.LastIndex(text, currentMarker); i >= 0 {
 		text = text[i+len(currentMarker):]
 	}
+	rewarded := strings.Contains(QuestRewardFacts(cc.c, cc.ds, cc.qx, text), rewards.YourGame)
 	cl := Classify(text, cc.ds, &cc.c)
 	if cl.Kind != KindKnowHow {
-		return Grounding{}
+		return Grounding{Rewards: rewarded}
 	}
 	if cl.Topic == TopicNone && text != q.Text { // a follow-up: the topic may be in what came before
 		cl.Topic, cl.Subject = Classify(q.Text, cc.ds, &cc.c).Topic, Classify(q.Text, cc.ds, &cc.c).Subject
@@ -459,6 +462,7 @@ func ground(cc loaded, q Question) Grounding {
 			b.WriteString(s)
 		}
 	}
+	g.Rewards = rewarded
 	g.Pack = b.String()
 	g.Seen = strings.Contains(g.Pack, character.SeenByYou)
 	return g

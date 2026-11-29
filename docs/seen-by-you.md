@@ -17,3 +17,9 @@ The advisor reads the WoW Companion addon's own files, so ForeverScribe is optio
   - quest givers fill a giver the dataset lacks.
 - The footer under a know-how answer adds "Trainers, vendors, gathering and quest givers: seen by you"
   when such a fact grounded it.
+
+- **Quest rewards:** `WoWCompanionDB.questRewards` (account-wide) holds the reward window of each quest you
+  opened. Reward, faction and "which line" answers use it before any guide: each quest of a line is listed
+  with its choices scored for the character, the last quest of the line is marked, and a quest never opened
+  says "rewards not seen yet". A turn-in step on the route notes a choice that would upgrade your gear.
+  The footer reads "Quest rewards: your game". A capture without the table works as before.

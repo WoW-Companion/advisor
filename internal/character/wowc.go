@@ -187,8 +187,11 @@ func LoadWoWC(vars map[string]any) (File, error) {
 	}
 	sort.Strings(keys)
 	f := File{HasWoWC: len(keys) > 0}
+	rewards := ParseQuestRewards(vars)
 	for _, k := range keys {
-		f.Characters = append(f.Characters, LoadWoWCharacter(k, chars[k].(lua.Table)))
+		c := LoadWoWCharacter(k, chars[k].(lua.Table))
+		c.QuestRewards = rewards
+		f.Characters = append(f.Characters, c)
 	}
 	return f, nil
 }

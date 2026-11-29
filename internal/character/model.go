@@ -253,6 +253,9 @@ type Character struct {
 	// Seen is what the player saw in game (WoWCompanionDB.observed): trainers, vendors, gathering and
 	// quest givers; nil when nothing was recorded. These "seen by you" facts come before the dataset.
 	Seen *Observed
+	// QuestRewards are the reward windows the player saw (WoWCompanionDB.questRewards), by quest id, account-wide;
+	// nil when the capture has none.
+	QuestRewards map[int]QuestReward
 }
 
 // Profile is a character's play style: role (tank, healer, damage or balanced), focus (leveling,
