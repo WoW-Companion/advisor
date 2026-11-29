@@ -100,7 +100,7 @@ type TravelRoute struct {
 }
 
 // fmRef is a flight master of the data and the zone it stands in.
-type fmRef struct{ name, zone string }
+type fmRef struct{ name, zone, place string }
 
 // flightMasterZones are the data's flight masters that serve the character's side, by id order.
 func flightMasterZones(c character.Character, qx *questie.Index) []fmRef {
@@ -116,7 +116,7 @@ func flightMasterZones(c character.Character, qx *questie.Index) []fmRef {
 		e := qx.Npcs[id]
 		for _, sp := range e.Spawns {
 			if a, ok := qx.Areas[sp.Area]; ok && a.Zone != "" {
-				out = append(out, fmRef{e.Name, a.Zone})
+				out = append(out, fmRef{e.Name, a.Zone, a.Sub})
 				break
 			}
 		}
@@ -253,7 +253,7 @@ func Travel(c character.Character, qx *questie.Index, opt Options, from, to stri
 		seen[k] = true
 		for _, f := range fms {
 			if strings.EqualFold(f.zone, z) {
-				out.Learn = append(out.Learn, f.name+" ("+z+" flight point)")
+				out.Learn = append(out.Learn, learnText(f, z))
 				break
 			}
 		}
@@ -274,16 +274,24 @@ func Travel(c character.Character, qx *questie.Index, opt Options, from, to stri
 		for z, p := range flights {
 			with[z] = p
 		}
-		with[k] = []flightPoint{{zone: f.zone, label: f.name, full: f.name}}
+		with[k] = []flightPoint{{zone: f.zone, label: cmp.Or(f.place, f.zone+" flight point"), ask: f.name}}
 		wl, wm, ok := g.route(start, dest, with)
 		if !ok || wm >= plainMin || (best != nil && wm >= best.Minutes) {
 			continue
 		}
-		best = &TravelFaster{Learn: f.name + " (" + f.zone + " flight point)", Minutes: wm, Saves: plainMin - wm,
+		best = &TravelFaster{Learn: learnText(f, f.zone), Minutes: wm, Saves: plainMin - wm,
 			Text: legsSummary(c, travelLegs(c, wl, with))}
 	}
 	out.Faster = best
 	return out
+}
+
+// learnText names a flight point to learn by its place, with the flight master as the secondary detail.
+func learnText(f fmRef, zone string) string {
+	if f.place == "" {
+		return zone + " flight point (ask " + f.name + ")"
+	}
+	return f.place + " (" + zone + " flight point, ask " + f.name + ")"
 }
 
 // travelLegs words a path as legs: consecutive walks are one leg, each flight or transport its own.
@@ -298,9 +306,9 @@ func travelLegs(c character.Character, legs []leg, flights map[string][]flightPo
 			i++
 		case edgeFlight:
 			to := nearestPoint(flights[strings.ToLower(l.to)], nil)
-			text := "Fly to " + to.full + ", " + l.to
+			text := "Fly to " + flightWhere(to)
 			if pts := flights[strings.ToLower(l.from)]; len(pts) > 0 {
-				text = "Fly " + nearestPoint(pts, nil).label + " → " + to.label
+				text = "Fly from " + nearestPoint(pts, nil).label + " to " + flightWhere(to)
 			}
 			out = append(out, TravelLeg{Mode: ModeFly, From: l.from, To: l.to, Minutes: l.e.minutes, Text: text, Zones: []TravelZone{tz(l.to)}})
 			i++

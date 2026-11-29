@@ -332,7 +332,7 @@ func TestOfflineBenchmarkTravelRoutes(t *testing.T) {
 	add("Horde, the Barrens to Stonetalon Mountains: the road, no crossing", z.Travel, "Walk or ride to Stonetalon Mountains from The Barrens", z.Travel == "Walk or ride to Stonetalon Mountains from The Barrens")
 	fl := &character.SeenFlight{NPC: 50, Name: "Synthetic Master", Map: mHill, X: 61, Y: 19, Faction: "Horde", T: 1}
 	z = travelPlan(t, "Horde", mOrg, mHill, names, fl)
-	add("Horde, Orgrimmar to Hillsbrad with its flight master opened", z.Travel, "Zeppelin to Undercity, then fly to Synthetic Master", z.Travel == "Zeppelin to Undercity, then fly to Synthetic Master")
+	add("Horde, Orgrimmar to Hillsbrad with its flight master opened", z.Travel, "Zeppelin to Undercity, then fly to Hillsbrad Foothills flight point", z.Travel == "Zeppelin to Undercity, then fly to Hillsbrad Foothills flight point")
 	fl.Faction = "Alliance"
 	z = travelPlan(t, "Horde", mOrg, mHill, names, fl)
 	add("Horde, the Alliance's flight master opened: no flight", z.Travel, "walk, not a flight of the other side", !strings.Contains(z.Travel, "fly"))
