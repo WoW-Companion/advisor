@@ -184,7 +184,7 @@ func (g *graph) route(from, to string, flights map[string][]flightPoint) (legs [
 				continue
 			}
 			m := flightMinutes
-			if len(flights[n]) == 0 {
+			if len(flights[n]) == 0 && !cities[n] { // every capital has a flight master
 				m += 2
 			}
 			out = append(out, edge{to: z, toName: pts[0].zone, minutes: m, kind: edgeFlight})

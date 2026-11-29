@@ -680,6 +680,7 @@ func New(cfg Config) *mcp.Server {
 	addProfileTools(s, cfg)
 	addSeasonalTools(s, cfg)
 	addVendorTools(s, cfg)
+	addTravelTools(s, cfg)
 
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "server_info",
