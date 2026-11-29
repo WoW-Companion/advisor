@@ -36,7 +36,7 @@ var (
 )
 
 // guideText is the text of a fetched page: for Wowhead, the article body when there is one; otherwise
-// (and for Icy Veins) the page's visible text.
+// (and for any other site) the page's visible text.
 func guideText(h string, wowhead bool) string {
 	if wowhead {
 		if b := wowheadBody(h); b != "" {
