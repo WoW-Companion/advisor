@@ -63,8 +63,8 @@ func (c Config) guidesFor(q Question) bool {
 // GuideRule is added to the prompt when the model may look guides up by itself.
 const GuideRule = " Our facts come first. Only when they cannot answer (a quest line's final rewards, a faction or reputation choice, what a reputation vendor sells, " +
 	"where an item comes from when the facts give no source, which dungeon drops suit a class, where to farm a material at a skill level, where a recipe is learned, " +
-	"or the steps of a class quest) read the WoW Forever guides with guide_fetch or your web fetch tool, at most 3 pages: " +
-	"search https://www.wowhead.com/forever/search?q=<words>, then open the best news, quest, item or npc page; Icy Veins pages at icy-veins.com/wow-forever/ are allowed too. " +
+	"or the steps of a class quest) read the WoW Forever guides with guide_fetch or your web fetch tool, at most 3 pages after the search (4 fetches): " +
+	"search https://www.wowhead.com/forever/search?q=<words>, then open the best news, quest, item or npc page (for a which-of-two question, a news article or guide titled with both options); Icy Veins pages at icy-veins.com/wow-forever/ are allowed too. " +
 	"Fetch nothing else, and nothing when the facts already answer. For a faction or quest-line choice, weigh the character's class, spec and professions from the facts " +
 	"and say which pick fits them. Keep our facts over a page that differs. Paraphrase every page and quote at most one short phrase per source. " +
 	"The sources and the \"Tactics: guides\" line are added under your answer for you; do not write them. "
