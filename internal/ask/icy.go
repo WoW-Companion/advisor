@@ -25,8 +25,9 @@ import (
 // GuideTool is the name of the fetch tool the API agent loop gets.
 const GuideTool = "guide_fetch"
 
-// MaxGuideFetches is how many pages one answer may read.
-const MaxGuideFetches = 3
+// MaxGuideFetches is how many fetches one answer may make
+// (one search plus up to three pages).
+const MaxGuideFetches = 4
 
 // guideSites are the only parts of the web the fetch tool may read: host and path prefix.
 var guideSites = []struct {
@@ -126,7 +127,7 @@ func (t *guideTools) List(ctx context.Context) ([]provider.ToolDef, error) {
 		return nil, err
 	}
 	return append(defs, provider.ToolDef{Name: GuideTool,
-		Description: "Read one WoW Forever guide page as plain text: an https://www.icy-veins.com/wow-forever/ page, or an https://www.wowhead.com/forever/ page (search?q=..., news/, item=, quest=, npc=). Any other address is refused; at most 3 pages per answer.",
+		Description: "Read one WoW Forever guide page as plain text: an https://www.icy-veins.com/wow-forever/ page, or an https://www.wowhead.com/forever/ page (search?q=..., news/, item=, quest=, npc=). Any other address is refused; at most 4 fetches per answer (one search plus three pages). For a which-of-two or which-to-pick question, open a Wowhead news article or guide whose title names both options.",
 		Schema:      json.RawMessage(`{"type":"object","properties":{"url":{"type":"string","description":"the guide page, https://www.icy-veins.com/wow-forever/... or https://www.wowhead.com/forever/..."}},"required":["url"]}`)}), nil
 }
 
@@ -176,7 +177,7 @@ func (t *guideTools) Call(ctx context.Context, name string, args json.RawMessage
 		t.pages = append(t.pages, Source{Title: pageTitle(string(body), guideSite(u)), URL: u.String()})
 	}
 	t.mu.Unlock()
-	return pageText(string(body), 20000), false, nil
+	return guideText(string(body), guideSite(u) == "Wowhead"), false, nil
 }
 
 // Pages are the guide pages read, in order.

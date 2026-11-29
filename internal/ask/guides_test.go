@@ -66,10 +66,11 @@ func TestGuideFetchReadsAllowedPagesOnly(t *testing.T) {
 	}
 	call("https://www.wowhead.com/forever/quest=1")
 	call("https://www.wowhead.com/forever/quest=2")
-	if _, isErr := call("https://www.wowhead.com/forever/quest=3"); !isErr || len(sites.hits) != MaxGuideFetches {
-		t.Errorf("a fourth fetch went out: %v", sites.hits)
+	call("https://www.wowhead.com/forever/quest=3")
+	if _, isErr := call("https://www.wowhead.com/forever/quest=4"); !isErr || len(sites.hits) != 4 || MaxGuideFetches != 4 {
+		t.Errorf("a fifth fetch went out: %v", sites.hits)
 	}
-	if got := tools.Pages(); len(got) != 3 || got[0].Title != "Gelkis or Magram (guide)" {
+	if got := tools.Pages(); len(got) != 4 || got[0].Title != "Gelkis or Magram (guide)" {
 		t.Errorf("pages %+v", got)
 	}
 }
