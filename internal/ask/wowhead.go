@@ -124,10 +124,3 @@ func markupText(m string) string {
 	}
 	return strings.TrimSpace(lineRE.ReplaceAllString(strings.Join(lines, "\n"), "\n"))
 }
-
-func capRunes(s string, max int) string {
-	if r := []rune(s); len(r) > max {
-		return string(r[:max])
-	}
-	return s
-}
