@@ -1,0 +1,152 @@
+# The guide-audit question set: 30 questions, 8 categories. Each fact is a short phrase a correct answer
+# contains (case-insensitive). Phrases only, never page text. Read by internal/guideaudit.
+
+- id: faction-1
+  category: faction
+  question: "Should I side with the Gelkis or the Magram clan in Desolace as a Rogue?"
+  facts: ["Gelkis", "Magram"]
+
+- id: faction-2
+  category: faction
+  question: "Which Desolace centaur faction is better to pick for a Hunter, Gelkis or Magram?"
+  facts: ["Gelkis", "Magram"]
+
+- id: faction-3
+  category: faction
+  question: "Should I work on Timbermaw Hold or Argent Dawn reputation first?"
+  facts: ["Timbermaw Hold", "Argent Dawn"]
+
+- id: faction-4
+  category: faction
+  question: "Is Cenarion Circle or Thorium Brotherhood reputation the better first choice for an Enchanter?"
+  facts: ["Cenarion Circle", "Thorium Brotherhood"]
+
+- id: quest-reward-5
+  category: quest-reward
+  question: "Which Desolace centaur quest line gives the better reward for a Warrior tank?"
+  facts: ["Gelkis", "Magram"]
+
+- id: quest-reward-6
+  category: quest-reward
+  question: "I'm in Desolace and there are two quest lines for a centaur clan. Which has the best reward for a Mage?"
+  facts: ["Gelkis", "Magram"]
+
+- id: quest-reward-7
+  category: quest-reward
+  question: "Which quest chain in Desolace has the final reward worth more to a Druid?"
+  facts: ["Desolace", "reward"]
+
+- id: quest-reward-8
+  category: quest-reward
+  question: "What does the Gelkis clan quest chain finally reward, and is it good for a Priest?"
+  facts: ["Gelkis", "reward"]
+
+- id: rep-vendor-9
+  category: rep-vendor
+  question: "What does the Timbermaw Hold quartermaster sell at Honored?"
+  facts: ["Timbermaw", "Honored"]
+
+- id: rep-vendor-10
+  category: rep-vendor
+  question: "Which goods does the Argent Dawn vendor sell at Friendly reputation?"
+  facts: ["Argent Dawn", "Friendly"]
+
+- id: rep-vendor-11
+  category: rep-vendor
+  question: "What can I buy from the Cenarion Circle vendor at Revered?"
+  facts: ["Cenarion", "Revered"]
+
+- id: rep-vendor-12
+  category: rep-vendor
+  question: "What recipes does the Thorium Brotherhood vendor sell at Honored and what skill do they need?"
+  facts: ["Thorium Brotherhood", "Honored"]
+
+- id: item-source-13
+  category: item-source
+  question: "Where does the Scepter of Celebras come from?"
+  facts: ["Maraudon", "Celebras"]
+
+- id: item-source-14
+  category: item-source
+  question: "Where can I get Black Lotus?"
+  facts: ["Black Lotus", "Winterspring"]
+
+- id: item-source-15
+  category: item-source
+  question: "Where do I get Mageweave Cloth?"
+  facts: ["Mageweave"]
+
+- id: item-source-16
+  category: item-source
+  question: "Where does Runecloth come from, and is it a drop or a vendor item?"
+  facts: ["Runecloth"]
+
+- id: farm-17
+  category: farm
+  question: "Where is the best place to farm Copper Ore at mining skill 1?"
+  facts: ["Copper"]
+
+- id: farm-18
+  category: farm
+  question: "Where should I farm Mithril Ore with mining skill 150?"
+  facts: ["Mithril"]
+
+- id: farm-19
+  category: farm
+  question: "What is the best place to farm Thorium Ore at mining skill 230?"
+  facts: ["Thorium", "Un'Goro"]
+
+- id: farm-20
+  category: farm
+  question: "Where can I farm Peacebloom at herbalism skill 1?"
+  facts: ["Peacebloom"]
+
+- id: dungeon-loot-21
+  category: dungeon-loot
+  question: "What does the Deadmines drop that is good for a Rogue?"
+  facts: ["Deadmines", "VanCleef"]
+
+- id: dungeon-loot-22
+  category: dungeon-loot
+  question: "Which Wailing Caverns loot is worth running for a Druid?"
+  facts: ["Wailing Caverns"]
+
+- id: dungeon-loot-23
+  category: dungeon-loot
+  question: "What loot in Scarlet Monastery is good for a Warrior?"
+  facts: ["Scarlet Monastery"]
+
+- id: dungeon-loot-24
+  category: dungeon-loot
+  question: "What does Blackfathom Deeps drop for a Priest?"
+  facts: ["Blackfathom Deeps"]
+
+- id: recipe-25
+  category: recipe
+  question: "Where do I learn the Enchant Weapon - Crusader formula?"
+  facts: ["Crusader"]
+
+- id: recipe-26
+  category: recipe
+  question: "Where does the Elixir of Giants recipe come from?"
+  facts: ["Elixir of Giants"]
+
+- id: recipe-27
+  category: recipe
+  question: "Where do I get the Mithril Spurs formula for Enchanting?"
+  facts: ["Mithril Spurs"]
+
+- id: class-quest-28
+  category: class-quest
+  question: "What are the steps of the Paladin Warhorse quest?"
+  facts: ["Warhorse"]
+
+- id: class-quest-29
+  category: class-quest
+  question: "What are the steps of the Warlock Voidwalker quest?"
+  facts: ["Voidwalker"]
+
+- id: class-quest-30
+  category: class-quest
+  question: "What are the steps of the Shaman Earth Totem quest?"
+  facts: ["Earth Totem"]

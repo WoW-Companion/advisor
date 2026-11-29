@@ -1,0 +1,38 @@
+package ask
+
+import "regexp"
+
+const lookupClassRE = `(warriors?|paladins?|hunters?|rogues?|priests?|shamans?|mages?|warlocks?|druids?|death knights?)`
+
+// guideLookupRE are the kinds of question, beyond the dataset gaps of GuideGap, where the facts often lack the
+// answer and a guide page may have it: where an item comes from, where to farm a material, what a dungeon
+// drops for a class, where a recipe is learned, the steps of a class quest. They only let the model read
+// guides when our facts cannot answer; the facts still come first.
+var guideLookupRE = []*regexp.Regexp{
+	regexp.MustCompile(`(?i)\bwhere\b.*\b(come|comes|drop|drops|dropped)\b`),
+	regexp.MustCompile(`(?i)\bwhere\b.*\b(get|obtain|learn|loot)\b`),
+	regexp.MustCompile(`(?i)\bfarm(ing)?\b`),
+	regexp.MustCompile(`(?i)\b(loot|drops?)\b.*\b` + lookupClassRE + `\b`),
+	regexp.MustCompile(`(?i)\b` + lookupClassRE + `\b.*\b(loot|drops?)\b`),
+	regexp.MustCompile(`(?i)\b(dungeons?|instances?)\b.*\b(loot|drops?)\b`),
+	regexp.MustCompile(`(?i)\b(recipes?|schematics?|formulas?|patterns?)\b.*\b(where|learn|source|get|come|drops?|vendor)\b`),
+	regexp.MustCompile(`(?i)\b(where|learn|source|get|come|drops?|vendor)\b.*\b(recipes?|schematics?|formulas?|patterns?)\b`),
+	regexp.MustCompile(`(?i)\bclass quests?\b`),
+	regexp.MustCompile(`(?i)\bsteps?\b.*\bquests?\b`),
+	regexp.MustCompile(`(?i)\bquests?\b.*\bsteps?\b`),
+}
+
+// GuideLookup reports whether the model may read guide pages for the question when the facts cannot answer
+// it: a dataset gap (GuideGap) or one of the guideLookupRE kinds.
+func GuideLookup(text string) bool {
+	if GuideGap(text) {
+		return true
+	}
+	text = currentText(text)
+	for _, re := range guideLookupRE {
+		if re.MatchString(text) {
+			return true
+		}
+	}
+	return false
+}

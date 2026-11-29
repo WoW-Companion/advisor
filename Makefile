@@ -1,6 +1,6 @@
 PLATFORMS := windows/amd64 windows/arm64 darwin/amd64 darwin/arm64 linux/amd64 linux/arm64
 
-.PHONY: verify release-prep dist cross-check bench integration advice-benchmark offline-benchmark
+.PHONY: verify guide-audit release-prep dist cross-check bench integration advice-benchmark offline-benchmark
 verify:
 	@out="$$(gofmt -l .)"; if [ -n "$$out" ]; then echo "gofmt needed on:"; echo "$$out"; exit 1; fi
 	go vet ./...
@@ -79,3 +79,12 @@ advice-benchmark:
 offline-benchmark:
 	@log="$$(mktemp)"; status=0; WOWC_BENCH_REPORT="$(BENCH_REPORT)" go test ./internal/professions ./internal/gear ./internal/talents ./internal/paths ./internal/inventory -run 'OfflineBenchmark' -count=1 -v > "$$log" 2>&1 || status=$$?; \
 	grep -E '^(---|FAIL|ok|    offline_)' "$$log" || true; go run ./internal/benchsummary/cmd < "$$log" || status=1; rm -f "$$log"; exit $$status
+
+# Runs the 30 guide-type questions of internal/ask/testdata/guide_audit.yaml through the real ask pipeline with
+# guide lookups on, using the saved (or ANTHROPIC_API_KEY) API client and the live guide sites, and writes the
+# verdict table to GUIDE_AUDIT_OUT (no page text is stored). Needs the network and a key; not part of verify.
+# GUIDE_AUDIT_ARGS adds flags, e.g. "-offline" (no API call), "-category farm", "-savedvariables <file> -character <key>".
+GUIDE_AUDIT_OUT ?= $(or $(TMPDIR),/tmp)/guide-audit.md
+guide-audit:
+	go run ./internal/guideaudit/cmd -out "$(GUIDE_AUDIT_OUT)" $(GUIDE_AUDIT_ARGS)
+	@echo "guide-audit: wrote $(GUIDE_AUDIT_OUT)"
