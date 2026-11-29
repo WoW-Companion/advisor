@@ -210,3 +210,23 @@ func TestWoWCTalentNodeSpellID(t *testing.T) {
 		t.Errorf("node %+v", n)
 	}
 }
+
+func TestFlightNodesMergeAcrossCharacters(t *testing.T) {
+	vars, err := lua.Parse(`WoWCompanionDB = { characters = {
+	  ["R:Ann"] = { flightPoints = { seenAt = 5, nodes = { { map = 1414, x = 56.6, y = 55.8, name = "Ratchet, The Barrens", id = 80, state = "unknown" } } } },
+	  ["R:Bob"] = { flightPoints = { seenAt = 6, nodes = { { map = 1414, x = 56.6, y = 55.8, name = "Ratchet, The Barrens", id = 80, state = "reachable" },
+	    { map = 1456, x = 47, y = 49.8, name = "Thunder Bluff, Mulgore", id = 22, state = "unreachable" } } } } } }`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	o := ParseObserved(vars)
+	if o == nil || len(o.Nodes) != 2 {
+		t.Fatalf("nodes %+v", o)
+	}
+	if n, ok := o.NodeNear(1414, 57.5, 55); !ok || n.Name != "Ratchet, The Barrens" || !n.Known() {
+		t.Errorf("near %+v %v", n, ok)
+	}
+	if _, ok := o.NodeNear(1414, 70, 55); ok {
+		t.Error("a far node matched")
+	}
+}

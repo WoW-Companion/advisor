@@ -266,33 +266,21 @@ func nodePlace(node string) string {
 }
 
 // flightPlaceName is the place a flight point stands in, "" when nothing names it. In order: the taxi node
-// name recorded for the flight master; the captured node name that matches the data's town for it (or, with no
-// town, the only captured node of its zone); the data's town.
-func flightPlaceName(src source, o *character.Observed, f character.SeenFlight, zone string) string {
+// name recorded for the flight master; the captured flight map node on the same map nearest the master within
+// the match radius; the data's town for it.
+func flightPlaceName(src source, o *character.Observed, f character.SeenFlight, _ string) string {
 	if p := nodePlace(f.Node); p != "" {
 		return p
 	}
-	town := ""
+	if n, ok := o.NodeNear(f.Map, f.X, f.Y); ok {
+		if p := nodePlace(n.Name); p != "" {
+			return p
+		}
+	}
 	if ps, ok := src.(placeSource); ok {
-		town = ps.flightPlace(f.NPC)
+		return ps.flightPlace(f.NPC)
 	}
-	if o != nil {
-		var inZone []string
-		for _, n := range o.Taxi {
-			p, z, _ := strings.Cut(n, ",")
-			p, z = strings.TrimSpace(p), strings.TrimSpace(z)
-			if town != "" && p != "" && (strings.Contains(strings.ToLower(p), strings.ToLower(town)) || strings.Contains(strings.ToLower(town), strings.ToLower(p))) {
-				return p
-			}
-			if strings.EqualFold(z, zone) {
-				inZone = append(inZone, p)
-			}
-		}
-		if town == "" && len(inZone) == 1 {
-			return inZone[0]
-		}
-	}
-	return town
+	return ""
 }
 
 // flightWhere is "Shadowprey Village (Desolace)": the place with its zone, as the zone alone when it is the place.

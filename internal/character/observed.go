@@ -1,7 +1,9 @@
 package character
 
 import (
+	"cmp"
 	"fmt"
+	"math"
 	"os"
 	"sort"
 	"strings"
@@ -85,8 +87,38 @@ type Observed struct {
 	Givers   []SeenGiver
 	// Flights are the flight masters the player opened.
 	Flights []SeenFlight
-	// Taxi are the flight node names the capture holds ("Ratchet, The Barrens"), from the flight map.
-	Taxi []string
+	// Nodes are the flight map nodes the addon captured (flightPoints.nodes of every character), merged by node id.
+	Nodes []FlightNode
+}
+
+// FlightNode is one node of the flight map as the addon captured it.
+type FlightNode struct {
+	ID    int
+	Map   int
+	X, Y  float64
+	Name  string // "Ratchet, The Barrens"
+	State string // "reachable" or "unreachable" for a known node
+}
+
+// Known reports whether the capture marks the node as a flight point the character has.
+func (n FlightNode) Known() bool { return n.State == "reachable" || n.State == "unreachable" }
+
+// FlightNodeRadius is how far, in map percent, a flight master may stand from its captured node and still match it.
+const FlightNodeRadius = 3.0
+
+// NodeNear is the captured node on map m nearest (x, y) within FlightNodeRadius.
+func (o *Observed) NodeNear(m int, x, y float64) (FlightNode, bool) {
+	if o == nil {
+		return FlightNode{}, false
+	}
+	var best FlightNode
+	bd, ok := FlightNodeRadius, false
+	for _, n := range o.Nodes {
+		if d := math.Hypot(n.X-x, n.Y-y); n.Map == m && n.Name != "" && d <= bd {
+			best, bd, ok = n, d, true
+		}
+	}
+	return best, ok
 }
 
 // Empty reports whether nothing was observed.
@@ -119,10 +151,14 @@ func i640(v any) int64 {
 func ParseObserved(vars map[string]any) *Observed {
 	db := table(vars[WoWCVariable])
 	obs := table(db["observed"])
-	if obs == nil {
+	nodes := flightNodes(db)
+	if obs == nil && len(nodes) == 0 {
 		return nil
 	}
-	o := &Observed{}
+	o := &Observed{Nodes: nodes}
+	if obs == nil {
+		return o
+	}
 	o.Trainers, _ = each(obs["trainers"], func(t lua.Table) (SeenTrainer, bool) {
 		tr := SeenTrainer{NPC: i640(t["npc"]), Name: asStr(t["name"]), Map: i0(t["map"]), X: fl(t["x"]), Y: fl(t["y"]),
 			Faction: asStr(t["faction"]), T: i640(t["t"])}
@@ -147,7 +183,6 @@ func ParseObserved(vars map[string]any) *Observed {
 			Faction: asStr(t["faction"]), T: i640(t["t"]), Node: asStr(t["node"])}
 		return f, f.Name != "" || f.NPC != 0
 	})
-	o.Taxi = taxiNames(obs["taxi"])
 	o.Gather, _ = each(obs["gathering"], func(t lua.Table) (SeenGather, bool) {
 		g := SeenGather{Kind: asStr(t["kind"]), Source: asStr(t["source"]), Map: i0(t["map"]), CX: i0(t["cx"]), CY: i0(t["cy"]),
 			N: i0(t["n"]), T: i640(t["t"]), SkillMin: i0(t["skillMin"]), SkillMax: i0(t["skillMax"]), Items: map[int64]int{}}
@@ -547,21 +582,31 @@ func (c Character) KnowsRecipe(profession string, spell int64, name string, crea
 	return RecipeUnknown
 }
 
-// taxiNames reads a list of flight node names: plain strings or tables with a name.
-func taxiNames(v any) []string {
-	var out []string
-	names, _ := each(v, func(t lua.Table) (string, bool) {
-		n := asStr(t["name"])
-		return n, n != ""
-	})
-	out = append(out, names...)
-	if t, ok := v.(lua.Table); ok {
-		for _, x := range t {
-			if s, ok := x.(string); ok && s != "" {
-				out = append(out, s)
+// flightNodes reads characters.*.flightPoints.nodes, merged by node id (a node without an id by its place);
+// a known state wins over an unknown one.
+func flightNodes(db lua.Table) []FlightNode {
+	merged := map[string]FlightNode{}
+	for _, rec := range table(db["characters"]) {
+		nodes, _ := each(table(table(rec)["flightPoints"])["nodes"], func(t lua.Table) (FlightNode, bool) {
+			n := FlightNode{ID: i0(t["id"]), Map: i0(t["map"]), X: fl(t["x"]), Y: fl(t["y"]), Name: asStr(t["name"]), State: asStr(t["state"])}
+			return n, n.Map != 0 && n.Name != ""
+		})
+		for _, n := range nodes {
+			k := fmt.Sprintf("%d|%d|%s", n.ID, n.Map, n.Name)
+			if n.ID != 0 {
+				k = fmt.Sprint(n.ID)
+			}
+			if old, ok := merged[k]; !ok || !old.Known() && n.Known() {
+				merged[k] = n
 			}
 		}
 	}
-	sort.Strings(out)
+	out := make([]FlightNode, 0, len(merged))
+	for _, n := range merged {
+		out = append(out, n)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		return cmp.Or(cmp.Compare(out[i].Map, out[j].Map), cmp.Compare(out[i].ID, out[j].ID), cmp.Compare(out[i].Name, out[j].Name)) < 0
+	})
 	return out
 }
