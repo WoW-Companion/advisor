@@ -1,0 +1,61 @@
+# Guide audit
+
+`make guide-audit` runs the 30 questions of `internal/ask/testdata/guide_audit.yaml` (8 categories) through the
+real ask pipeline with guide lookups on, using the saved API client (or `ANTHROPIC_API_KEY`) and the live guide
+sites. Per question it records the pages read, how many of the key-fact phrases the answer contains, whether
+a Sources line is present, the Tactics label and the seconds taken. It stores phrases and verdicts only, never
+page text, so it can be re-run after every guide change. `GUIDE_AUDIT_ARGS=-offline` skips the API call and
+records only whether the pipeline offers guide lookups for each question.
+
+## Live run: not done in this change
+
+No API key was available to the run that built this (no saved key, no `ANTHROPIC_API_KEY`), and Wowhead item
+and quest pages and the other guide site's pages answered 403 to command-line requests from that machine. So the
+pages, facts, Sources and Tactics columns are not filled. Run `make guide-audit` on a machine with a key
+and paste the result below.
+
+## Static result (offline): is a guide lookup offered?
+
+This is the part the first fix changes. Before it, a question reached the guide tool only when it matched the
+quest-line, faction or reputation patterns; the other categories were answered without any lookup.
+
+### Before
+
+| Category | Questions | Guide lookup offered | Passed |
+|---|---|---|---|
+| faction | 4 | 1 | 0 |
+| quest-reward | 4 | 4 | 0 |
+| rep-vendor | 4 | 1 | 0 |
+| item-source | 4 | 0 | 0 |
+| farm | 4 | 0 | 0 |
+| dungeon-loot | 4 | 0 | 0 |
+| recipe | 3 | 0 | 0 |
+| class-quest | 3 | 0 | 0 |
+
+### After
+
+| Category | Questions | Guide lookup offered | Passed |
+|---|---|---|---|
+| faction | 4 | 4 | 0 |
+| quest-reward | 4 | 4 | 0 |
+| rep-vendor | 4 | 4 | 0 |
+| item-source | 4 | 4 | 0 |
+| farm | 4 | 4 | 0 |
+| dungeon-loot | 4 | 4 | 0 |
+| recipe | 3 | 3 | 0 |
+| class-quest | 3 | 3 | 0 |
+
+The Passed column is 0 offline because no answer is produced. Per-question rows are in the `-offline` output. Before: 6 of 30 questions were offered guides; after: 30 of 30.
+
+## General causes fixed
+
+- The gate was keyword-narrow (`GuideGap`): "clan" was not a faction, a vendor "at Honored" was not a
+  reputation question, and item sources, farming, dungeon loot, recipe sources and class quest steps never
+  matched. `GuideLookup` adds these kinds. The facts still come first and the dataset-gap note is unchanged.
+- The prompt rule named only three gap kinds, so a model offered the tool for other kinds had no instruction
+  to use it. It now names all of them.
+
+## Remaining
+
+- The live columns, until `make guide-audit` is run with a key.
+- Whether Wowhead item, quest and NPC pages can be fetched by the app from every network (403 seen here).

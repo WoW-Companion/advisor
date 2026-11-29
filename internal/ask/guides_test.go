@@ -104,6 +104,35 @@ func TestGuideGapQuestions(t *testing.T) {
 	}
 }
 
+// Questions the dataset may not answer get the guide tool by kind, not by the words of one question; the data
+// questions stay without it.
+func TestGuideLookupKinds(t *testing.T) {
+	for _, q := range []string{
+		"Should I side with the Foo or the Bar clan?",
+		"What does the Quux quartermaster sell at Honored?",
+		"Where does the Frobnicator come from?",
+		"Where can I get Widget Dust?",
+		"Where is the best place to farm Gadget Ore at skill 150?",
+		"What loot does the Sample Crypt drop for a Mage?",
+		"Which Sample Caverns drops are good for a Druid?",
+		"Where do I learn the Widget Elixir recipe?",
+		"What are the steps of the Warlock class quest?",
+		"Walk me through the steps of the Sample quest",
+	} {
+		if !GuideLookup(q) {
+			t.Errorf("%q gets no guide lookup", q)
+		}
+	}
+	for _, q := range []string{"What should I do next?", "How do I beat the Deadmines?", "Where is my trainer?", "Which talent should I take?", "Am I ready for the next level?"} {
+		if GuideLookup(q) {
+			t.Errorf("%q gets a guide lookup", q)
+		}
+	}
+	if GuideGapFacts("Where does the Frobnicator come from?") != "" {
+		t.Error("a lookup-only question got the dataset gap note")
+	}
+}
+
 // toolsOffered is how many tools the model is shown for q under cfg, read from the request a fake API server saw.
 func toolsOffered(t *testing.T, cfg Config, q Question) int {
 	t.Helper()

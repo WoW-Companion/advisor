@@ -15,6 +15,12 @@ var guideGapRE = []*regexp.Regexp{
 	regexp.MustCompile(`(?i)\b(which|best|better|pick|choose|between|join|side with|worth)\b.*\bfactions?\b`),
 	regexp.MustCompile(`(?i)\b(rep|reputation)\b.*\b(vendors?|rewards?|sells?|recipes?|honou?red|revered|exalted)\b`),
 	regexp.MustCompile(`(?i)\b(vendors?|rewards?)\b.*\b(rep|reputation)\b`),
+	// A clan or side is a faction too, and a vendor is named with the standing it needs.
+	regexp.MustCompile(`(?i)\b(clans?|side with)\b.*\b(which|best|better|pick|choose|between|join|or|worth|reward)\b`),
+	regexp.MustCompile(`(?i)\b(which|best|better|pick|choose|between|join|worth)\b.*\bclans?\b`),
+	regexp.MustCompile(`(?i)\b(vendors?|quartermasters?|sells?|buy)\b.*\b(friendly|honou?red|revered|exalted)\b`),
+	regexp.MustCompile(`(?i)\b(friendly|honou?red|revered|exalted)\b.*\b(vendors?|quartermasters?|sells?|buy|rewards?)\b`),
+	regexp.MustCompile(`(?i)\b(reputation|rep)\b.*\b(first|better|best|worth|or)\b`),
 }
 
 // GuideGap reports whether the question is of a kind our data has no rows for (quest-line final rewards,
@@ -51,12 +57,13 @@ func GuideGapFacts(text string) string {
 // guidesFor reports whether the answer to q may read guide pages: the player pressed Check guides, or
 // the setting is on, the client can browse and the question is one the data cannot answer.
 func (c Config) guidesFor(q Question) bool {
-	return q.Icy || (c.Guides && CanBrowse(c) && GuideGap(q.Text))
+	return q.Icy || (c.Guides && CanBrowse(c) && GuideLookup(q.Text))
 }
 
 // GuideRule is added to the prompt when the model may look guides up by itself.
 const GuideRule = " Our facts come first. Only when they cannot answer (a quest line's final rewards, a faction or reputation choice, what a reputation vendor sells, " +
-	"or where an item comes from when the facts give no source) read the WoW Forever guides with guide_fetch or your web fetch tool, at most 3 pages after the search (4 fetches): " +
+	"where an item comes from when the facts give no source, which dungeon drops suit a class, where to farm a material at a skill level, where a recipe is learned, " +
+	"or the steps of a class quest) read the WoW Forever guides with guide_fetch or your web fetch tool, at most 3 pages after the search (4 fetches): " +
 	"search https://www.wowhead.com/forever/search?q=<words>, then open the best news, quest, item or npc page (for a which-of-two question, a news article or guide titled with both options); Icy Veins pages at icy-veins.com/wow-forever/ are allowed too. " +
 	"Fetch nothing else, and nothing when the facts already answer. For a faction or quest-line choice, weigh the character's class, spec and professions from the facts " +
 	"and say which pick fits them. Keep our facts over a page that differs. Paraphrase every page and quote at most one short phrase per source. " +
@@ -72,3 +79,6 @@ func withGuideRule(p string) string {
 	}
 	return p + GuideRule
 }
+
+// GuidesFor is guidesFor for callers outside the package (the guide audit).
+func (c Config) GuidesFor(q Question) bool { return c.guidesFor(q) }
