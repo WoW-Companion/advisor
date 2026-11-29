@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.7.113
+
+- Questions about item sources, farming, dungeon loot, recipes and class quests can now check guides
+- Faction questions that say clan, and reputation vendor questions that name a standing, check guides
+- Asking how to get from one place to another now gives a route using only flight points you know.
+- Routes name the zeppelins and boats of your side and flag enemy or contested zones on the way.
+- Flight points you have not opened are only suggested as ones to learn when you arrive.
+- A ready hearthstone is used in the route when its bind makes the trip faster.
+- A guide check now reads the article text of Wowhead guides and news, not just the page menus.
+- Reward, recipe and vendor questions can be answered from the Wowhead guide itself.
+- An answer may fetch 4 pages (one search plus three); long guides are read up to 40,000 characters.
+- For a choice between two options, the guide check prefers an article that names both.
+
 ## 0.7.112
 
 - Reward and faction answers now use the quest rewards your own game showed
