@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.111
+
+- A quest you pick up on the way (a dropped item, an off-route giver) is routed at once.
+- The plan now carries guides for up to 80 such quests in your route zones, nearest first.
+- These guides are marked as unplanned, so the addon knows to route them live.
+- The plan file grows by at most half: the farthest extra guides are dropped first.
+
 ## 0.7.110
 
 - Check Icy Veins now lists the pages it read, or says no guide page covers the question.
