@@ -28,6 +28,7 @@ func OptionsFor(addonSV string, ds store.DataStore) Options {
 	opt.XP = questie.LoadXP(addonSV)
 	opt.Dungeons = dungeonLevels(ds)
 	opt.Places = placesFrom(ds)
+	opt.Geo = GeoFrom(ds)
 	opt.Data = ds
 	opt.Now = time.Now().Unix()
 	return opt

@@ -8,6 +8,7 @@ import (
 
 	"github.com/WoW-Companion/advisor/internal/questie"
 	"github.com/WoW-Companion/advisor/internal/route"
+	"github.com/WoW-Companion/advisor/internal/store"
 )
 
 // TravelRouteInput is the travel_route argument.
@@ -45,7 +46,11 @@ func addTravelTools(s *mcp.Server, cfg Config) {
 			return toolError(err.Error()), none, nil
 		}
 		qx := questie.ForSavedVariables(cfg.SavedVariables)
-		r := route.Travel(c, qx, route.Options{Now: time.Now().Unix()}, in.From, in.To)
+		var ds store.DataStore
+		if cfg.Dataset != "" {
+			ds = store.Shared(cfg.Dataset)
+		}
+		r := route.Travel(c, qx, route.Options{Now: time.Now().Unix(), Geo: route.GeoFrom(ds)}, in.From, in.To)
 		return nil, TravelRouteOutput{r, r.Text()}, nil
 	})
 }

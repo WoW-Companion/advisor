@@ -8,6 +8,7 @@ import (
 	"github.com/WoW-Companion/advisor/internal/character"
 	"github.com/WoW-Companion/advisor/internal/questie"
 	"github.com/WoW-Companion/advisor/internal/route"
+	"github.com/WoW-Companion/advisor/internal/store"
 )
 
 // travelRouteAsk is a question about the way from one place to another: "how do I get to Badlands", "how do I go from
@@ -47,7 +48,7 @@ const travelRouteRule = "Travel route: answer from the route above, leg by leg, 
 
 // TravelRouteFacts is the route for a travel question, from the same travel graph the plan uses; "" for any other question or
 // when no destination is named.
-func TravelRouteFacts(c character.Character, qx *questie.Index, text string) string {
+func TravelRouteFacts(c character.Character, qx *questie.Index, ds store.DataStore, text string) string {
 	if !travelRouteAsk.MatchString(text) && !travelTimesAsk.MatchString(text) {
 		return ""
 	}
@@ -55,6 +56,6 @@ func TravelRouteFacts(c character.Character, qx *questie.Index, text string) str
 	if to == "" {
 		return ""
 	}
-	r := route.Travel(c, qx, route.Options{Now: time.Now().Unix()}, from, to)
+	r := route.Travel(c, qx, route.Options{Now: time.Now().Unix(), Geo: route.GeoFrom(ds)}, from, to)
 	return "Travel route (from the advisor's travel engine):\n" + r.Text() + "\n" + travelRouteRule
 }

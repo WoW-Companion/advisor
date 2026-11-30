@@ -103,6 +103,7 @@ var cities = map[string]bool{"undercity": true, "orgrimmar": true, "thunder bluf
 type graph struct {
 	adj   map[string][]edge
 	names map[string]string // lower-case zone name -> display name
+	geo   *Geo              // zone rectangles for overland directions; nil keeps the plain wording
 }
 
 func (g *graph) add(a, b string, e edge, back edge) {
@@ -314,7 +315,7 @@ func nearestPoint(pts []flightPoint, near *[2]float64) flightPoint {
 // Vale", "Fly from Tarren Mill to Hammerfall (Arathi Highlands)". Walking legs in a row are one "walk or ride" leg, and a path that is
 // only walking says so. near is where the player stands in the first zone, when known; arrive is where the
 // last flight should land (the flight point nearest the work).
-func legsText(legs []leg, flights map[string][]flightPoint, near, arrive *[2]float64) (text, via string) {
+func legsText(legs []leg, flights map[string][]flightPoint, near, arrive *[2]float64, geo *Geo) (text, via string) {
 	var parts []string
 	i := 0
 	for i < len(legs) {
@@ -352,7 +353,22 @@ func legsText(legs []leg, flights map[string][]flightPoint, near, arrive *[2]flo
 			for j < len(legs) && legs[j].e.kind == edgeWalk {
 				j++
 			}
-			parts = append(parts, "walk or ride to "+legs[j-1].to)
+			zones := []string{legs[i].from}
+			for _, w := range legs[i:j] {
+				zones = append(zones, w.to)
+			}
+			var start, end *[2]float64
+			if i == 0 {
+				start = near
+			}
+			if j == len(legs) {
+				end = arrive
+			}
+			if lines := geo.directions(zones, start, end); lines != nil {
+				parts = append(parts, strings.Join(lines, "; "))
+			} else {
+				parts = append(parts, "walk or ride to "+legs[j-1].to)
+			}
 			if via == "" {
 				via = "walk"
 			}
@@ -409,7 +425,7 @@ func (g *graph) hop(from, to string, flights map[string][]flightPoint, near, arr
 		}
 		return hop{minutes: m}
 	}
-	text, via := legsText(legs, flights, near, arrive)
+	text, via := legsText(legs, flights, near, arrive, g.geo)
 	return hop{minutes: m, text: text, via: via, ok: true}
 }
 
@@ -485,6 +501,9 @@ func orderAndRoute(p *Plan, c character.Character, src source, opt Options, trip
 	}
 	slices.SortStableFunc(trips, func(a, b *Trip) int { return cmp.Compare(a.Map, b.Map) })
 	g := newGraph(c)
+	if qs, ok := src.(*questieSource); ok {
+		g.geo = opt.Geo.withLandmarks(qs.qx)
+	}
 	flights := flightPoints(c, src)
 	start := src.mapName(in.cur)
 	var near *[2]float64

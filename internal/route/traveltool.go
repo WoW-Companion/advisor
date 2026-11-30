@@ -77,6 +77,7 @@ type TravelLeg struct {
 	Minutes int          `json:"minutes"`
 	Text    string       `json:"text"`
 	Zones   []TravelZone `json:"zones,omitempty" jsonschema:"the zones the leg enters, in order, each with how it stands to the character's side"`
+	Steps   []string     `json:"steps,omitempty" jsonschema:"for a walk: one line per zone with the heading, where to leave it (map coordinates) and a place nearby"`
 }
 
 // TravelFaster is the route when one unknown flight point were learned.
@@ -190,6 +191,11 @@ func Travel(c character.Character, qx *questie.Index, opt Options, from, to stri
 	}
 	src := &questieSource{qx: qx, opt: opt}
 	g := newGraph(c)
+	g.geo = opt.Geo.withLandmarks(qx)
+	var near *[2]float64
+	if out.From == "" && c.Location != nil && c.Location.X != nil && c.Location.Y != nil {
+		near = &[2]float64{*c.Location.X, *c.Location.Y}
+	}
 	if out.From == "" && c.Location != nil {
 		out.From = c.Location.Zone
 		if out.From == "" && c.Location.MapID != nil {
@@ -227,7 +233,7 @@ func Travel(c character.Character, qx *questie.Index, opt Options, from, to stri
 				legs, minutes = hl, hearthMinutes+hm
 				hearthLeg = &TravelLeg{Mode: ModeHearth, From: start, To: hz, Minutes: hearthMinutes, Text: "Hearth to " + strings.TrimSpace(c.Hearth),
 					Zones: []TravelZone{{hz, ZoneTerritory(c, hz)}}}
-				start = hz
+				start, near = hz, nil
 			}
 		}
 	}
@@ -235,7 +241,7 @@ func Travel(c character.Character, qx *questie.Index, opt Options, from, to stri
 	if hearthLeg != nil {
 		out.Legs = append(out.Legs, *hearthLeg)
 	}
-	out.Legs = append(out.Legs, travelLegs(c, legs, flights)...)
+	out.Legs = append(out.Legs, travelLegs(c, legs, flights, g.geo, near)...)
 	if len(out.Legs) == 0 {
 		out.Notes = append(out.Notes, "Already there: "+dest+".")
 	}
@@ -283,7 +289,7 @@ func Travel(c character.Character, qx *questie.Index, opt Options, from, to stri
 			continue
 		}
 		best = &TravelFaster{Learn: learnText(f, f.zone), Minutes: wm, Saves: plainMin - wm,
-			Text: legsSummary(c, travelLegs(c, wl, with))}
+			Text: legsSummary(c, travelLegs(c, wl, with, g.geo, near))}
 	}
 	out.Faster = best
 	return out
@@ -298,7 +304,7 @@ func learnText(f fmRef, zone string) string {
 }
 
 // travelLegs words a path as legs: consecutive walks are one leg, each flight or transport its own.
-func travelLegs(c character.Character, legs []leg, flights map[string][]flightPoint) []TravelLeg {
+func travelLegs(c character.Character, legs []leg, flights map[string][]flightPoint, geo *Geo, near *[2]float64) []TravelLeg {
 	var out []TravelLeg
 	for i := 0; i < len(legs); {
 		l := legs[i]
@@ -324,6 +330,15 @@ func travelLegs(c character.Character, legs []leg, flights map[string][]flightPo
 				i++
 			}
 			w.Text = "Walk or ride from " + w.From + " to " + w.To
+			zones := []string{w.From}
+			for _, z := range w.Zones {
+				zones = append(zones, z.Zone)
+			}
+			var start *[2]float64
+			if len(out) == 0 {
+				start = near
+			}
+			w.Steps = geo.directions(zones, start, nil)
 			out = append(out, w)
 		}
 	}
@@ -350,6 +365,13 @@ func legText(l TravelLeg) string {
 		}
 	}
 	s := l.Text
+	if l.Mode == ModeWalk && len(l.Steps) > 0 {
+		s = "Walk or ride from " + l.From + " to " + l.To + fmt.Sprintf(" (about %d min)", l.Minutes)
+		if len(flags) > 0 {
+			s += ": " + strings.Join(flags, "; ")
+		}
+		return s + "\n   " + strings.Join(l.Steps, "\n   ")
+	}
 	if l.Mode == ModeWalk && len(l.Zones) > 0 {
 		names := make([]string, 0, len(l.Zones))
 		for _, z := range l.Zones {
