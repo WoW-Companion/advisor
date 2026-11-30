@@ -526,6 +526,12 @@ type DigestOutput struct {
 	Text       string                    `json:"text" jsonschema:"plain-text summary, with the /reload reminder"`
 	Unchanged  bool                      `json:"unchanged,omitempty" jsonschema:"the file already held this digest and was not rewritten"`
 	PlanPath   string                    `json:"plan_path,omitempty" jsonschema:"the Plan.lua file written beside it: the quest route per character"`
+
+	// Not part of the tool result: what the companion's one log line per rebuild says.
+	CapturedAt int64                    `json:"-"` // the newest capture time the rebuild used
+	Wrote      []string                 `json:"-"` // the files written, in order (Plan.lua before Digest.lua)
+	Took       time.Duration            `json:"-"`
+	Phases     map[string]time.Duration `json:"-"` // load, merge, plan, digest, write
 }
 
 // MaxPlanText is how many stops quest_plan's text lists; the plan itself holds them all.
@@ -547,6 +553,8 @@ func NotCapturedError(name string) error {
 // the captured characters, or nothing is written. The slot addon must already be installed; nothing
 // is created.
 func WriteDigest(cfg Config, name string) (DigestOutput, error) {
+	t0 := time.Now()
+	phases := map[string]time.Duration{}
 	f, errResult := load(cfg.SavedVariables)
 	if errResult != nil {
 		EnsureDataFiles(cfg)
@@ -574,7 +582,7 @@ func WriteDigest(cfg Config, name string) (DigestOutput, error) {
 	var ds store.DataStore
 	var datasetBuild string
 	if cfg.Dataset != "" {
-		ds = store.NewDir(cfg.Dataset)
+		ds = store.Shared(cfg.Dataset)
 		if m, err := store.ReadManifest(cfg.Dataset); err == nil && m != nil {
 			if v, ok := m["game_build"]; ok {
 				datasetBuild = toString(v)
@@ -589,12 +597,31 @@ func WriteDigest(cfg Config, name string) (DigestOutput, error) {
 	var parts []string
 	plans := route.Envelope{Generated: now.Unix()}
 	ropt := route.OptionsFor(unlock.AddonSV(cfg.SavedVariables), ds)
+	ropt.Others = kept
+	phases[PhaseLoad] = time.Since(t0)
+	fresh := map[string]built{}
 	for _, c := range kept {
+		t := time.Now()
 		c = withTotals(cfg, profile.Attach(cfg.profilesPath(), c))
-		ropt.Others = kept
-		plan := route.BuildWith(c, qx, ropt)
-		plans.Plans = append(plans.Plans, plan)
-		d := digest.Build(c, ds, digest.Options{Now: now, Client: f.ClientOf(c), DatasetBuild: datasetBuild, PendingBuild: cfg.PendingBuild, PendingReason: cfg.PendingReason, PendingPublished: cfg.PendingPublished, Questie: qx, Unlocks: route.UnlockNotes(plan), Order: route.QuestOrder(plan)})
+		phases[PhaseMerge] += time.Since(t)
+		key := resultKey(cfg, c, kept, fmt.Sprintf("%p|%v|%s", qx, f.ClientOf(c), datasetBuild), now)
+		b, hit := cachedResult(key)
+		if key == "" {
+			hit = false
+		}
+		if !hit {
+			t = time.Now()
+			b.plan = route.BuildWith(c, qx, ropt)
+			phases[PhasePlan] += time.Since(t)
+			t = time.Now()
+			b.dig = digest.Build(c, ds, digest.Options{Now: now, Client: f.ClientOf(c), DatasetBuild: datasetBuild, PendingBuild: cfg.PendingBuild, PendingReason: cfg.PendingReason, PendingPublished: cfg.PendingPublished, Questie: qx, Unlocks: route.UnlockNotes(b.plan), Order: route.QuestOrder(b.plan)})
+			phases[PhaseDigest] += time.Since(t)
+		}
+		if key != "" {
+			fresh[key] = b
+		}
+		d := b.dig
+		plans.Plans = append(plans.Plans, b.plan)
 		env.Characters = append(env.Characters, d)
 		out.Characters = append(out.Characters, d.Character)
 		out.Lines[d.Character] = map[string]int{}
@@ -608,25 +635,35 @@ func WriteDigest(cfg Config, name string) (DigestOutput, error) {
 		}
 		parts = append(parts, fmt.Sprintf("%s: %s", d.Character, strings.Join(counts, ", ")))
 	}
+	keepResults(fresh)
 	var newest int64
 	for _, c := range kept {
 		if c.CapturedAt != nil {
 			newest = max(newest, *c.CapturedAt)
 		}
 	}
+	out.CapturedAt = newest
+	// Plan.lua first: it is the file a /reload most needs, so the digest's own cost never delays it.
+	t := time.Now()
+	planPath := digest.SiblingPath(path, route.File)
+	out.PlanPath = planPath
+	if cfg.SkipUnchanged && digest.SameTextSince(planPath, plans.Lua(), newest) {
+		// already holds this plan
+	} else if err := digest.WriteFile(planPath, plans.Lua()); err != nil {
+		return DigestOutput{}, fmt.Errorf("could not write the route plan: %w", err)
+	} else {
+		out.Wrote = append(out.Wrote, planPath)
+	}
 	if cfg.SkipUnchanged && digest.SameTextSince(path, env.Lua(), newest) {
 		out.Unchanged = true
 	} else if err := digest.Write(path, env); err != nil {
 		return DigestOutput{}, fmt.Errorf("could not write the digest: %w", err)
-	}
-	planPath := digest.SiblingPath(path, route.File)
-	if cfg.SkipUnchanged && digest.SameTextSince(planPath, plans.Lua(), newest) {
-		out.PlanPath = planPath
-	} else if err := digest.WriteFile(planPath, plans.Lua()); err != nil {
-		return DigestOutput{}, fmt.Errorf("could not write the route plan: %w", err)
 	} else {
-		out.PlanPath = planPath
+		out.Wrote = append(out.Wrote, path)
 	}
+	phases[PhaseWrite] = time.Since(t)
+	out.Phases = phases
+	out.Took = time.Since(t0)
 	out.Text = fmt.Sprintf("Wrote the digest for %d characters to %s.\n%s\n", len(kept), path, strings.Join(parts, "\n"))
 	if len(skipped) > 0 {
 		for _, c := range skipped {
