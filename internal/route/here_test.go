@@ -102,6 +102,7 @@ func TestOpenObjectivesAreStepsAtTheirOwnPlaces(t *testing.T) {
 }
 
 func TestSameVillageTurnInComesBeforeTheTrip(t *testing.T) {
+	plannerOrder(t)
 	p := Build(constructChar(), constructIsle())
 	turn, far := -1, -1
 	for _, s := range p.Steps {

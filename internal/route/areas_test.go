@@ -8,6 +8,12 @@ import (
 
 // stlPlan is a plan shaped like a level 34 rogue's Stranglethorn run: a north camp, hills, two troll camps
 // and Booty Bay in the south with the boat exit. Steps are listed in a crossing order (north, south, north).
+// plannerOrder keeps the planner's own step order for a test of it (the area route would renumber it).
+func plannerOrder(t *testing.T) {
+	areaRenumber = false
+	t.Cleanup(func() { areaRenumber = true })
+}
+
 func stlPlan() Plan {
 	const m = 1434
 	st := func(n int, kind string, q int, label string, x, y float64, place string, needs ...int) Stop {
@@ -143,6 +149,7 @@ func TestAreaDependencyThatOrderCannotMeetMovesTheTask(t *testing.T) {
 	p := stlPlan()
 	// The exit area must be last, so a Booty Bay prerequisite of a north step moves that step south.
 	p.Steps[2].Needs = []int{1, 10}
+	plannerOrder(t)
 	buildAreas(&p)
 	if p.Steps[2].Area != p.Steps[9].Area {
 		t.Errorf("step 3 is in %s, its need (step 10) in %s", p.Steps[2].Area, p.Steps[9].Area)
@@ -172,5 +179,78 @@ func TestAreasKeepStepsAndWriteTheTable(t *testing.T) {
 	}
 	if r := Render(p, 5); !strings.HasPrefix(r, "Next: Nesingwary's Expedition") {
 		t.Errorf("Render: %q", r)
+	}
+}
+
+// routeFixture has a plan whose step order crosses its areas: step 1 is in the south, step 2 in the north.
+func routeFixture() Plan {
+	const m = 1434
+	st := func(n int, kind string, q int, label string, x, y float64, place string, needs ...int) Stop {
+		if needs == nil {
+			needs = []int{}
+		}
+		return Stop{N: n, Kind: kind, QuestID: q, Quest: "Q", QuestIDs: []int{q}, Label: label, Map: m, X: x, Y: y, Place: place, Needs: needs}
+	}
+	p := Plan{Zone: "Vale", Start: &Point{Map: m, X: 40, Y: 5}}
+	p.Steps = []Stop{
+		st(1, KindObjective, 1, "Kill south", 40, 80, "Southcamp", 2),
+		st(2, KindPickup, 1, "Pick up Q from Npc One", 40, 80, "Southcamp"),
+		st(3, KindPickup, 2, "Pick up R from Npc Two", 40, 10, "Northcamp"),
+		st(4, KindTurnIn, 2, "Turn in R to Npc Two", 40, 10, "Northcamp", 3),
+		st(5, KindTurnIn, 1, "Turn in Q to Npc One", 40, 80, "Southcamp", 1, 2),
+	}
+	p.Steps[4].After = 4
+	p.Errands = []Errand{{Kind: "repair", Label: "repair", Map: m, X: 40, Y: 80, Why: "bags fill around step 1 (Kill south)", Attach: 5}}
+	p.Guides = []Guide{{QuestID: 1, Steps: []int{1, 2, 5}}, {QuestID: 2, Steps: []int{3, 4}}}
+	p.Here = []Here{{NPC: "Npc One", Steps: []int{2, 5}}}
+	return p
+}
+
+func TestStepsFollowTheAreaRouteAndEveryReferenceIsRemapped(t *testing.T) {
+	p := routeFixture()
+	buildAreas(&p)
+	if len(p.Areas) != 2 {
+		t.Fatalf("want 2 areas, got %+v", p.Areas)
+	}
+	var got []string
+	for i, s := range p.Steps {
+		if s.N != i+1 {
+			t.Errorf("step %d is numbered %d", i+1, s.N)
+		}
+		got = append(got, s.Label)
+	}
+	want := []string{"Pick up R from Npc Two", "Turn in R to Npc Two", "Pick up Q from Npc One", "Kill south", "Turn in Q to Npc One"}
+	if !slices.Equal(got, want) {
+		t.Fatalf("order %q, want %q", got, want)
+	}
+	if !slices.Equal(p.Areas[0].Steps, []int{1, 2}) || !slices.Equal(p.Areas[1].Steps, []int{3, 4, 5}) {
+		t.Errorf("area steps %v %v", p.Areas[0].Steps, p.Areas[1].Steps)
+	}
+	if !slices.Equal(p.Steps[1].Needs, []int{1}) || !slices.Equal(p.Steps[3].Needs, []int{3}) || !slices.Equal(p.Steps[4].Needs, []int{3, 4}) || p.Steps[4].After != 2 {
+		t.Errorf("needs/after not remapped: %+v", p.Steps)
+	}
+	if !slices.Equal(p.Guides[0].Steps, []int{3, 4, 5}) || !slices.Equal(p.Guides[1].Steps, []int{1, 2}) || !slices.Equal(p.Here[0].Steps, []int{3, 5}) {
+		t.Errorf("guides/here not remapped: %+v %+v", p.Guides, p.Here)
+	}
+	if e := p.Errands[0]; e.Attach != 5 || e.Why != "bags fill around step 4 (Kill south)" {
+		t.Errorf("errand not remapped: %+v", e)
+	}
+}
+
+func TestAreaNamesComeFromSubzones(t *testing.T) {
+	st := func(n int, x, y float64, place string) Stop {
+		return Stop{N: n, Kind: KindObjective, QuestID: n, Label: "Kill", Map: 1, X: x, Y: y, Place: place, Needs: []int{}}
+	}
+	p := Plan{Zone: "Vale"}
+	// Two far-apart areas in one subzone, one in another, one whose stops name only the zone.
+	p.Steps = []Stop{st(1, 40, 10, "Camp"), st(2, 40, 50, "Camp"), st(3, 40, 90, "Booty Bay"), st(4, 10, 30, "Vale")}
+	cl := []*cluster{{idx: []int{0}}, {idx: []int{1}}, {idx: []int{2}}, {idx: []int{3}}}
+	for _, c := range cl {
+		c.recompute(p.Steps)
+	}
+	got := nameAreas(&p, cl)
+	want := []string{"Camp (north)", "Camp (south)", "Booty Bay", "Vale north"}
+	if !slices.Equal(got[:3], want[:3]) || !strings.HasPrefix(got[3], "Vale ") {
+		t.Errorf("names %q, want %q", got, want)
 	}
 }

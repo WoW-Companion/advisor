@@ -24,6 +24,7 @@ func eventIsle() *questie.Index {
 }
 
 func TestEventQuestsJoinTheRouteOnlyWhenOptedInAndRunning(t *testing.T) {
+	plannerOrder(t)
 	for _, tc := range []struct {
 		name string
 		when time.Time

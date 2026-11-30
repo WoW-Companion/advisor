@@ -70,6 +70,7 @@ func stepKinds(p Plan) []string {
 }
 
 func TestReadyTurnInsOnThisMapComeFirstNearestFirst(t *testing.T) {
+	plannerOrder(t)
 	p := Build(readyChar(7001, 48, 49, 201, 202), readyWorld())
 	if len(p.Steps) < 3 || p.Steps[0].Kind != KindTurnIn || p.Steps[0].QuestID != 202 || p.Steps[1].Kind != KindTurnIn || p.Steps[1].QuestID != 201 {
 		t.Fatalf("want turn-ins 202 then 201 first, got %v", stepKinds(p))
@@ -113,6 +114,7 @@ func tripTo(p Plan, m int) *Trip {
 }
 
 func TestArrivalInATownStartsWithItsReadyTurnIns(t *testing.T) {
+	plannerOrder(t)
 	p := Build(readyChar(7003, 69, 69, 211, 212), readyWorld())
 	if len(p.Steps) < 3 || p.Steps[0].QuestID != 212 || p.Steps[1].QuestID != 211 || p.Steps[0].Kind != KindTurnIn {
 		t.Fatalf("want turn-ins first, nearest first: %v", stepKinds(p))

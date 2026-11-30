@@ -493,7 +493,8 @@ Additive: a 1.8 reader that ignores the new keys still sees a correct step.
 
 ## Schema 1.8: plan by area
 
-`steps` stay as they are, for the step view and older addons. The run's stops are also grouped into a few
+`steps` are numbered in area route order (every task of area A, then B, and so on; a travel step stays after
+the step before it). The run's stops are also grouped into a few
 named areas, in the order to visit them, in `areas`; each step gains `area = "B"` (the id of its area; absent
 on a step outside the areas). An older reader ignores both.
 
@@ -513,7 +514,8 @@ areas = {
   within 12 percent. Kill and collect objectives are stops at their spawn cluster, so they join the area
   they overlap most. More than 6 areas are merged, smallest into its nearest neighbour, down to 5. A stop
   with no position rides with the area of the stop before it.
-- Names: the subzone most of its stops are in, else its main NPC, else "<zone> north/south/east/west/centre".
+- Names: the subzone of the stop nearest the area's centre ("Grom'gol Base Camp"); two areas in one subzone are
+  "... (north)" and "... (south)"; with no subzone, its main NPC, else "<zone> north/south/east/west/centre".
   Ids are lettered A, B, C... in route order.
 - Order: areas are ordered to minimise the walk from the player's position, with the area nearest `exit`
   (the boat, zeppelin or flight toward the next trip) last. A dependency (`after`) across areas is met by the
