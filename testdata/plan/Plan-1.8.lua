@@ -1,6 +1,6 @@
 -- Data only: written by wowc-advisor; overwritten on every update. See docs/plan-format.md in the advisor repo.
 WoWCompanionPlan = {
-  schema = "1.7",
+  schema = "1.8",
   generated = 1795363809,
   characters = {
     ["Hero"] = {
@@ -9,8 +9,25 @@ WoWCompanionPlan = {
       zone = "Undercity",
       distance = 0.0,
       steps = {
-        { n = 1, kind = "errand", questID = 0, quest = "", label = "Train now with Rogue Master", map = 1458, x = 82.0, y = 14.0, done = false, after = {  }, place = "Undercity", errand = "train" },
-        { n = 2, kind = "errand", questID = 0, quest = "", label = "Open your bank once", map = 1458, x = -1.0, y = -1.0, done = false, after = {  }, place = "Undercity", errand = "bank" },
+        { n = 1, kind = "errand", questID = 0, quest = "", label = "Train now with Rogue Master", map = 1458, x = 82.0, y = 14.0, done = false, after = {  }, place = "Undercity", errand = "train", area = "B" },
+        { n = 2, kind = "errand", questID = 0, quest = "", label = "Open your bank once", map = 1458, x = -1.0, y = -1.0, done = false, after = {  }, place = "Undercity", errand = "bank", area = "B" },
+        { n = 3, kind = "pickup", questID = 11, quest = "Quest 11", label = "Pick up Quest 11 from Elder Test", map = 1458, x = 30.0, y = 30.0, done = false, after = {  }, place = "Ruins", area = "A" },
+        { n = 4, kind = "objective", questID = 11, quest = "Quest 11", label = "Kill 4 Boar", map = 1458, x = 33.0, y = 32.0, done = false, after = { 3 }, place = "Ruins", area = "A" },
+        { n = 5, kind = "turnin", questID = 11, quest = "Quest 11", label = "Turn in Quest 11 to Elder Test", map = 1458, x = 30.0, y = 30.0, done = false, after = { 4 }, place = "Ruins", area = "A" },
+      },
+      areas = {
+        { id = "A", name = "Ruins", map = 1458, x = 31.0, y = 30.7, radius = 2.4, eta = 4, travel = "Walk about 1360 yards", steps = { 3, 4, 5 },
+          tasks = {
+            { kind = "pickup", label = "Pick up Quest 11 (Elder Test)", questIDs = { 11 }, n = 1 },
+            { kind = "hunt", label = "Hunt: Kill 4 Boar", questIDs = { 11 }, n = 1, x = 33.0, y = 32.0, radius = 1.0 },
+            { kind = "turnin", label = "Turn in Quest 11 (Elder Test)", questIDs = { 11 }, n = 1 },
+          } },
+        { id = "B", name = "Undercity east", map = 1458, x = 82.0, y = 14.0, radius = 1.0, eta = 7, travel = "Walk about 2720 yards", steps = { 2, 1 },
+          tasks = {
+            { kind = "errand", label = "Open your bank once", questIDs = {  }, n = 1 },
+            { kind = "errand", label = "Train now with Rogue Master", questIDs = {  }, n = 1 },
+            { kind = "errand", label = "Buy 4 Empty Vial from Sly Garrett", questIDs = {  }, n = 1 },
+          } },
       },
       exit = { label = "Walk or ride to Silverpine Forest: turn in Quest 102", map = 7102, x = -1.0, y = -1.0, via = "walk" },
       trips = {
