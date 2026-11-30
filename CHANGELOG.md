@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.119
+
+- Overland travel now gives a heading, where to cross and a nearby place for each zone.
+
 ## 0.7.118
 
 - Your in-game plan now updates within seconds of a save, with the plan written before the digest
