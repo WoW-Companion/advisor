@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.117
+
+- Flight masters match the flight map by zone position, so labels show real place names
+- Quests that kill the same mobs now share one step, with each quest's count listed.
+- Quests set aside as too high a level now ride along on a hunt that already covers their mobs.
+- Zones you travel to now get areas, so the area view shows on arrival without a /reload.
+
 ## 0.7.116
 
 - Profession plans now say when your profession's tool, like the Enchanting rod, is missing
