@@ -1,16 +1,16 @@
 # Guide audit
 
-`make guide-audit` runs the 30 questions of `internal/ask/testdata/guide_audit.yaml` (8 categories) through the
+`make guide-audit` runs the 38 questions of `internal/ask/testdata/guide_audit.yaml` (10 categories) through the
 real ask pipeline with guide lookups on, using the saved API client (or `ANTHROPIC_API_KEY`) and the live guide
 sites. Per question it records the pages read, how many of the key-fact phrases the answer contains, whether
 a Sources line is present, the Tactics label and the seconds taken. It stores phrases and verdicts only, never
 page text, so it can be re-run after every guide change. `GUIDE_AUDIT_ARGS=-offline` skips the API call and
 records only whether the pipeline offers guide lookups for each question.
 
-## Web search set (35 questions, 9 categories)
+## Web search set (38 questions, 10 categories)
 
 The `web-search` category adds five trivial-Google-search questions (a new zone, a new dungeon, how to reach a zone,
-a faction choice, an item's source). The run now also fills a Searches column. Offline, 35 of 35 questions are
+a faction choice, an item's source). The run now also fills a Searches column. Offline, 38 of 38 questions are
 offered a lookup or a search. The live run needs an API key and the network; it was not possible where this was
 built (no key), so the Pages, Searches, Facts, Sources and Tactics columns for it are still empty.
 
@@ -51,8 +51,9 @@ quest-line, faction or reputation patterns; the other categories were answered w
 | dungeon-loot | 4 | 4 | 0 |
 | recipe | 3 | 3 | 0 |
 | class-quest | 3 | 3 | 0 |
+| zone-place | 3 | 3 | 0 |
 
-The Passed column is 0 offline because no answer is produced. Per-question rows are in the `-offline` output. Before: 6 of 30 questions were offered guides; after: 30 of 30.
+The Passed column is 0 offline because no answer is produced. Per-question rows are in the `-offline` output. Before: 6 of 30 questions were offered guides; after: 30 of 30 (the zone-place questions, added later, are offered when a named place is not in the data).
 
 ## General causes fixed
 
@@ -66,3 +67,9 @@ The Passed column is 0 offline because no answer is produced. Per-question rows 
 
 - The live columns, until `make guide-audit` is run with a key.
 - Whether Wowhead item, quest and NPC pages can be fetched by the app from every network (403 seen here).
+
+## Zone or place info
+
+A question that names a zone, subzone, dungeon or NPC that neither the dataset nor the player's QuestieDB holds
+is offered the guide lookup whatever its kind ("What zone is Riverglades?"). The answer says the data does not
+have it, then what the guides say, with Sources. The `zone-place` category holds 3 such questions.

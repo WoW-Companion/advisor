@@ -1,0 +1,119 @@
+package ask
+
+import (
+	"regexp"
+	"strings"
+
+	"github.com/WoW-Companion/advisor/internal/names"
+	"github.com/WoW-Companion/advisor/internal/questie"
+	"github.com/WoW-Companion/advisor/internal/store"
+)
+
+// placeAsk is a question that names a place, NPC or dungeon to find: what zone it is, where it is, how to
+// get there, whether it is a dungeon. A name that neither the dataset nor the player's QuestieDB knows is a
+// miss, and a miss is the cue to look the name up in the guides, whatever the kind of question.
+var placeAsk = regexp.MustCompile(`(?i)\b(?:what|which) (?:zone|area|place|region|dungeon|raid|subzone|town|city|continent)\b|\bwhere (?:is|are|can i find|do i find)\b|\bhow (?:do i|to|can i) (?:get|go|travel|fly|run|ride) to\b|\b(?:route|path|directions?|travel|fly|go|run|take me) to\b|\b(?:is|are)\b.{1,60}\b(?:a|an|the) (?:new )?(?:zone|dungeon|raid|place|area|city|town)\b|\bwho is\b`)
+
+// placeStop are capitalised words that are not a place: the question words, sides, classes and races.
+var placeStop = map[string]bool{
+	"what": true, "which": true, "where": true, "who": true, "how": true, "is": true, "are": true, "do": true, "does": true,
+	"can": true, "i": true, "i'm": true, "i'd": true, "it": true, "the": true, "a": true, "an": true, "my": true, "me": true,
+	"horde": true, "alliance": true, "wow": true, "forever": true, "classic": true, "azeroth": true, "kalimdor": true,
+	"warrior": true, "paladin": true, "hunter": true, "rogue": true, "priest": true, "shaman": true, "mage": true, "warlock": true, "druid": true,
+	"human": true, "dwarf": true, "gnome": true, "orc": true, "troll": true, "tauren": true, "undead": true, "night": true, "elf": true,
+	"blood": true, "draenei": true, "also": true, "and": true, "or": true, "please": true, "tell": true, "show": true, "take": true,
+}
+
+// PlaceNames are the proper names a place question asks about: capitalised runs of words, at most
+// maxPlaceNames, after the question words are dropped. Empty for any other question.
+func placeNames(text string) []string {
+	text = currentText(text)
+	if !placeAsk.MatchString(text) {
+		return nil
+	}
+	words := setPhraseWord.FindAllString(text, -1)
+	var out []string
+	for i := 0; i < len(words) && len(out) < 3; i++ {
+		if !capital(words[i]) || placeStop[strings.ToLower(words[i])] {
+			continue
+		}
+		j := i + 1
+		for j < len(words) && j-i < 5 && (capital(words[j]) && !placeStop[strings.ToLower(words[j])] ||
+			connectors[words[j]] && j+1 < len(words) && capital(words[j+1])) {
+			j++
+		}
+		out = append(out, strings.Join(words[i:j], " "))
+		i = j - 1
+	}
+	return out
+}
+
+// placeKnown reports whether the dataset or the player's QuestieDB holds the name.
+func placeKnown(ds store.DataStore, qx *questie.Index, name string) bool {
+	if qx.KnowsPlace(name) {
+		return true
+	}
+	if ds == nil {
+		return false
+	}
+	k := names.Normalize(name)
+	for _, t := range []string{names.Npcs, names.Instances, names.Items} {
+		if hits, _, err := names.Find(ds, t, name, 5); err == nil {
+			for _, h := range hits {
+				if names.Normalize(h.Name) == k {
+					return true
+				}
+			}
+		}
+	}
+	if rows, err := ds.SearchName("ui_maps", name, 5); err == nil {
+		for _, r := range rows {
+			if strings.EqualFold(rowString(r, "name"), name) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func rowString(r store.Row, k string) string { s, _ := r[k].(string); return s }
+
+// missedPlaces are the names a place question asks about that no source holds.
+func missedPlaces(ds store.DataStore, qx *questie.Index, text string) []string {
+	var miss []string
+	for _, n := range placeNames(text) {
+		if !placeKnown(ds, qx, n) {
+			miss = append(miss, n)
+		}
+	}
+	return miss
+}
+
+// placeMiss reports whether the question names a place the data does not hold.
+func (c Config) placeMiss(q Question) bool {
+	if len(placeNames(q.Text)) == 0 {
+		return false
+	}
+	cc, ok := load(c, q.Character)
+	if !ok {
+		// No readable capture: only the dataset (when set) can name a place.
+		var ds store.DataStore
+		if c.Dataset != "" {
+			ds = store.NewDir(c.Dataset)
+		}
+		return len(missedPlaces(ds, nil, q.Text)) > 0
+	}
+	return len(missedPlaces(cc.ds, cc.qx, q.Text)) > 0
+}
+
+// PlaceMissFacts is the line for a question that names a place, NPC or dungeon the data does not hold: say
+// so, then say what the guides say, with sources. "" when every name is held.
+func PlaceMissFacts(ds store.DataStore, qx *questie.Index, text string) string {
+	miss := missedPlaces(ds, qx, text)
+	if len(miss) == 0 {
+		return ""
+	}
+	return "Not in the data: \"" + strings.Join(miss, "\", \"") + "\" is in neither the game data nor the player's QuestieDB (it may be new to WoW Forever). " +
+		"Say so in one plain line, never \"no match\", and name no zone, level, position or route for it from memory. Then look it up in the WoW Forever guides " +
+		"when you can read them, and say what the guide says, with its sources; when you cannot read them, say the guides may know it and offer Check guides."
+}
