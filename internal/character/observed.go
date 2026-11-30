@@ -98,6 +98,9 @@ type FlightNode struct {
 	X, Y  float64
 	Name  string // "Ratchet, The Barrens"
 	State string // "reachable" or "unreachable" for a known node
+	// ZoneMap, ZoneX and ZoneY are the node's position on its zone map, when the capture has them.
+	ZoneMap      int
+	ZoneX, ZoneY float64
 }
 
 // Known reports whether the capture marks the node as a flight point the character has.
@@ -106,7 +109,8 @@ func (n FlightNode) Known() bool { return n.State == "reachable" || n.State == "
 // FlightNodeRadius is how far, in map percent, a flight master may stand from its captured node and still match it.
 const FlightNodeRadius = 3.0
 
-// NodeNear is the captured node on map m nearest (x, y) within FlightNodeRadius.
+// NodeNear is the captured node nearest (x, y) on map m within FlightNodeRadius, by its zone position when
+// the capture has one and by its own map position otherwise.
 func (o *Observed) NodeNear(m int, x, y float64) (FlightNode, bool) {
 	if o == nil {
 		return FlightNode{}, false
@@ -114,8 +118,18 @@ func (o *Observed) NodeNear(m int, x, y float64) (FlightNode, bool) {
 	var best FlightNode
 	bd, ok := FlightNodeRadius, false
 	for _, n := range o.Nodes {
-		if d := math.Hypot(n.X-x, n.Y-y); n.Map == m && n.Name != "" && d <= bd {
-			best, bd, ok = n, d, true
+		if n.Name == "" {
+			continue
+		}
+		if n.ZoneMap != 0 && n.ZoneMap == m {
+			if d := math.Hypot(n.ZoneX-x, n.ZoneY-y); d <= bd {
+				best, bd, ok = n, d, true
+			}
+		}
+		if n.Map == m {
+			if d := math.Hypot(n.X-x, n.Y-y); d <= bd {
+				best, bd, ok = n, d, true
+			}
 		}
 	}
 	return best, ok
@@ -588,7 +602,8 @@ func flightNodes(db lua.Table) []FlightNode {
 	merged := map[string]FlightNode{}
 	for _, rec := range table(db["characters"]) {
 		nodes, _ := each(table(table(rec)["flightPoints"])["nodes"], func(t lua.Table) (FlightNode, bool) {
-			n := FlightNode{ID: i0(t["id"]), Map: i0(t["map"]), X: fl(t["x"]), Y: fl(t["y"]), Name: asStr(t["name"]), State: asStr(t["state"])}
+			n := FlightNode{ID: i0(t["id"]), Map: i0(t["map"]), X: fl(t["x"]), Y: fl(t["y"]), Name: asStr(t["name"]), State: asStr(t["state"]),
+				ZoneMap: i0(t["zoneMap"]), ZoneX: fl(t["zoneX"]), ZoneY: fl(t["zoneY"])}
 			return n, n.Map != 0 && n.Name != ""
 		})
 		for _, n := range nodes {

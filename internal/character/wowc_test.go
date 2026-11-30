@@ -230,3 +230,30 @@ func TestFlightNodesMergeAcrossCharacters(t *testing.T) {
 		t.Error("a far node matched")
 	}
 }
+
+func TestNodeNearByZonePosition(t *testing.T) {
+	vars, err := lua.Parse(`WoWCompanionDB = { characters = { ["R:Ann"] = { flightPoints = { nodes = {
+	  { map = 1415, x = 45, y = 84.7, zoneMap = 1434, zoneX = 37.5, zoneY = 3.5, name = "Grom'gol, Stranglethorn", id = 10, state = "reachable" },
+	  { map = 1415, x = 44.5, y = 91, zoneMap = 1434, zoneX = 27.5, zoneY = 77.7, name = "Booty Bay, Stranglethorn", id = 11, state = "reachable" },
+	  { map = 1414, x = 56.6, y = 55.8, name = "Ratchet, The Barrens", id = 80, state = "reachable" } } } } } }`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	o := ParseObserved(vars)
+	for _, c := range []struct {
+		m    int
+		x, y float64
+		want string
+	}{
+		{1434, 38, 4, "Grom'gol, Stranglethorn"},
+		{1434, 27, 77, "Booty Bay, Stranglethorn"},
+		{1414, 57.5, 55, "Ratchet, The Barrens"}, // no zone fields: matched on the node's own map
+	} {
+		if n, ok := o.NodeNear(c.m, c.x, c.y); !ok || n.Name != c.want {
+			t.Errorf("NodeNear(%d,%v,%v) = %q %v, want %q", c.m, c.x, c.y, n.Name, ok, c.want)
+		}
+	}
+	if _, ok := o.NodeNear(1434, 60, 40); ok {
+		t.Error("a far flight master matched")
+	}
+}
