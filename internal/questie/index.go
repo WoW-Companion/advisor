@@ -12,6 +12,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 )
 
 const indexSchema = 16 // bump when the cached index's shape changes
@@ -508,7 +509,11 @@ func Load(st Status) (*Index, error) {
 	}
 	cf := cacheFile(st, fi)
 	if cf != "" {
+		if ix := memoIndex(cf); ix != nil {
+			return ix, nil
+		}
 		if ix := readCache(cf); ix != nil {
+			setMemoIndex(cf, ix)
 			return ix, nil
 		}
 	}
@@ -518,8 +523,33 @@ func Load(st Status) (*Index, error) {
 	}
 	if cf != "" {
 		writeCache(cf, ix)
+		setMemoIndex(cf, ix)
 	}
 	return ix, nil
+}
+
+// The last index loaded stays in memory under its cache file name, which already changes with the
+// install's files, so a long-running advisor decodes the index once and not on every save. Callers
+// only read an Index.
+var memo struct {
+	sync.Mutex
+	file string
+	ix   *Index
+}
+
+func memoIndex(file string) *Index {
+	memo.Lock()
+	defer memo.Unlock()
+	if memo.file == file {
+		return memo.ix
+	}
+	return nil
+}
+
+func setMemoIndex(file string, ix *Index) {
+	memo.Lock()
+	memo.file, memo.ix = file, ix
+	memo.Unlock()
 }
 
 func readCache(path string) *Index {

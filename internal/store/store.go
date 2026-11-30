@@ -102,6 +102,36 @@ func New(src Source) *ParquetStore {
 // NewDir reads `<dir>/<table>.parquet`.
 func NewDir(dir string) *ParquetStore { return New(DirSource(dir)) }
 
+var shared struct {
+	sync.Mutex
+	m map[string]sharedStore
+}
+
+type sharedStore struct {
+	stamp string
+	st    *ParquetStore
+}
+
+// Shared is NewDir for a long-running caller: the same store, with its opened tables, is returned
+// while the directory is unchanged, so repeated rebuilds do not reopen the dataset.
+func Shared(dir string) *ParquetStore {
+	stamp := ""
+	if fi, err := os.Stat(dir); err == nil {
+		stamp = fi.ModTime().String()
+	}
+	shared.Lock()
+	defer shared.Unlock()
+	if e, ok := shared.m[dir]; ok && e.stamp == stamp {
+		return e.st
+	}
+	if shared.m == nil {
+		shared.m = map[string]sharedStore{}
+	}
+	st := NewDir(dir)
+	shared.m[dir] = sharedStore{stamp, st}
+	return st
+}
+
 func (s *ParquetStore) open(table string) (*parquet.File, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()

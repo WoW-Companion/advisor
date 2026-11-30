@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -64,6 +65,7 @@ type Config struct {
 	NoUsage       bool                                                                        // start with the usage line off
 	AutoDigest    bool                                                                        // rewrite the in-game digest when ForeverScribe saves
 	DigestPath    string                                                                      // Digest.lua; empty derives it from ForeverScribe
+	Log           func(line string)                                                           // gets the rebuild log lines (nil: stderr for the app, else none)
 	Debounce      time.Duration                                                               // quiet time after a save before the digest is written (default 2s)
 	GameDir       string                                                                      // the WoW folder the player chose in the setup checklist (empty: detect)
 	HTTP          *http.Client                                                                // for the addon lookup and install (nil: the default client)
@@ -280,6 +282,9 @@ type Server struct {
 	refresh   sync.Mutex
 	profStamp string    // the profile store's stamp when the characters were last read
 	digestDue time.Time // when the pending digest write falls due; zero when none
+	// rebuilding is set while a rebuild runs; rebuildAgain says a change came during it.
+	rebuilding, rebuildAgain bool
+	rebuildFn                func() // tests: stands in for writeDigest
 }
 
 // New returns a companion; it does not listen. Serve does that.
@@ -481,7 +486,7 @@ func (s *Server) reload() {
 	var ds store.DataStore
 	dsDir := s.datasetDir()
 	if dsDir != "" {
-		ds = store.NewDir(dsDir)
+		ds = store.Shared(dsDir)
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -565,9 +570,74 @@ func (s *Server) profileChanged(force bool) {
 	s.publish("profile", s.snapshot())
 	// The digest carries the play style, spec, stat check, guide and talent plan: write it after the
 	// same quiet time as a game save, so several quick changes make one write and /reload sees them.
+	s.dueDigest()
+}
+
+// dueDigest asks for a rebuild after the quiet time, counted from the first change since the last
+// one: a further change inside that time joins it, and never pushes it back, so a player who saves
+// again and again still gets a rebuild every Debounce, not one after the saves stop.
+func (s *Server) dueDigest() {
 	s.mu.Lock()
-	s.digestDue = time.Now().Add(s.cfg.Debounce)
+	if s.digestDue.IsZero() {
+		s.digestDue = time.Now().Add(s.cfg.Debounce)
+	}
 	s.mu.Unlock()
+}
+
+// requestDigest starts a rebuild in the background. One already running is never cancelled or
+// restarted: it finishes and writes, then one more runs on the newest save, however many requests
+// came meanwhile.
+func (s *Server) requestDigest() {
+	s.mu.Lock()
+	if s.rebuilding {
+		s.rebuildAgain = true
+		s.mu.Unlock()
+		return
+	}
+	s.rebuilding = true
+	s.mu.Unlock()
+	go func() {
+		for {
+			if s.rebuildFn != nil {
+				s.rebuildFn()
+			} else {
+				s.writeDigest()
+			}
+			s.mu.Lock()
+			again := s.rebuildAgain
+			s.rebuildAgain = false
+			if !again {
+				s.rebuilding = false
+			}
+			s.mu.Unlock()
+			if !again {
+				return
+			}
+		}
+	}()
+}
+
+// digestTimer starts a rebuild when the quiet time after a change is up. It has its own loop so a
+// slow reload of the overlay's state never delays the files the game reads.
+func (s *Server) digestTimer(ctx context.Context) {
+	tick := time.NewTicker(200 * time.Millisecond)
+	defer tick.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-tick.C:
+		}
+		s.mu.Lock()
+		fire := !s.digestDue.IsZero() && !time.Now().Before(s.digestDue)
+		if fire {
+			s.digestDue = time.Time{}
+		}
+		s.mu.Unlock()
+		if fire {
+			s.requestDigest()
+		}
+	}
 }
 
 // watch polls ForeverScribe.lua for new game data. Questions are asked in the overlay only.
@@ -576,27 +646,17 @@ func (s *Server) watch(ctx context.Context) {
 	s.mu.Lock()
 	s.profStamp = ask.Stamp(s.profilesPath())
 	s.mu.Unlock()
+	go s.digestTimer(ctx)
 	// Write at once, not on the first save: an upgraded addon lists Plan.lua before any save happens.
-	s.writeDigest()
+	s.requestDigest()
 	for {
 		if cur := ask.Stamp(s.cfg.ForeverScribe); cur != last {
 			last = cur
+			s.dueDigest() // before the reload, which can be slow
 			s.reload()
 			s.publish("game", s.snapshot())
-			s.mu.Lock()
-			s.digestDue = time.Now().Add(s.cfg.Debounce) // each further change pushes it back
-			s.mu.Unlock()
 		}
 		s.profileChanged(false)
-		s.mu.Lock()
-		fire := !s.digestDue.IsZero() && !time.Now().Before(s.digestDue)
-		if fire {
-			s.digestDue = time.Time{}
-		}
-		s.mu.Unlock()
-		if fire {
-			s.writeDigest()
-		}
 		select {
 		case <-ctx.Done():
 			return
@@ -902,10 +962,11 @@ func (s *Server) writeDigest() {
 		s.publish("game", s.snapshot())
 		return
 	}
-	_, err := server.WriteDigest(s.withPending(server.Config{
+	began := time.Now()
+	out, err := server.WriteDigest(s.withPending(server.Config{
 		SavedVariables: s.cfg.ForeverScribe, Dataset: s.datasetDir(), DigestPath: s.cfg.DigestPath, SkipUnchanged: true,
 	}), "")
-	s.logDigest(err)
+	s.logDigest(out, time.Since(began), err)
 	s.mu.Lock()
 	if err != nil {
 		s.digest.Status, s.digest.Error = DigestFailed, err.Error()
@@ -920,21 +981,34 @@ func (s *Server) writeDigest() {
 // of stderr in wowc-advisor.log) does not mistake one for the reason the advisor stopped.
 const LogPrefix = "[wowc] "
 
-// logDigest records one digest write and the game save it answered, so "the plan did not update" can be
-// checked against the log. It writes only for the desktop app, to stderr, and never logs content.
-func (s *Server) logDigest(err error) {
-	if !s.cfg.App {
-		return
+// logDigest writes the one log line of a rebuild: the capture time it used, how long it took and the
+// files it wrote, so "the plan did not update" can be checked against the log. It writes only for the
+// desktop app (or into cfg.Log), to stderr, and never logs content.
+func (s *Server) logDigest(out server.DigestOutput, took time.Duration, err error) {
+	logf := s.cfg.Log
+	if logf == nil {
+		if !s.cfg.App {
+			return
+		}
+		logf = func(l string) { fmt.Fprintln(os.Stderr, l) }
 	}
-	save := "no save file"
-	if st, e := os.Stat(s.cfg.ForeverScribe); e == nil {
-		save = "game save " + st.ModTime().Local().Format(time.RFC3339)
-	}
+	at := time.Now().Format(time.RFC3339)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "%s%s digest write failed (%s): %v\n", LogPrefix, time.Now().Format(time.RFC3339), save, err)
+		logf(fmt.Sprintf("%s%s rebuild failed after %s: %v", LogPrefix, at, took.Round(time.Millisecond), err))
 		return
 	}
-	fmt.Fprintf(os.Stderr, "%s%s digest written (%s)\n", LogPrefix, time.Now().Format(time.RFC3339), save)
+	capture, wrote := "no capture time", "no file changed"
+	if out.CapturedAt > 0 {
+		capture = time.Unix(out.CapturedAt, 0).Format(time.RFC3339)
+	}
+	if len(out.Wrote) > 0 {
+		names := make([]string, len(out.Wrote))
+		for i, p := range out.Wrote {
+			names[i] = filepath.Base(p)
+		}
+		wrote = strings.Join(names, ", ")
+	}
+	logf(fmt.Sprintf("%s%s rebuild used capture %s, took %s, wrote %s", LogPrefix, at, capture, took.Round(time.Millisecond), wrote))
 }
 
 // autoDigest is the settings switch: {"on": true|false}.
