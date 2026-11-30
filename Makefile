@@ -80,7 +80,7 @@ offline-benchmark:
 	@log="$$(mktemp)"; status=0; WOWC_BENCH_REPORT="$(BENCH_REPORT)" go test ./internal/professions ./internal/gear ./internal/talents ./internal/paths ./internal/inventory -run 'OfflineBenchmark' -count=1 -v > "$$log" 2>&1 || status=$$?; \
 	grep -E '^(---|FAIL|ok|    offline_)' "$$log" || true; go run ./internal/benchsummary/cmd < "$$log" || status=1; rm -f "$$log"; exit $$status
 
-# Runs the 30 guide-type questions of internal/ask/testdata/guide_audit.yaml through the real ask pipeline with
+# Runs the 33 guide-type questions of internal/ask/testdata/guide_audit.yaml through the real ask pipeline with
 # guide lookups on, using the saved (or ANTHROPIC_API_KEY) API client and the live guide sites, and writes the
 # verdict table to GUIDE_AUDIT_OUT (no page text is stored). Needs the network and a key; not part of verify.
 # GUIDE_AUDIT_ARGS adds flags, e.g. "-offline" (no API call), "-category farm", "-savedvariables <file> -character <key>".

@@ -1,4 +1,4 @@
-# The guide-audit question set: 30 questions, 8 categories. Each fact is a short phrase a correct answer
+# The guide-audit question set: 33 questions, 9 categories. Each fact is a short phrase a correct answer
 # contains (case-insensitive). Phrases only, never page text. Read by internal/guideaudit.
 
 - id: faction-1
@@ -150,3 +150,18 @@
   category: class-quest
   question: "What are the steps of the Shaman Earth Totem quest?"
   facts: ["Earth Totem"]
+
+- id: zone-place-1
+  category: zone-place
+  question: "What zone is Riverglades, and what level range is it for?"
+  facts: ["Riverglades"]
+
+- id: zone-place-2
+  category: zone-place
+  question: "Is Krol'dok Stronghold a new WoW Forever dungeon, and where is its entrance?"
+  facts: ["Krol'dok"]
+
+- id: zone-place-3
+  category: zone-place
+  question: "How do I get to Powderfuse Port by boat?"
+  facts: ["Powderfuse"]

@@ -61,6 +61,8 @@ var transports = []transport{
 	{"A", "Darkshore", "Teldrassil", "boat", "Boat from Auberdine to Rut'theran Village", "Boat from Rut'theran Village to Auberdine", 8},
 	{"A", "Darkshore", "Azuremyst Isle", "boat", "Boat from Auberdine to Valaar's Berth", "Boat from Valaar's Berth to Auberdine", 8},
 	{"H", "Undercity", "Silvermoon City", "portal", "Orb of Translocation from Undercity to Silvermoon City", "Orb of Translocation from Silvermoon City to Undercity", 2},
+	// Riverglades is a WoW Forever zone: from community guides, to be confirmed in game.
+	{"", "Tanaris", "Riverglades", "boat", "Boat from Steamwheedle Port to Powderfuse Port", "Boat from Powderfuse Port to Steamwheedle Port", 30},
 	{"A", "Ironforge", "Stormwind City", "tram", "Deeprun Tram from Ironforge to Stormwind", "Deeprun Tram from Stormwind to Ironforge", 5},
 }
 
@@ -79,6 +81,9 @@ var borders = [][2]string{
 	{"Duskwood", "Stranglethorn Vale"}, {"Duskwood", "Deadwind Pass"}, {"Deadwind Pass", "Swamp of Sorrows"},
 	{"Swamp of Sorrows", "Blasted Lands"}, {"Eversong Woods", "Ghostlands"}, {"Silvermoon City", "Eversong Woods"},
 	{"Ghostlands", "Eastern Plaguelands"},
+	// Riverglades (WoW Forever; from community guides, to be confirmed in game). Hubs per the guides:
+	// Farholde Keep (Alliance) and Rog'mar (Horde).
+	{"Riverglades", "Redridge Mountains"}, {"Riverglades", "Badlands"}, {"Riverglades", "Burning Steppes"}, {"Riverglades", "Swamp of Sorrows"},
 	// Azuremyst Isle: an island off Kalimdor, reached by the Alliance boat from Auberdine
 	{"The Exodar", "Azuremyst Isle"}, {"Azuremyst Isle", "Bloodmyst Isle"},
 	// Kalimdor

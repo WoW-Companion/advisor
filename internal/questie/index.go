@@ -14,7 +14,7 @@ import (
 	"strings"
 )
 
-const indexSchema = 15 // bump when the cached index's shape changes
+const indexSchema = 16 // bump when the cached index's shape changes
 
 // Spawn is a place, as percent of the area's map.
 type Spawn struct {
@@ -456,6 +456,8 @@ func Parse(st Status) (*Index, error) {
 	ix.keepService(npcs, lay)
 	zones := filepath.Join(filepath.Dir(st.TOC), "support", "Forever", "Zones", "areaIdToUiMapId.lua")
 	ix.Areas = parseAreas(zones)
+	zn, zp := readZoneTables(st.TOC)
+	fillZones(ix.Areas, zn, zp)
 	ix.markEvents()
 	ix.linkDungeons(filepath.Dir(zones), lay, npcs, itemRows)
 	ix.linkNodes(lay, objects, itemRows)

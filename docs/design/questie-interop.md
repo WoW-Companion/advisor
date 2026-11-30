@@ -130,3 +130,13 @@ nearest the character (else its first). A trainer whose tier is below the skill 
 the recipe's gate and the character's skill, sorts after those that reach it; then the usual order:
 same zone, same continent, nearest. The continent comes from a zone-name table in `internal/learn`
 (the dataset has no continent column, and the area table here carries zone names only).
+
+## Forever zones
+
+Zones new to WoW Forever (Riverglades, UI map 2548) are read from the install beside the area table, as text:
+`src/corrections/enum/zones.lua` (`NAME = areaId`, the zone and subzone names) and
+`support/Forever/Zones/subZoneToParentZone.lua` (`[subArea] = parentArea`). They only name what the area
+table's comments leave unnamed; the area table wins. A subzone takes its parent's UI map and zone name. The
+character's position gets the zone name for its map when the capture has none. The Riverglades travel edges
+(land borders with Redridge Mountains, Badlands, Burning Steppes and Swamp of Sorrows; a boat between Tanaris and
+Powderfuse Port) are from community guides, to be confirmed in game.
