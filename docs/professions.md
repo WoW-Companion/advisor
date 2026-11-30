@@ -140,6 +140,8 @@ priority of every class and spec and its suffixes against the dataset's `random_
 (`internal/stats/benchmark_test.go`). A difference from the dataset fails the run (one the dataset itself causes, such as a trainer with no name or zone, is listed as "differ (data)" and fails nothing); a difference from a guide is
 listed in the table (`BENCH_REPORT=<file>`), since a guide's route is one good route and the planner picks its own by
 cost. `BENCH_DATASET=<dir>` names a dataset; without it the latest release is downloaded.
+When a guide's own steps craft the profession's tool (Enchanting's Runed Copper Rod, Engineering's Arclight Spanner),
+the benchmark also checks that the plan from skill 1 names the tool; a plan never leaves that out.
 
 `make offline-benchmark` runs the same kind of comparison with no network, on a fixed sample: real dataset rows in
 `testdata/advice_snapshot` (eight professions up to skill 75, the items the stat cases use with their stats and

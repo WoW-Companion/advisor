@@ -588,6 +588,9 @@ func computePath(c character.Character, ds store.DataStore, profession string, t
 	}
 	var observedOnly map[string]bool
 	p.known, observedOnly = p.applyObserved(recipes)
+	if n := toolNote(c, ds, sk.Name); n != "" {
+		pa.Notes = append(pa.Notes, n)
+	}
 	if len(p.likely) > 0 {
 		pa.Notes = append(pa.Notes, fmt.Sprintf("You likely know %s already (you carry what they make), so do not plan to learn %s. %s.",
 			strings.Join(first(p.likely, 4), ", "), pluralIt(len(p.likely)), character.OpenWindowTip(sk.Name)))
