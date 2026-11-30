@@ -142,6 +142,11 @@ listed in the table (`BENCH_REPORT=<file>`), since a guide's route is one good r
 cost. `BENCH_DATASET=<dir>` names a dataset; without it the latest release is downloaded.
 When a guide's own steps craft the profession's tool (Enchanting's Runed Copper Rod, Engineering's Arclight Spanner),
 the benchmark also checks that the plan from skill 1 names the tool; a plan never leaves that out.
+The benchmark also plans Poisons and Mining's smelting recipes at skill 1, 150 and 285, every profession for an
+Alliance character from skill 75, and reads every class and spec the dataset's `talent_builds` names against the stat
+profiles (`advice_wider_benchmark_test.go`, `TestStatBenchmarkDatasetSpecs`). Where the dataset holds two recipes of one
+name (the Long Silken Cloak is spell 3861 and 439094), a check reads the row of the plan's own spell id, and a guide
+step the row with the lower id, so a run never depends on map order.
 
 `make offline-benchmark` runs the same kind of comparison with no network, on a fixed sample: real dataset rows in
 `testdata/advice_snapshot` (eight professions up to skill 75, the items the stat cases use with their stats and
@@ -161,6 +166,10 @@ craft, alternatives, the zones of a gathering step). `internal/talents/offline_b
 specs' real nodes written one row per point) beside the next rows of the table; the dataset holds no
 Forever leveling build yet, so each class is listed as a dataset-side difference. The tests also run
 in `make verify`; `BENCH_REPORT=<file>` receives the tables.
+
+`internal/ask/offline_guide_benchmark_test.go` (area `guide-sources`, also `make offline-benchmark`) checks the guide-sourced
+side of a profession answer: each recorded Forever leveling guide page may be read by the guide tool, look-alike addresses may not,
+a recipe-source or farming question is offered the guide lookup, and a leveling question the planner answers is not sent to a guide.
 
 `internal/professions/offline_wholeroute_benchmark_test.go` (areas `professions-whole-route`, `professions-bracket-materials`,
 `professions-route-materials`, `professions-gold-cost-*`, `professions-limited-stock` and `professions-whole-route-no-answer`)
