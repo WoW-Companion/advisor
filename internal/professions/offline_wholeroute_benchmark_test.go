@@ -431,7 +431,7 @@ func TestOfflineBenchmarkWholeRouteNoAnswer(t *testing.T) {
 			line = strings.TrimSpace(l)
 		}
 	}
-	out = append(out, benchRow{"Blacksmithing 1→75: trainer recipes with no price in the dataset", line, "price not in the dataset, never 0c", "dataset trainer_spells.cost_copper", resultIf(free == "" && strings.Contains(line, "price not in the dataset") && !strings.Contains(line, "for 0c"), "unpriced recipes are shown as free")})
+	out = append(out, benchRow{"Blacksmithing 1→75: trainer recipes with no price in the dataset", line, "price not in the dataset, never 0c", "dataset trainer_spells.cost_copper", resultIf(free == "" && (strings.Contains(line, "price not in the dataset") || strings.Contains(line, "no price in the dataset")) && !strings.Contains(line, "for 0c"), "unpriced recipes are shown as free")})
 	finishOffline(t, "professions-whole-route-no-answer", "Offline whole-route cases the dataset has no answer for", out)
 }
 

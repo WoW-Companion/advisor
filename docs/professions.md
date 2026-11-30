@@ -147,6 +147,12 @@ Alliance character from skill 75, and reads every class and spec the dataset's `
 profiles (`advice_wider_benchmark_test.go`, `TestStatBenchmarkDatasetSpecs`). Where the dataset holds two recipes of one
 name (the Long Silken Cloak is spell 3861 and 439094), a check reads the row of the plan's own spell id, and a guide
 step the row with the lower id, so a run never depends on map order.
+`advice_trainers_benchmark_test.go` adds the trainer and recipe-source answers: every trainable profession's trainers for
+each side (a side comes from the trainer's zone, else from the guide trainer of `profession_tiers` with the same npc id) and
+the plan's "Trainer to visit" line, a character standing in a zone, one trainer recipe and one vendor pattern per crafting
+profession with the skill each needs, and the skill-up answers of all twelve routes against the full `profession_routes`
+table. A trainer of the other side, a place that is not the dataset's or a skill that is not the dataset's fails the run; a
+missing name, zone or vendor name in the tables is listed as a difference and fails nothing.
 
 `make offline-benchmark` runs the same kind of comparison with no network, on a fixed sample: real dataset rows in
 `testdata/advice_snapshot` (eight professions up to skill 75, the items the stat cases use with their stats and

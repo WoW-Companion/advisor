@@ -387,6 +387,52 @@ func TestTrainerWithoutFactionKeepsToOwnSideCapital(t *testing.T) {
 	}
 }
 
+type tierRow struct {
+	Prof    string `parquet:"profession"`
+	How     string `parquet:"how"`
+	Npc     int32  `parquet:"npc_id"`
+	Faction string `parquet:"faction"`
+	Place   string `parquet:"place"`
+}
+
+// TestTrainerWithNoZoneTakesTheGuidePlaceAndSide: a trainers row with no zone and no faction is placed and sided by the
+// guide trainer of profession_tiers with the same npc id, so a trainer of the other side is never offered, one the guide
+// calls neutral (or does not list) is offered to both, and a place "Town, Zone" is the zone.
+func TestTrainerWithNoZoneTakesTheGuidePlaceAndSide(t *testing.T) {
+	ds := store.New(store.ReaderSource{
+		"trainers": table(t, []trainerRow{
+			{1, "Tepa", "Tailoring", 0, "", nil, nil, "", 9, 3},
+			{2, "Melynn", "Tailoring", 0, "", nil, nil, "", 9, 3},
+			{3, "Kitta", "Tailoring", 0, "", nil, nil, "", 9, 3},
+			{4, "Daryl", "Tailoring", 5, "Hillsbrad Foothills", nil, nil, "", 9, 3},
+			{5, "Nobody", "Cooking", 0, "", nil, nil, "", 9, 3},
+			{6, "Shurome", "Cooking", 0, "", nil, nil, "", 9, 3},
+		}),
+		"profession_tiers": table(t, []tierRow{
+			{"Tailoring", "trainer", 1, "Horde", "Thunder Bluff"},
+			{"Tailoring", "trainer", 2, "Alliance", "Darnassus"},
+			{"Tailoring", "trainer", 3, "Alliance", "Tower of Azora, Elwynn Forest"},
+			{"Tailoring", "trainer", 4, "Horde", "Tarren Mill, Hillsbrad Foothills"},
+			{"Cooking", "trainer", 6, "Both", "Emerald Sanctuary, Felwood"},
+		}),
+	})
+	for _, tc := range []struct{ faction, prof, want string }{
+		{"Horde", "Tailoring", "Daryl in Hillsbrad Foothills,Tepa in Thunder Bluff"},
+		{"Alliance", "Tailoring", "Kitta in Elwynn Forest,Melynn in Darnassus"},
+		{"Horde", "Cooking", "Nobody,Shurome in Felwood"},
+		{"Alliance", "Cooking", "Nobody,Shurome in Felwood"},
+	} {
+		var got []string
+		for _, w := range ProfessionTrainers(character.Character{Faction: tc.faction}, ds, nil, tc.prof) {
+			got = append(got, strings.TrimSuffix(w.Name+" in "+w.Zone, " in "))
+		}
+		sort.Strings(got)
+		if g := strings.Join(got, ","); g != tc.want {
+			t.Errorf("%s %s: trainers %q, want %q", tc.faction, tc.prof, g, tc.want)
+		}
+	}
+}
+
 func TestZoneIn(t *testing.T) {
 	for text, want := range map[string]bool{"what level is Duskwood?": true, "is Un'Goro Crater ok at 50": true, "what level is the Valley of Heroes": false, "how do I get to Winter": false, "": false} {
 		if got := ZoneIn(text); got != want {

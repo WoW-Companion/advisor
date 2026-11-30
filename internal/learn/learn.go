@@ -227,6 +227,11 @@ func (f *finder) trainers(prof string, spell int64, from string, need int64) []W
 			continue
 		}
 		cont, qf := f.place(&w, r, id)
+		gSide, gZone := GuideTrainer(f.ds, prof, id)
+		if w.Zone == "" && gZone != "" {
+			// the trainers row has no zone: the guide trainers of profession_tiers place it
+			w.Zone, cont = gZone, continentOf(gZone)
+		}
 		fac := str(r["faction"])
 		if fac == "" {
 			fac = qf
@@ -234,6 +239,9 @@ func (f *finder) trainers(prof string, spell int64, from string, need int64) []W
 		if fac == "" {
 			// the dataset gives no faction for a trainer: one in a capital or starting zone serves that side only
 			fac = gather.SideOfZone(w.Zone)
+		}
+		if fac == "" {
+			fac = gSide
 		}
 		if !factionOK(fac, f.c.Faction) {
 			continue
@@ -245,6 +253,29 @@ func (f *finder) trainers(prof string, spell int64, from string, need int64) []W
 		out = f.questieTrainers(prof, need)
 	}
 	return out
+}
+
+// GuideTrainer is what the dataset's profession_tiers (the guide trainers) say about a profession trainer by id: the
+// side it serves ("" for both or unknown) and the zone of its place ("Tower of Azora, Elwynn Forest" is Elwynn Forest).
+// It fills what the trainers row lacks; both are "" when the table has no row for the trainer.
+func GuideTrainer(ds store.DataStore, prof string, npc int64) (side, zone string) {
+	if ds == nil {
+		return "", ""
+	}
+	for _, r := range rows(ds, "profession_tiers", "npc_id", npc) {
+		if !strings.EqualFold(str(r["profession"]), prof) || str(r["how"]) != "trainer" {
+			continue
+		}
+		if fc := str(r["faction"]); !strings.EqualFold(fc, "both") {
+			side = fc
+		}
+		place := str(r["place"])
+		if i := strings.LastIndex(place, ","); i >= 0 {
+			place = place[i+1:]
+		}
+		return side, strings.TrimSpace(place)
+	}
+	return "", ""
 }
 
 // seenZone names the zone of a place the player saw: the dataset's own row for the NPC, else the

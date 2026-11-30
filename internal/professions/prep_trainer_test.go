@@ -94,3 +94,30 @@ func TestTrainNowNamesTheRankAfterTheCapHeld(t *testing.T) {
 		}
 	}
 }
+
+// TestTrainerStepUsesTheGuideForAnUnplacedTrainer: a trainers row with a name and no zone is placed and sided by the
+// profession_tiers row of the same npc id, so the other side's trainer is never the answer and the place is named.
+func TestTrainerStepUsesTheGuideForAnUnplacedTrainer(t *testing.T) {
+	type tier struct {
+		Profession string `parquet:"profession"`
+		Tier       string `parquet:"tier"`
+		How        string `parquet:"how"`
+		Trainer    string `parquet:"trainer_name"`
+		Npc        int32  `parquet:"npc_id"`
+		Faction    string `parquet:"faction"`
+		Place      string `parquet:"place"`
+	}
+	ds := store.New(store.ReaderSource{
+		"trainers": table(t, []pTrainer{{1, "Tepa", "Tailoring", "", 20}, {2, "Melynn", "Tailoring", "", 10}}),
+		"profession_tiers": table(t, []tier{
+			{"Tailoring", "Journeyman", "trainer", "Tepa", 1, "Horde", "Thunder Bluff"},
+			{"Tailoring", "Journeyman", "trainer", "Melynn", 2, "Alliance", "Tower, Darnassus"},
+		}),
+	})
+	for faction, want := range map[string]string{"Alliance": "Trainer to visit: Melynn in Darnassus.", "Horde": "Trainer to visit: Tepa in Thunder Bluff."} {
+		p := &planner{c: character.Character{Faction: faction}, ds: ds, prof: "Tailoring"}
+		if got := p.trainerStep("Journeyman"); got != want {
+			t.Errorf("%s: %q, want %q", faction, got, want)
+		}
+	}
+}

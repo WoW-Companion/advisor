@@ -1,7 +1,7 @@
 #!/bin/sh
 # Rebuilds testdata/advice_snapshot from a built dataset directory: the rows the offline advice benchmark
 # (make offline-benchmark) plans and compares. Read-only on the dataset. Needs duckdb. The snapshot is the
-# recipes of eight professions up to skill 75 with their reagents, trainers, vendors and patterns, the items the
+# recipes of eight professions up to skill 75 (and Bronze Mace, spell 2740, the economy cases' craft) with their reagents, trainers, vendors and patterns, the items the
 # stat cases use (a sample of armor with its stats and armor value), every profession route and rank trainer,
 # and the talent builds, nodes and priorities. Usage: scripts/advice-snapshot.sh <dataset dir> [output dir]
 set -eu
@@ -11,7 +11,8 @@ mkdir -p "$out"
 rm -f "$out"/*.parquet
 duckdb -no-agent -c "
 create temp table r as select * from '$src/recipes.parquet' where skill_line_name in
-  ('First Aid','Cooking','Alchemy','Tailoring','Leatherworking','Blacksmithing','Enchanting','Engineering') and learn_skill <= 75;
+  ('First Aid','Cooking','Alchemy','Tailoring','Leatherworking','Blacksmithing','Enchanting','Engineering')
+  and (learn_skill <= 75 or spell_id in (2740));
 create temp table ri as select * from '$src/recipe_items.parquet' where teaches_spell_id in (select spell_id from r);
 create temp table armor_pick as select id from '$src/items.parquet'
   where class_id = 4 and armor is not null and allowable_class_mask = -1 and required_level between 10 and 45 and quality in (1, 2)

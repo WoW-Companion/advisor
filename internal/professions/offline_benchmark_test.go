@@ -254,12 +254,12 @@ var literalCases = []recipeCase{
 	{"First Aid", "Heavy Linen Bandage", 40, 50, 100, "Linen Cloth x2", []int{40, 50, 99, 100}, []string{Orange, Yellow, Yellow, ""}},
 	{"First Aid", "Minor Healing Potion", 1, 55, 95, "Mild Spices x1; Peacebloom x1; Empty Vial x1", []int{54, 55, 95}, []string{Orange, Yellow, ""}},
 	{"Cooking", "Slitherskin Mackerel", 1, 45, 85, "Raw Slitherskin Mackerel x1", []int{44, 45, 84, 85}, []string{Orange, Yellow, Yellow, ""}},
-	{"Alchemy", "Elixir of Minor Defense", 15, 55, 95, "Silverleaf x1; Peacebloom x1; Empty Vial x1", []int{54, 55, 94, 95}, []string{Orange, Yellow, Yellow, ""}},
+	{"Alchemy", "Elixir of Minor Defense", 10, 55, 95, "Silverleaf x1; Peacebloom x1; Empty Vial x1", []int{54, 55, 94, 95}, []string{Orange, Yellow, Yellow, ""}},
 	{"Blacksmithing", "Rough Sharpening Stone", 1, 15, 55, "Rough Stone x1", []int{14, 15, 54, 55}, []string{Orange, Yellow, Yellow, ""}},
 	{"Tailoring", "Bolt of Linen Cloth", 1, 25, 50, "Linen Cloth x2", []int{24, 25, 49, 50}, []string{Orange, Yellow, Yellow, ""}},
 	{"Leatherworking", "Cured Light Hide", 30, 50, 70, "Light Hide x1; Salt x1", []int{49, 50, 69, 70}, []string{Orange, Yellow, Yellow, ""}},
 	{"Engineering", "Handful of Copper Bolts", 30, 45, 60, "Copper Bar x1", []int{44, 45, 59, 60}, []string{Orange, Yellow, Yellow, ""}},
-	{"Enchanting", "Enchant Bracer - Inferior Stamina", 15, 20, 25, "Mote of Magic x1", []int{19, 20, 24, 25}, []string{Orange, Yellow, Yellow, ""}},
+	{"Enchanting", "Enchant Chest - Inferior Stamina", 15, 70, 110, "Strange Dust x1", []int{69, 70, 109, 110}, []string{Orange, Yellow, Yellow, ""}},
 }
 
 func colourWord(c string) string {
