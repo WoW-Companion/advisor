@@ -60,7 +60,7 @@ Data only: one assignment of tables, strings, numbers and booleans. Never code.
 
 ```lua
 WoWCompanionPlan = {
-  schema = "1.8",
+  schema = "1.9",
   generated = 1795363809,        -- unix seconds
   characters = {
     ["Hero"] = {                 -- the character name as captured, no realm
@@ -462,6 +462,35 @@ first. The search is nearest-neighbour from every start, improved by 2-opt.
   read at run time). Only when none is known is it unplaced (`x = -1`), and its label then names the area when
   that is known ("Train now at your class trainer (Rogues' Quarter)").
 
+## Schema 1.9: shared hunts, ride-alongs, areas for trip zones
+
+Additive: a 1.8 reader that ignores the new keys still sees a correct step.
+
+```lua
+{ n = 3, kind = "objective", questID = 10, quest = "Raptor Mastery, The Defense of Grom'gol", label = "Kill Lashtail Raptor (0/15)",
+  questIDs = { 10, 11 }, area = "A", ...,
+  shared = {
+    { questID = 10, quest = "Raptor Mastery", text = "Kill Lashtail Raptor", need = 10, have = 0 },
+    { questID = 11, quest = "The Defense of Grom'gol", text = "Kill Lashtail Raptor", need = 15, have = 0 },
+    { questID = 14, quest = "Test Hunt", text = "Kill Lashtail Raptor", need = 8, have = 3, parked = true, why = "level 37 · doable around 35" },
+  } }
+```
+
+- **Shared hunts.** Objectives of different quests that the same mobs satisfy are one step. Kill objectives match
+  on the creature; an item objective joins the hunt of a creature that drops it (Questie's drop data). Only quests
+  in the log join (their counts are known). The step's label counts the largest kill need ("Kill Lashtail Raptor
+  (0/15)"); with no kill objective it is the largest item need. Each quest still has its own pick-up and turn-in step.
+- `shared` lists every quest on the hunt, smallest `need` first: `questID`, `quest`, `text` (the objective without
+  its count), `need` and `have` (the log's progress). It is absent on a step for one quest. `questIDs` lists the
+  planned quests, as before.
+- **Ride-alongs.** A quest parked as `toohigh` (not elite, not a dungeon, not hidden) whose objective the planned
+  hunt's mobs meet is added to that step's `shared` with `parked = true` and its `why`. It stays in `parked`, is not
+  in `questIDs`, and does not change the step's label; its progress counts now.
+- **Trip areas.** Each zone in `zones[map]` with two or more placed stops gets `areas`, built from its `later`
+  stops the way the run's `areas` are (same entry shape, `map` the zone's map; the player's arrival is the start).
+  Each `later` stop in an area carries `area = "A"`, the id in that zone's `areas`. A player who arrives by
+  zeppelin or flight without a /reload reads them from `zones`.
+
 ## Schema 1.8: plan by area
 
 `steps` stay as they are, for the step view and older addons. The run's stops are also grouped into a few
@@ -571,5 +600,5 @@ off the run), `find` (quests with no known place) and `errands` (which steps are
 reason to drop the plan: the advisor adds kinds without a schema bump. The same goes for unknown keys and
 sections. (An addon that rejected `errand` dropped the whole plan.)
 
-A golden example with synthetic names, covering every section, is `testdata/plan/Plan-1.8.lua`; the addon repo
+A golden example with synthetic names, covering every section, is `testdata/plan/Plan-1.9.lua`; the addon repo
 copies it for its contract test.

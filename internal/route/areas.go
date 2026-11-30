@@ -677,3 +677,33 @@ func renderAreas(p Plan) string {
 	}
 	return b.String()
 }
+
+// buildZoneAreas groups each trip zone's later stops into areas the way buildAreas does for the run
+// here (Plan.lua 1.9): a player who arrives without a /reload then has the area view. A zone's
+// ZonePlan.Areas lists them in route order; each later stop in an area carries its `area`.
+func buildZoneAreas(p *Plan) {
+	for i := range p.Later {
+		p.Later[i].Area = ""
+	}
+	for zi := range p.Zones {
+		z := &p.Zones[zi]
+		z.Areas = nil
+		sub := &Plan{Zone: z.Zone}
+		if z.Arrival.Known {
+			sub.Start = &Point{Map: z.Map, X: z.Arrival.X, Y: z.Arrival.Y}
+		}
+		at := map[int]int{} // sub step index -> index in p.Later
+		for _, n := range z.Order {
+			if n >= 1 && n <= len(p.Later) && p.Later[n-1].Map == z.Map {
+				at[len(sub.Steps)] = n - 1
+				sub.Steps = append(sub.Steps, p.Later[n-1])
+			}
+		}
+		linkSteps(sub.Steps)
+		buildAreas(sub)
+		z.Areas = sub.Areas
+		for si, li := range at {
+			p.Later[li].Area = sub.Steps[si].Area
+		}
+	}
+}

@@ -5,6 +5,7 @@ import (
 	"github.com/WoW-Companion/advisor/internal/wording"
 	"math"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -298,7 +299,7 @@ func (s *questieSource) quests(c character.Character, at *questie.Where) []*ques
 			return name
 		}
 		covered := map[string]bool{}
-		addPts := func(verb, name string, pts []pt, fromArea bool) {
+		addPts := func(verb, name string, pts []pt, fromArea bool, h *huntSrc) {
 			if name == "" || isDone(name) {
 				return
 			}
@@ -309,7 +310,9 @@ func (s *questieSource) quests(c character.Character, at *questie.Where) []*ques
 			}
 			covered[strings.ToLower(name)] = true
 			mk := func() *spot {
-				return &spot{kind: KindObjective, quests: []int{q.ID}, names: []string{q.Name}, label: objectiveLabel(verb, textOf(name))}
+				sp := &spot{kind: KindObjective, quests: []int{q.ID}, names: []string{q.Name}, label: objectiveLabel(verb, textOf(name))}
+				sp.addHunt(q.ID, q.Name, h)
+				return sp
 			}
 			if p, ok := best(pts, ax, ay); ok {
 				sp := mk()
@@ -321,10 +324,15 @@ func (s *questieSource) quests(c character.Character, at *questie.Where) []*ques
 			sp.unplaced, sp.label = true, sp.label+" (location unknown)"
 			unplaced = append(unplaced, sp)
 		}
-		add := func(verb, name string, refs []questie.Ref) { addPts(verb, name, s.points(refs), false) }
+		add := func(verb, name string, refs []questie.Ref, h *huntSrc) { addPts(verb, name, s.points(refs), false, h) }
 		for _, r := range q.Creatures {
 			if e, ok := s.entity(r); ok {
-				add(creatureVerb(e, side, textOf(e.Name)), e.Name, []questie.Ref{r})
+				verb := creatureVerb(e, side, textOf(e.Name))
+				var h *huntSrc
+				if verb == "Kill" && !r.Object {
+					h = &huntSrc{ids: []int{r.ID}, open: len(open) > 0}
+				}
+				add(verb, e.Name, []questie.Ref{r}, h)
 			}
 		}
 		for _, id := range q.Items {
@@ -339,14 +347,22 @@ func (s *questieSource) quests(c character.Character, at *questie.Where) []*ques
 			for _, o := range it.Objects {
 				refs = append(refs, questie.Ref{Object: true, ID: o})
 			}
-			add("Collect", it.Name, refs)
+			var h *huntSrc
+			if len(it.Npcs) > 0 {
+				h = &huntSrc{ids: slices.Clone(it.Npcs), drop: true, open: len(open) > 0}
+			}
+			add("Collect", it.Name, refs, h)
 		}
 		for _, c := range q.Credits {
 			var refs []questie.Ref
 			for _, n := range c.NPCs {
 				refs = append(refs, questie.Ref{ID: n})
 			}
-			add("", c.Name, refs)
+			var h *huntSrc
+			if len(c.NPCs) > 0 {
+				h = &huntSrc{ids: slices.Clone(c.NPCs), open: len(open) > 0}
+			}
+			add("", c.Name, refs, h)
 		}
 		// An area objective ("reach the shrine") is a place Questie marks with no NPC or object on it.
 		for _, tr := range q.Triggers {
@@ -357,7 +373,7 @@ func (s *questieSource) quests(c character.Character, at *questie.Where) []*ques
 				}
 			}
 			if !tr.End {
-				addPts("", tr.Text, pts, true)
+				addPts("", tr.Text, pts, true, nil)
 				continue
 			}
 			// triggerEnd is the exploration objective ("Locate the hunters' camp"): one place, the centroid

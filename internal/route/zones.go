@@ -34,7 +34,8 @@ type ZonePlan struct {
 	Zone    string  `json:"zone,omitempty"`
 	Arrival Arrival `json:"arrival"`
 	Order   []int   `json:"order"`
-	Travel  string  `json:"travel"` // the route step that goes there
+	Travel  string  `json:"travel"`          // the route step that goes there
+	Areas   []Area  `json:"areas,omitempty"` // the zone's later stops by area, in route order (Plan.lua 1.9)
 }
 
 // entrance is where the road from one map crosses into a zone.

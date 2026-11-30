@@ -11,7 +11,7 @@ import (
 )
 
 // Schema is the Plan.lua format version (docs/plan-format.md).
-const Schema = "1.8"
+const Schema = "1.9"
 
 // File is the file name, next to Digest.lua.
 const File = "Plan.lua"
@@ -83,6 +83,9 @@ func stops(b *strings.Builder, indent string, list []Stop) {
 		if s.Area != "" {
 			extra += ", area = " + digest.Quote(s.Area)
 		}
+		if len(s.Shared) > 0 {
+			extra += ", shared = " + sharedLua(s.Shared)
+		}
 		if len(s.Unlocks) > 0 {
 			extra += ", unlocks = " + idList(s.Unlocks)
 		}
@@ -95,6 +98,19 @@ func stops(b *strings.Builder, indent string, list []Stop) {
 		fmt.Fprintf(b, "%s{ n = %d, kind = %s, questID = %d, quest = %s, label = %s, map = %d, x = %.1f, y = %.1f, done = %t, after = %s%s },\n",
 			indent, s.N, digest.Quote(s.Kind), s.QuestID, digest.Quote(s.Quest), digest.Quote(s.Label), s.Map, s.X, s.Y, s.Done, idList(s.Needs), extra)
 	}
+}
+
+// sharedLua is a shared hunt's list: one entry per quest, smallest need first (Plan.lua 1.9).
+func sharedLua(list []Shared) string {
+	var parts []string
+	for _, h := range list {
+		e := fmt.Sprintf("{ questID = %d, quest = %s, text = %s, need = %d, have = %d", h.QuestID, digest.Quote(h.Quest), digest.Quote(h.Text), h.Need, h.Have)
+		if h.Parked {
+			e += ", parked = true, why = " + digest.Quote(h.Why)
+		}
+		parts = append(parts, e+" }")
+	}
+	return "{ " + strings.Join(parts, ", ") + " }"
 }
 
 func areaLua(b *strings.Builder, indent string, a Area) {
@@ -396,7 +412,15 @@ func zoneLua(b *strings.Builder, indent string, z ZonePlan) {
 	if a.Known {
 		arr += fmt.Sprintf(", map = %d, x = %.1f, y = %.1f", a.Map, a.X, a.Y)
 	}
-	fmt.Fprintf(b, "%s[%d] = { zone = %s, travel = %s, arrival = { %s }, order = %s },\n", indent, z.Map, digest.Quote(z.Zone), digest.Quote(z.Travel), arr, idList(z.Order))
+	if len(z.Areas) == 0 {
+		fmt.Fprintf(b, "%s[%d] = { zone = %s, travel = %s, arrival = { %s }, order = %s },\n", indent, z.Map, digest.Quote(z.Zone), digest.Quote(z.Travel), arr, idList(z.Order))
+		return
+	}
+	fmt.Fprintf(b, "%s[%d] = { zone = %s, travel = %s, arrival = { %s }, order = %s,\n%s  areas = {\n", indent, z.Map, digest.Quote(z.Zone), digest.Quote(z.Travel), arr, idList(z.Order), indent)
+	for _, a := range z.Areas {
+		areaLua(b, indent+"    ", a)
+	}
+	fmt.Fprintf(b, "%s  } },\n", indent)
 }
 
 // tripLua is one trip: the logged quests that wait in a zone outside the run (Plan.lua 1.6).
