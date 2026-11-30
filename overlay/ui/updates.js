@@ -309,6 +309,22 @@
     const known = d && d !== 'unknown';
     return { kind: 'up', version: '', addon: known ? d : '', text: '✓ ' + (known ? 'Updated: addon ' + d : message), reload: reloadLine(restart), restart: !!restart, whatsNew: true };
   }
+  // One notice for two updates: a notice showing (cur) and a new one (inc) become one naming the app
+  // and the addon, with the reload line (or the restart line when either addon update added files).
+  // A went-back note is never merged; with nothing showing, the new one stands alone.
+  function mergeNotes(cur, inc) {
+    if (!cur || !inc || cur.kind !== 'up' || inc.kind !== 'up') return inc;
+    const app = inc.version || cur.version || '', addon = inc.addon || cur.addon || '';
+    if (!app && !addon) return inc;
+    const restart = !!(cur.restart || inc.restart);
+    const hasReload = !!(cur.reload || inc.reload);
+    const text = !addon ? (app ? '✓ Updated: app ' + app : inc.text)
+      : '✓ Updated: ' + (app ? 'app ' + app + ' and ' : '') + 'addon ' + addon;
+    const out = { kind: 'up', version: app, addon, text, whatsNew: true };
+    if (cur.from || inc.from) out.from = inc.from || cur.from;
+    if (hasReload) { out.reload = reloadLine(restart); out.restart = restart; }
+    return out;
+  }
   // Whether the game now runs the addon the notice named. game is the app's view of the last save:
   // { addon: the addonVersion it recorded ("" when none), savedAt: when the file was written }, and
   // base is savedAt at the time of the update. With a recorded version, the save must show the new
@@ -339,7 +355,7 @@
     };
   }
 
-  const api = { addonOffer, addonView, addonAuto, CHECK_EVERY, LATER_MS, WAKE_GAP, TICK, updateQuery, bannerState, bannerView, turnOnAuto, autoArgs, skip, later, plainNotes, noteView, NOTICE_BULLETS, versionRows, noticeView, updatedNote, addonDoneNote, reloadDone, whatsNewQuery, seedNotesSeen, fixBuggySeed, notesQuery, historyView, notesScrollTop, DIVIDER_TEXT, markSeen, newCount, NOTES_READ_MS, BELOW_ALL, OLDER_TEXT, CHANGELOG_URL, cmp, createSchedule };
+  const api = { addonOffer, addonView, addonAuto, CHECK_EVERY, LATER_MS, WAKE_GAP, TICK, updateQuery, bannerState, bannerView, turnOnAuto, autoArgs, skip, later, plainNotes, noteView, NOTICE_BULLETS, versionRows, noticeView, updatedNote, addonDoneNote, mergeNotes, reloadDone, whatsNewQuery, seedNotesSeen, fixBuggySeed, notesQuery, historyView, notesScrollTop, DIVIDER_TEXT, markSeen, newCount, NOTES_READ_MS, BELOW_ALL, OLDER_TEXT, CHANGELOG_URL, cmp, createSchedule };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.WowcUpdates = api;
 })(typeof window !== 'undefined' ? window : globalThis);
