@@ -24,6 +24,7 @@ type Result struct {
 	Entry
 	Lookup     bool // the pipeline offered guide pages for this question
 	Pages      int  // guide pages read (offline runs: 0)
+	Searches   int  // web searches run (offline runs: 0)
 	FactsFound int
 	Sources    bool
 	Tactics    string // "guides", "general WoW knowledge" or ""
@@ -134,7 +135,7 @@ func TacticsLabel(footer string) string {
 // Table is the Markdown results table: one row per question, verdicts only.
 func Table(rs []Result) string {
 	var b strings.Builder
-	b.WriteString("| Question | Category | Guide lookup | Pages | Facts | Sources | Tactics | Seconds | Verdict |\n|---|---|---|---|---|---|---|---|---|\n")
+	b.WriteString("| Question | Category | Guide lookup | Pages | Searches | Facts | Sources | Tactics | Seconds | Verdict |\n|---|---|---|---|---|---|---|---|---|---|\n")
 	for _, r := range rs {
 		verdict := "fail"
 		if r.Pass() {
@@ -143,7 +144,7 @@ func Table(rs []Result) string {
 		if r.Err != "" {
 			verdict = "error"
 		}
-		fmt.Fprintf(&b, "| %s | %s | %s | %d | %d/%d | %s | %s | %.0f | %s |\n", r.ID, r.Category, yes(r.Lookup), r.Pages,
+		fmt.Fprintf(&b, "| %s | %s | %s | %d | %d | %d/%d | %s | %s | %.0f | %s |\n", r.ID, r.Category, yes(r.Lookup), r.Pages, r.Searches,
 			r.FactsFound, len(r.Facts), yes(r.Sources), orDash(r.Tactics), r.Took.Seconds(), verdict)
 	}
 	return b.String()

@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"os/exec"
 	"strings"
 	"time"
@@ -171,8 +172,19 @@ func execOnce(ctx context.Context, cfg Config, q Question, prompt string, extra 
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	argv := WithModel(Argv(cfg.Command, prompt, cfg.MCPConfig), cfg.Command, cfg.Options)
-	if cfg.guidesFor(q) {
+	search := cfg.searchFor(q, prompt)
+	if cfg.guidesFor(q) || search {
 		argv = WithBrowse(argv, cfg.Command)
+	}
+	if search {
+		sp := ""
+		if cfg.MCPConfig != "" && ClientName(cfg.Command) == "gemini" {
+			sp = SearchPolicyPath(cfg.MCPConfig)
+			if err := os.WriteFile(sp, GeminiSearchPolicy(), 0o600); err != nil {
+				sp = ""
+			}
+		}
+		argv = WithSearch(argv, cfg.Command, sp)
 	}
 	argv = append(argv, extra...)
 	cmd, err := Launch(ctx, argv, "WOWC_QUESTION="+q.Text, "WOWC_CHARACTER="+q.Character, "WOWC_MCP_CONFIG="+cfg.MCPConfig)

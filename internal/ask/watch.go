@@ -118,6 +118,20 @@ priority = 190
 `)
 }
 
+// SearchPolicyPath is the second Gemini policy file, which allows its web search for the answers that may search.
+func SearchPolicyPath(mcpConfig string) string {
+	return strings.TrimSuffix(PolicyPath(mcpConfig), ".toml") + "-search.toml"
+}
+
+// GeminiSearchPolicy allows Gemini CLI's google_web_search, above the deny rule of GeminiPolicy.
+func GeminiSearchPolicy() []byte {
+	return []byte(`[[rule]]
+toolName = "google_web_search"
+decision = "allow"
+priority = 195
+`)
+}
+
 // codexServer is the advisor server from the MCP config file as a Codex inline config table, with
 // its tools approved; empty when the file cannot be read.
 func codexServer(mcpConfig string) string {

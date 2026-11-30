@@ -280,6 +280,9 @@ func (c Config) PromptGround(q Question) (string, Grounding) {
 	if !q.Icy && c.guidesFor(q) {
 		p = withGuideRule(p)
 	}
+	if c.searchFor(q, p) {
+		p = withSearchRule(p)
+	}
 	return p, g
 }
 

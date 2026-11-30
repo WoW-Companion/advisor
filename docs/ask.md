@@ -126,17 +126,43 @@ the matching WoW Forever guide at runtime. The guides are two sites, and only th
 (`https://www.icy-veins.com/wow-forever/`) and Wowhead (`https://www.wowhead.com/forever/`, including its
 search, news, item, quest and npc pages). Nothing is stored or shipped, and no guide text is copied into this
 repository or into the app: the pages are read by the player's own client and only paraphrased in the answer.
-API clients get a fetch tool (`guide_fetch`) that refuses any other host, any other path (for example
+API clients get a fetch tool (`guide_fetch`) that, for the Check guides button, refuses any other host, any other path (for example
 `/classic/`), `..`, http, a port or a user part, and at most 3 pages per answer; Claude Code gets its own
 WebFetch, pre-approved for the two sites; other CLI clients can't browse, so the button is hidden.
 
-**Look up guides when my data has no answer** (Ask settings, on by default) lets API clients and Claude Code
-read the guides without a button press when the question is one our data has no rows for: a quest line's
-final rewards, a faction or reputation choice, what a reputation vendor sells. The facts say so ("Dataset
-gap: ...") and the prompt tells the model to use the facts first and the guides only for the gap, to weigh
-the character's class, spec and professions for a pick, to paraphrase and to quote at most one short phrase per
-source. Off, only the button reads guides. An answer that read guides ends with a `Sources:` line of the
-page titles and links, and its footer says "Tactics: guides".
+**Look things up on the web when my data has no answer** (Ask settings, on by default; it was "Look up guides
+when my data has no answer") lets the player's own AI client search the web and read pages by itself, without a
+button press. It runs only when the facts cannot answer: a dataset gap (a quest line's final rewards, a faction
+or reputation choice, what a reputation vendor sells, where an item or recipe comes from) or something the data
+misses and Forever changed (a new zone or dungeon, how to reach a zone). A question the facts already answer
+(including a travel route the advisor computed) never searches. The player's own data comes first; a page never
+overrides it without the answer saying so. Off, the chat uses the player's data only (the Check guides button
+still reads guides).
+
+- **API clients (Anthropic):** the provider's server-side `web_search` tool (`web_search_20250305`) is added to
+  the request with `max_uses: 3`, so an answer makes at most 3 searches. No domain filter is set: a filter would
+  hide the Classic and retail pages the answer may fall back on, so the ranking is a prompt rule. Other API
+  providers keep `guide_fetch` only. `guide_fetch` reads the pages a search finds, on the same allowlist as
+  Claude Code's WebFetch: `wowhead.com/forever`, `icy-veins.com/wow-forever`, `wow-professions.com`, the
+  Blizzard forums and `reddit.com/r/wowforever`.
+- **Claude Code:** `WebSearch` is listed and pre-approved next to `WebFetch` (approved for those hosts only).
+- **Gemini CLI:** `google_web_search` is allowed by a second policy file next to the first; shell, file writes and
+  `web_fetch` stay denied.
+
+Ranking: WoW Forever pages first (Wowhead Forever, Icy Veins Forever, wow-professions, the official Blizzard
+forums, r/wowforever). A Classic or retail page counts only when nothing Forever-specific answers, and the answer
+says the page is for Classic or retail. The model paraphrases and quotes at most one short phrase per source. The
+server adds, from what was searched and cited rather than from the model, a `Sources:` line of page titles and
+links, the footer "Tactics: web" and a small note under the answer ("searched the web: 2 searches").
+
+Each search is billed to the player's own AI account (Anthropic bills web search per search on top of the
+tokens), which is why it is capped at 3 and can be turned off.
+
+## Privacy and data
+
+When web search runs, the question's words can be sent to a web search by the player's own AI client (the
+provider's search, Claude Code's or Gemini CLI's own). The advisor does not run or log the search, and stores
+neither the queries nor the pages; nothing is shipped in the app. With the setting off, no search runs.
 
 ## Limits
 

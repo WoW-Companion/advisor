@@ -99,7 +99,7 @@ func splitPrompt(p string) (system, user string) {
 }
 
 // respondAPI answers through a provider API.
-func respondAPI(ctx context.Context, cfg Config, prompt string, guides bool, onText func(string)) (text string, streamed bool, usage Usage, err error) {
+func respondAPI(ctx context.Context, cfg Config, prompt string, guides, search bool, onText func(string)) (text string, streamed bool, usage Usage, err error) {
 	a := cfg.API
 	usage.Model = a.Model
 	if a.NeedKey && !a.HasKey {
@@ -117,24 +117,40 @@ func respondAPI(ctx context.Context, cfg Config, prompt string, guides bool, onT
 	var trace Trace
 	tools = tracedTools{tools, &trace}
 	var web *guideTools
-	if guides {
+	if guides || search {
 		web = newGuideTools(tools, a.HTTP)
 		tools = web
 	}
 	n := 0
+	var searches int
+	var cited []Source
 	loop := provider.Loop{Adapter: a.Adapter, Model: a.Model, System: sys, Prompt: user, Tools: tools,
 		MaxTurns: MaxTurns, Timeout: cfg.Timeout, MaxResult: a.MaxResult, Stream: onText != nil,
+		OnWeb: func(s int, cs []provider.Cite) {
+			searches += s
+			for _, c := range cs {
+				cited = append(cited, Source{Title: cleanTitle(c.Title, c.URL), URL: c.URL})
+			}
+		},
 		OnText: func(s string) {
 			if onText != nil && n < MaxOutput {
 				n += len(s)
 				onText(s)
 			}
 		}}
+	if search {
+		loop.WebSearch = WebSearchTool()
+	}
 	text, u, err := loop.Run(ctx)
 	usage.Entities, usage.Saved = trace.Entities(), trace.Saved()
 	if web != nil {
 		usage.Sources, usage.Check, usage.Checked = web.Pages(), web.Note(), true
+		if search {
+			usage.Check = "" // a search answer that read no guide page is not a failed guide check
+		}
 	}
+	usage.Searches = searches
+	usage.Sources = MergeSources(usage.Sources, cited)
 	usage.In, usage.Out, usage.Cached = u.In, u.Out, u.Cached
 	usage.Tokens = u.In + u.Out + u.Cached
 	if err != nil {

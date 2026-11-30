@@ -7,6 +7,13 @@ a Sources line is present, the Tactics label and the seconds taken. It stores ph
 page text, so it can be re-run after every guide change. `GUIDE_AUDIT_ARGS=-offline` skips the API call and
 records only whether the pipeline offers guide lookups for each question.
 
+## Web search set (35 questions, 9 categories)
+
+The `web-search` category adds five trivial-Google-search questions (a new zone, a new dungeon, how to reach a zone,
+a faction choice, an item's source). The run now also fills a Searches column. Offline, 35 of 35 questions are
+offered a lookup or a search. The live run needs an API key and the network; it was not possible where this was
+built (no key), so the Pages, Searches, Facts, Sources and Tactics columns for it are still empty.
+
 ## Live run: not done in this change
 
 No API key was available to the run that built this (no saved key, no `ANTHROPIC_API_KEY`), and Wowhead item

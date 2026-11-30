@@ -106,6 +106,7 @@ type Entry struct {
 	Status    string `json:"status"` // "waiting", "answering" (text so far in Answer), "done" or "error"
 	Streamed  bool   `json:"streamed"`
 	UsageTip  string `json:"usage_tip,omitempty"` // the usage line's tooltip: cached tokens are cheaper but may still count
+	Web       string `json:"web,omitempty"`       // "searched the web: 2 searches", when the answer searched
 	Usage     string `json:"usage,omitempty"`     // "≈3.1k tokens · haiku": tokens when the CLI reported them, and the model; only with the setting on
 	// Footer is the small line under a know-how answer, built by the server from what grounded it;
 	// SourceURL is the Icy Veins page when the answer was checked against it (the line's last part
@@ -272,7 +273,7 @@ type Server struct {
 	digest    DigestState
 	opts      ask.Options
 	usageOn   bool
-	guidesOn  bool // the setting "Look up guides when my data has no answer"
+	guidesOn  bool // the setting "Look things up on the web when my data has no answer"
 	setup     setupCache
 	data      dataState
 	planKeys  map[string]map[string]bool // character -> every step of its current plan, for "N new steps"
@@ -743,8 +744,12 @@ func (s *Server) answer(id, client string, t *turn, req askRequest, history stri
 		}
 	}
 	e.Notice = usage.Notice
-	if err == nil && (ground.KnowHow || len(sources) > 0) {
+	if err == nil {
+		e.Web = ask.SearchNote(usage.Searches)
+	}
+	if err == nil && (ground.KnowHow || len(sources) > 0 || usage.Searches > 0) {
 		ground.Guides = len(sources) > 0
+		ground.Web = usage.Searches > 0
 		e.Footer = ground.Footer()
 		e.IcyOffer = ground.Offer() && ask.CanBrowse(ac)
 	}

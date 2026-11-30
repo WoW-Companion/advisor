@@ -17,6 +17,9 @@ type Message struct {
 	Text    string
 	Calls   []Call
 	Results []Result
+	// Server are the provider's own server-side tool blocks (web search calls and results) of an assistant
+	// turn, sent back as they came so the model keeps what it found.
+	Server []json.RawMessage
 }
 
 // Call is a tool call the model asked for.
@@ -44,7 +47,20 @@ type Request struct {
 	Messages []Message
 	Tools    []ToolDef
 	Stream   bool
+	// WebSearch, when set, offers the provider's own server-side web search (Anthropic only; others ignore it).
+	WebSearch *WebSearch
 }
+
+// WebSearch is the provider's server-side web search tool: MaxUses searches per answer, and optional
+// domain filters (the provider takes one of the two).
+type WebSearch struct {
+	MaxUses int
+	Allowed []string
+	Blocked []string
+}
+
+// Cite is a page the model's answer cites from a web search.
+type Cite struct{ Title, URL string }
 
 // Usage counts tokens: In is fresh input (including tokens written to a cache), Cached the input read
 // from a cache, Out the output.
@@ -58,6 +74,12 @@ type Reply struct {
 	Text  string
 	Calls []Call
 	Usage Usage
+	// Server, Searches and Cites describe the provider's web search this call made: its raw blocks, how many
+	// searches ran and the pages the text cites. Paused means the provider stopped a long turn and wants it continued.
+	Server   []json.RawMessage
+	Searches int
+	Cites    []Cite
+	Paused   bool
 }
 
 // Adapter makes one model call; onText (may be nil) is told text as it streams.
