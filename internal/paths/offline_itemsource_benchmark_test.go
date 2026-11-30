@@ -471,6 +471,34 @@ func TestOfflineBenchmarkItemSourceObjects(t *testing.T) {
 	finish(t, "advice-item-source-objects", "Offline item sources: an item that comes from objects", out)
 }
 
+// TestOfflineBenchmarkItemSourceObjectNodes: when the dataset's gathering_nodes name the node an object row stands for (the
+// snapshots hold no such table, so the rows of the published dataset's Peacebloom node 1618 are composed here, with one
+// Alliance zone added), the answer names the profession and the zones of the player's side only.
+func TestOfflineBenchmarkItemSourceObjectNodes(t *testing.T) {
+	node := func(zone string) store.Row {
+		return store.Row{"node_id": int64(1618), "name": "Peacebloom", "profession": "Herbalism", "skill_required": int64(1), "zone_name": zone}
+	}
+	ds := mbStore{DataStore: isStore(), nodes: []store.Row{node("Durotar"), node("Mulgore"), node("Elwynn Forest")}}
+	var out []benchRow
+	for _, tc := range []struct {
+		side       string
+		want, deny []string
+	}{{"Horde", []string{"Durotar", "Mulgore"}, []string{"Elwynn Forest"}}, {"Alliance", []string{"Elwynn Forest"}, []string{"Durotar", "Mulgore"}}} {
+		got := paths.For(isChar(tc.side, 8), ds, isItem(t, "Peacebloom"), paths.Options{}).Text()
+		ok := strings.Contains(got, "Herbalism")
+		for _, z := range tc.want {
+			ok = ok && strings.Contains(got, z)
+		}
+		for _, z := range tc.deny {
+			ok = ok && !strings.Contains(got, z)
+		}
+		out = append(out, benchRow{fmt.Sprintf("Where do I get Peacebloom? (%s, level 8, nodes named)", tc.side), got,
+			fmt.Sprintf("Herbalism nodes in %s, none in %s", strings.Join(tc.want, " and "), strings.Join(tc.deny, " or ")), "dataset loot_sources (object 1618), gathering_nodes (profession, zone_name), composed",
+			resultIf(ok, "no profession, a zone missing, or a zone of the other side")})
+	}
+	finish(t, "advice-item-source-object-nodes", "Offline item sources: an object whose node the dataset names", out)
+}
+
 // ---- recipes: trainers, items, crafts ----
 
 func TestOfflineBenchmarkItemSourceRecipeTrainers(t *testing.T) {

@@ -400,18 +400,31 @@ func (f *finder) objectReason(crs []creature) string {
 	if n == 0 {
 		return ""
 	}
-	who := "objects in the world (a gathering node or a chest)"
-	for _, nd := range placedNodes(f.nodesOf(f.loot)) {
-		if nd.prof != "" {
-			who = nd.prof + " nodes"
-			break
+	nodes := placedNodes(f.nodesOf(f.loot))
+	nodes = append(nodes, f.yieldNodes(f.itemID, nodes)...)
+	prof, zones := "", ""
+	for _, nd := range nodes {
+		prof = cmpOr(prof, nd.prof)
+		for _, z := range strings.Split(nd.zone, "|") {
+			if side := gather.SideOfZone(z); z != "" && (side == "" || f.c.Faction == "" || strings.EqualFold(side, f.c.Faction)) {
+				zones = appendZone(zones, z)
+			}
 		}
 	}
-	line := "it comes from " + who
+	line := "it comes from objects in the world (a gathering node or a chest)"
+	if prof != "" {
+		line = "it is gathered with " + prof + " from nodes"
+	}
+	if zs := cut(strings.Split(zones, "|"), 4); zones != "" {
+		line += " in " + strings.Join(zs, ", ")
+	}
 	if best > 0 {
 		line += fmt.Sprintf(" at about %.0f%% of the loots players reported", best)
 	}
-	return line + ", but the game data names none of them, so it can't say where to find one"
+	if zones == "" {
+		line += ", but the game data names none of them, so it can't say where to find one"
+	}
+	return line
 }
 
 // carriedOften is the reason for an item that no more than WorldDropMany creatures carry and at least one of them drops at Sometimes or more of the kills players
