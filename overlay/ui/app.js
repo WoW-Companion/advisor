@@ -767,7 +767,13 @@ async function installAddon(goback) {
     const r = await api('/api/addon/install', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ game: cfg.gameDir, goback: goback || '' }) });
     const j = await r.json();
     if (j.status) upd.addon = j.status;
-    if (j.ok) { ok = true; showAddonDone(j.message, j.restart); } else upd.failure = j.error || 'The addon did not install.';
+    if (j.ok) {
+      ok = true;
+      // Kept before anything can restart the app, so the note after the restart names the addon too.
+      if (upd.addon && upd.addon.installed) localStorage.setItem('wowc-addonver', upd.addon.installed);
+      localStorage.setItem('wowc-addonrestart', j.restart ? '1' : '');
+      showAddonDone(j.message, j.restart);
+    } else upd.failure = j.error || 'The addon did not install.';
   } catch (e) { upd.failure = String(e); }
   upd.busy = '';
   renderUpdates(); renderVersionList();
@@ -778,10 +784,7 @@ async function installBoth(s) {
   upd.retry = () => installBoth(s);
   if (!(await installAddon(''))) { upd.retry = () => installBoth(s); return; }
   if (s.kind === 'offer') {
-    // The app restarts: keep the addon version so the note after the restart names both.
-    if (upd.addon && upd.addon.installed) localStorage.setItem('wowc-addonver', upd.addon.installed);
-    localStorage.setItem('wowc-addonrestart', upd.lastRestart ? '1' : '');
-    // (showAddonDone has kept the save time seen at the install, for the reload line after the restart.)
+    // (installAddon kept the addon version and the save time, so the note after the restart names both.)
     installVersion(s.version);
   }
 }
@@ -848,8 +851,12 @@ async function openNotesView(box) {
     box.append(a);
   }
 }
+// The notice on screen (null once dismissed): a new one is merged into it, never drawn over it.
+let shownNote = null;
 function drawUpdated(n, base) {
   const bar = $('updated-note');
+  if (shownNote && !bar.hidden) n = WowcUpdates.mergeNotes(shownNote, n);
+  shownNote = n;
   clearInterval(reloadTimer);
   bar.hidden = false;
   const text = Object.assign(document.createElement('span'), { className: 'upd-text', textContent: n.text });
@@ -862,7 +869,11 @@ function drawUpdated(n, base) {
     loadNotes().then(v => { if (v.unseen) text.firstChild.textContent += WowcUpdates.newCount(v.unseen); });
   }
   const x = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Dismiss' });
-  x.onclick = () => { clearInterval(reloadTimer); bar.hidden = true; };
+  x.onclick = () => {
+    clearInterval(reloadTimer); bar.hidden = true; shownNote = null;
+    // What the notice named is dismissed: no second note after a later restart.
+    localStorage.removeItem('wowc-addonver'); localStorage.removeItem('wowc-addonrestart');
+  };
   bar.append(x, body);
   if (line) {
     const check = async () => {
@@ -1053,7 +1064,8 @@ function renderVersionList() {
 async function showUpdatedNote(running) {
   const last = localStorage.getItem('wowc-lastver') || '';
   localStorage.setItem('wowc-lastver', running);
-  const addonVer = localStorage.getItem('wowc-addonver') || '';
+  // An addon kept by an install is named only when the app itself changed version (a plain relaunch is not news).
+  const addonVer = WowcUpdates.cmp(last || running, running) === 0 ? '' : localStorage.getItem('wowc-addonver') || '';
   localStorage.removeItem('wowc-addonver');
   const addonRestart = !!localStorage.getItem('wowc-addonrestart');
   localStorage.removeItem('wowc-addonrestart');

@@ -283,3 +283,34 @@ assert.strictEqual(U.CHANGELOG_URL, 'https://github.com/WoW-Companion/advisor/re
   assert.strictEqual(U.markSeen(c, '0.7.95', 'unknown'), false);
   assert.notStrictEqual(JSON.stringify(U.historyView(mixed, c).items), before);
 }
+
+// One notice names every update, in either order.
+{
+  const RELOAD_LINE = U.addonDoneNote('0.6.83', '').reload, RESTART_LINE = U.addonDoneNote('0.6.83', '', true).reload;
+  // An automatic addon install kept its version; the app then restarts onto a new one: one note, both versions.
+  const after = U.updatedNote('0.7.115', '0.7.116', '', '0.6.83', false);
+  assert.strictEqual(after.text, '✓ Updated: app 0.7.116 and addon 0.6.83');
+  assert.strictEqual(after.reload, RELOAD_LINE);
+  // The app note is showing, then an automatic addon install lands: the same note, now naming both.
+  const merged = U.mergeNotes(U.updatedNote('0.7.115', '0.7.116'), U.addonDoneNote('0.6.83', 'x', false));
+  assert.strictEqual(merged.text, '✓ Updated: app 0.7.116 and addon 0.6.83');
+  assert.strictEqual(merged.reload, RELOAD_LINE);
+  assert.strictEqual(merged.addon, '0.6.83');
+  // The other way round: the addon note is showing, then the app restarts onto a new version.
+  const rev = U.mergeNotes(U.addonDoneNote('0.6.83', 'x', false), U.updatedNote('0.7.115', '0.7.116'));
+  assert.strictEqual(rev.text, '✓ Updated: app 0.7.116 and addon 0.6.83');
+  assert.strictEqual(rev.reload, RELOAD_LINE);
+  // Addon only: unchanged from today.
+  const only = U.addonDoneNote('0.6.83', 'x', false);
+  assert.deepStrictEqual(U.mergeNotes(null, only), only);
+  assert.strictEqual(only.text, '✓ Updated: addon 0.6.83');
+  // An addon that added files: the restart line, not the /reload line.
+  const files = U.mergeNotes(U.updatedNote('0.7.115', '0.7.116'), U.addonDoneNote('0.6.83', 'x', true));
+  assert.strictEqual(files.reload, RESTART_LINE);
+  assert.notStrictEqual(files.reload, RELOAD_LINE);
+  assert.strictEqual(files.restart, true);
+  // A went-back note is not merged, and the merged note's reload line clears on the new addon's save.
+  const back = U.updatedNote('0.7.116', '0.7.115');
+  assert.strictEqual(U.mergeNotes(only, back), back);
+  assert.strictEqual(U.reloadDone(merged, { addon: '0.6.83', savedAt: 200 }, 100), true);
+}
