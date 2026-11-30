@@ -1,11 +1,18 @@
 # Guide audit
 
-`make guide-audit` runs the 33 questions of `internal/ask/testdata/guide_audit.yaml` (9 categories) through the
+`make guide-audit` runs the 38 questions of `internal/ask/testdata/guide_audit.yaml` (10 categories) through the
 real ask pipeline with guide lookups on, using the saved API client (or `ANTHROPIC_API_KEY`) and the live guide
 sites. Per question it records the pages read, how many of the key-fact phrases the answer contains, whether
 a Sources line is present, the Tactics label and the seconds taken. It stores phrases and verdicts only, never
 page text, so it can be re-run after every guide change. `GUIDE_AUDIT_ARGS=-offline` skips the API call and
 records only whether the pipeline offers guide lookups for each question.
+
+## Web search set (38 questions, 10 categories)
+
+The `web-search` category adds five trivial-Google-search questions (a new zone, a new dungeon, how to reach a zone,
+a faction choice, an item's source). The run now also fills a Searches column. Offline, 38 of 38 questions are
+offered a lookup or a search. The live run needs an API key and the network; it was not possible where this was
+built (no key), so the Pages, Searches, Facts, Sources and Tactics columns for it are still empty.
 
 ## Live run: not done in this change
 

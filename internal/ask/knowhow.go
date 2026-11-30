@@ -340,6 +340,7 @@ type Grounding struct {
 	KnowHow  bool
 	Browsing bool // the answer was checked against the guides
 	Guides   bool // the answer read guide pages
+	Web      bool // the answer searched the web
 	Rewards  bool // quest rewards the player's own game showed grounded the answer
 	Seen     bool // some of the facts are ones the player saw in game (trainers, vendors, gathering, quest givers)
 }
@@ -350,6 +351,8 @@ type Grounding struct {
 func (g Grounding) Footer() string {
 	var parts []string
 	switch {
+	case g.Web:
+		parts = append(parts, "Tactics: web")
 	case g.Guides:
 		parts = append(parts, "Tactics: guides")
 	case g.KnowHow:

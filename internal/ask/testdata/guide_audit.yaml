@@ -151,6 +151,33 @@
   question: "What are the steps of the Shaman Earth Totem quest?"
   facts: ["Earth Totem"]
 
+# The "trivial Google search" set: content the data misses or Forever changed. These are answered by a web
+# search, WoW Forever sources first.
+- id: web-1
+  category: web-search
+  question: "What is the new zone Riverglades in Forever and what level range is it for?"
+  facts: ["Riverglades", "level"]
+
+- id: web-2
+  category: web-search
+  question: "Which new dungeon was added in WoW Forever and where is its entrance?"
+  facts: ["dungeon", "entrance"]
+
+- id: web-3
+  category: web-search
+  question: "How do I get to the Badlands from Orgrimmar?"
+  facts: ["Badlands", "Orgrimmar"]
+
+- id: web-4
+  category: web-search
+  question: "Which faction should I pick first as a warlock, Timbermaw Hold or Cenarion Circle?"
+  facts: ["Timbermaw Hold", "Cenarion Circle"]
+
+- id: web-5
+  category: web-search
+  question: "Where does the Staff of Jordan drop?"
+  facts: ["Staff of Jordan"]
+
 - id: zone-place-1
   category: zone-place
   question: "What zone is Riverglades, and what level range is it for?"

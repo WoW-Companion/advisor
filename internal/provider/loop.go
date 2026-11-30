@@ -29,6 +29,10 @@ type Loop struct {
 	MaxResult int           // bytes kept of one tool result (default 16 KiB)
 	Stream    bool
 	OnText    func(string)
+	// WebSearch offers the provider's web search; OnWeb is told, per model call, how many searches ran and
+	// which pages the text cited.
+	WebSearch *WebSearch
+	OnWeb     func(searches int, cites []Cite)
 }
 
 // Defaults.
@@ -65,12 +69,19 @@ func (l Loop) Run(ctx context.Context) (string, Usage, error) {
 		// A turn's text is held until the turn ends: only the turn that calls no tool is the answer,
 		// and the model's words before or between tool calls are never shown.
 		var held []string
-		rep, err := l.Adapter.Chat(ctx, Request{Model: l.Model, System: l.System, Messages: msgs, Tools: defs, Stream: l.Stream}, func(t string) {
+		rep, err := l.Adapter.Chat(ctx, Request{Model: l.Model, System: l.System, Messages: msgs, Tools: defs, Stream: l.Stream, WebSearch: l.WebSearch}, func(t string) {
 			held = append(held, t)
 		})
 		total = total.Add(rep.Usage)
 		if err != nil {
 			return "", total, l.explain(ctx, err)
+		}
+		if l.OnWeb != nil && (rep.Searches > 0 || len(rep.Cites) > 0) {
+			l.OnWeb(rep.Searches, rep.Cites)
+		}
+		if len(rep.Calls) == 0 && rep.Paused {
+			msgs = append(msgs, Message{Role: "assistant", Text: rep.Text, Server: rep.Server})
+			continue
 		}
 		if len(rep.Calls) == 0 {
 			if l.OnText != nil {
@@ -83,7 +94,7 @@ func (l Loop) Run(ctx context.Context) (string, Usage, error) {
 			}
 			return rep.Text, total, nil
 		}
-		msgs = append(msgs, Message{Role: "assistant", Text: rep.Text, Calls: rep.Calls})
+		msgs = append(msgs, Message{Role: "assistant", Text: rep.Text, Calls: rep.Calls, Server: rep.Server})
 		var res []Result
 		for _, c := range rep.Calls {
 			text, isErr, err := l.Tools.Call(ctx, c.Name, c.Args)

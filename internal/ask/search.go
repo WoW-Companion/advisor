@@ -1,0 +1,148 @@
+package ask
+
+import (
+	"fmt"
+	"regexp"
+	"strings"
+
+	"github.com/WoW-Companion/advisor/internal/provider"
+)
+
+// Web search fills the gaps in the player's own data. It runs in the player's own AI client (the provider's
+// server-side search for an Anthropic API client, Claude Code's WebSearch, Gemini CLI's google_web_search),
+// only when the facts cannot answer, and nothing it finds is stored.
+
+// MaxWebSearches is how many searches one answer may make.
+const MaxWebSearches = 3
+
+// ForeverSources are the sites the answer is ranked toward, best first; the prompt tells the model to
+// prefer them and to say so when only a Classic or retail page answers.
+var ForeverSources = []string{
+	"wowhead.com/forever",
+	"icy-veins.com/wow-forever",
+	"wow-professions.com",
+	"the official Blizzard forums (us.forums.blizzard.com)",
+	"reddit.com/r/wowforever",
+}
+
+// CanSearch reports whether the client that will answer can search the web by itself: an Anthropic API
+// client, Claude Code or Gemini CLI.
+func CanSearch(cfg Config) bool {
+	if cfg.API != nil {
+		_, ok := cfg.API.Adapter.(provider.Anthropic)
+		return ok
+	}
+	n := ClientName(cfg.Command)
+	return n == "claude" || n == "gemini"
+}
+
+// webMissRE are questions about content the data tends to miss and Forever changed: a new zone or dungeon,
+// how to reach a zone, a faction choice, where an item comes from.
+var webMissRE = []*regexp.Regexp{
+	regexp.MustCompile(`(?i)\b(new|added|changed|different)\b.*\b(zones?|dungeons?|raids?|quests?|areas?|instances?)\b`),
+	regexp.MustCompile(`(?i)\b(zones?|dungeons?|raids?|areas?)\b.*\b(new|added|changed|different)\b`),
+	regexp.MustCompile(`(?i)\bhow\b.*\b(do i|to|can i)\b.*\b(get|go|reach|travel|run|fly|enter)\b.*\b(to|into)\b`),
+	regexp.MustCompile(`(?i)\b(entrance|portal|boat|zeppelin|flight path|flightpath)\b.*\b(to|for|where)\b`),
+	regexp.MustCompile(`(?i)\bwhere\b.*\b(is|are|find)\b.*\b(zone|dungeon|raid|entrance|portal)\b`),
+	regexp.MustCompile(`(?i)\bwhere\b.*\b(does|do|can|to)\b.*\b(item|gear|piece|weapon|trinket|ring|cloak|boots|helm|staff|sword|dagger|bow)\b`),
+	regexp.MustCompile(`(?i)\b(is|are)\b.*\b(in|on)\b.*\b(wow )?forever\b`),
+}
+
+// WebGap reports whether the facts cannot answer the question: a dataset gap or lookup (GuideLookup), or
+// something the data misses (webMissRE). A travel question the facts already routed is answered.
+func WebGap(text, facts string) bool {
+	if GuideLookup(text) {
+		return true
+	}
+	text = currentText(text)
+	for _, re := range webMissRE {
+		if re.MatchString(text) {
+			return !strings.Contains(facts, "Travel route (from the advisor's travel engine)")
+		}
+	}
+	return false
+}
+
+// factsOf is the pre-fetched facts block of a prompt, "" when it has none.
+func factsOf(prompt string) string {
+	const open = "already fetched: answer from them and call a tool only for something they lack.\n---\n"
+	i := strings.Index(prompt, open)
+	if i < 0 {
+		return ""
+	}
+	rest := prompt[i+len(open):]
+	if j := strings.LastIndex(rest, "\n---\n\nQuestion: "); j >= 0 {
+		return rest[:j]
+	}
+	return rest
+}
+
+// searchFor reports whether the answer to q may search the web: the player's setting is on, the client can,
+// and the facts in prompt cannot answer. The Check guides button never searches.
+func (c Config) searchFor(q Question, prompt string) bool {
+	return c.Guides && !q.Icy && CanSearch(c) && WebGap(q.Text, factsOf(prompt))
+}
+
+// SearchFor is searchFor for callers outside the package.
+func (c Config) SearchFor(q Question, prompt string) bool { return c.searchFor(q, prompt) }
+
+// WebSearchTool is the provider tool an API client is offered when searching: three searches an answer, the
+// whole web (Forever sources are ranked first by the prompt, not by a domain filter, as a filter would
+// hide the Classic and retail pages the answer may fall back on).
+func WebSearchTool() *provider.WebSearch { return &provider.WebSearch{MaxUses: MaxWebSearches} }
+
+// SearchRule is added to the prompt when the model may search the web.
+const SearchRule = " If our facts and the guide pages still cannot answer (a new zone or dungeon, how to reach a zone, a faction choice, where an item comes from, " +
+	"anything Forever changed), search the web, at most 3 searches. Rank WoW Forever pages first: wowhead.com/forever, icy-veins.com/wow-forever, wow-professions.com, " +
+	"the official Blizzard forums, reddit.com/r/wowforever. Use a Classic or retail page only when nothing Forever-specific answers, and then say the page is for Classic or retail and may differ. " +
+	"Never contradict the character's own game data without saying so. Paraphrase every page and quote at most one short phrase per source. " +
+	"The sources, the search count and the \"Tactics: web\" line are added under your answer for you; do not write them. "
+
+// withSearchRule puts SearchRule before the answer-format rule, after the guide rule.
+func withSearchRule(p string) string {
+	if i := strings.Index(p, " "+FormatRule); i >= 0 {
+		return p[:i] + SearchRule + p[i+1:]
+	}
+	if i := strings.LastIndex(p, "\n\nQuestion: "); i >= 0 {
+		return p[:i] + SearchRule + p[i:]
+	}
+	return p + SearchRule
+}
+
+// SearchNote is the small per-answer note shown when search ran: "searched the web: 2 searches".
+func SearchNote(n int) string {
+	switch {
+	case n <= 0:
+		return ""
+	case n == 1:
+		return "searched the web: 1 search"
+	}
+	return fmt.Sprintf("searched the web: %d searches", n)
+}
+
+// cleanTitle is a cited page's title as one short plain line, its address when it has none.
+func cleanTitle(t, rawURL string) string {
+	t = strings.Join(strings.Fields(strings.NewReplacer("[", "(", "]", ")").Replace(t)), " ")
+	if r := []rune(t); len(r) > 90 {
+		t = string(r[:90])
+	}
+	if t == "" {
+		t = rawURL
+	}
+	return t
+}
+
+// MergeSources is a and b together, in order, without a repeated address.
+func MergeSources(a, b []Source) []Source {
+	out := append([]Source(nil), a...)
+	for _, s := range b {
+		dup := false
+		for _, o := range out {
+			dup = dup || o.URL == s.URL
+		}
+		if !dup {
+			out = append(out, s)
+		}
+	}
+	return out
+}

@@ -29,38 +29,51 @@ const GuideTool = "guide_fetch"
 // (one search plus up to three pages).
 const MaxGuideFetches = 4
 
-// guideSites are the only parts of the web the fetch tool may read: host and path prefix.
+// guideSites are the only parts of the web the fetch tool may read: host and path prefix. They are the WoW
+// Forever sources the answer ranks first. A search may surface other pages; the answer cites them from the
+// search itself, and they are not fetched.
 var guideSites = []struct {
+	name   string
 	hosts  []string
 	prefix string
 }{
-	{[]string{"www.icy-veins.com", "icy-veins.com"}, "/wow-forever/"},
-	{[]string{"www.wowhead.com", "wowhead.com"}, "/forever/"},
+	{"Icy Veins", []string{"www.icy-veins.com", "icy-veins.com"}, "/wow-forever/"},
+	{"Wowhead", []string{"www.wowhead.com", "wowhead.com"}, "/forever/"},
+	{"Wow-Professions", []string{"www.wow-professions.com", "wow-professions.com"}, "/"},
+	{"Blizzard forums", []string{"us.forums.blizzard.com", "forums.blizzard.com"}, "/"},
+	{"Reddit r/wowforever", []string{"www.reddit.com", "old.reddit.com", "reddit.com"}, "/r/wowforever/"},
 }
 
 // ErrGuideURL is why a fetch was refused.
-var ErrGuideURL = errors.New("only https://www.icy-veins.com/wow-forever/ and https://www.wowhead.com/forever/ pages can be fetched")
+var ErrGuideURL = errors.New("only WoW Forever pages can be fetched: wowhead.com/forever, icy-veins.com/wow-forever, wow-professions.com, the Blizzard forums and reddit.com/r/wowforever")
 
-// AllowedGuideURL parses raw and returns it when it is an https page under icy-veins.com/wow-forever/ or
-// wowhead.com/forever/ (its search, news, item, quest and npc pages included).
+// AllowedGuideURL parses raw and returns it when it is an https page of a WoW Forever source (see guideSites).
 func AllowedGuideURL(raw string) (*url.URL, error) {
 	u, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil || u.Scheme != "https" || u.User != nil || u.Port() != "" || strings.Contains(u.Path, "..") {
 		return nil, ErrGuideURL
 	}
-	h := strings.ToLower(u.Hostname())
-	for _, s := range guideSites {
-		if slices.Contains(s.hosts, h) && strings.HasPrefix(u.Path, s.prefix) && len(u.Path) > len(s.prefix) {
-			return u, nil
-		}
+	if siteOf(u) != "" {
+		return u, nil
 	}
 	return nil, ErrGuideURL
 }
 
+// siteOf names the source an allowed URL belongs to, "" for any other page.
+func siteOf(u *url.URL) string {
+	h := strings.ToLower(u.Hostname())
+	for _, s := range guideSites {
+		if slices.Contains(s.hosts, h) && strings.HasPrefix(u.Path, s.prefix) && len(u.Path) > len(s.prefix) {
+			return s.name
+		}
+	}
+	return ""
+}
+
 // guideSite names the site of an allowed guide URL.
 func guideSite(u *url.URL) string {
-	if strings.HasSuffix(strings.ToLower(u.Hostname()), "wowhead.com") {
-		return "Wowhead"
+	if n := siteOf(u); n != "" {
+		return n
 	}
 	return "Icy Veins"
 }
@@ -72,8 +85,17 @@ func CanBrowse(cfg Config) bool {
 	return cfg.API != nil || ClientName(cfg.Command) == "claude"
 }
 
-// WithBrowse lets Claude Code's own WebFetch read Icy Veins and nothing else: the built-in tool list
-// is no longer empty and the one tool is pre-approved for the site. Other argv is returned unchanged.
+// fetchDomains are the hosts Claude Code's WebFetch is pre-approved for.
+var fetchDomains = func() []string {
+	var d []string
+	for _, s := range guideSites {
+		d = append(d, s.hosts...)
+	}
+	return d
+}()
+
+// WithBrowse lets Claude Code's own WebFetch read the WoW Forever sources and nothing else: the built-in tool
+// list is no longer empty and the one tool is pre-approved for those hosts. Other argv is returned unchanged.
 func WithBrowse(argv, command []string) []string {
 	if ClientName(command) != "claude" {
 		return argv
@@ -86,10 +108,41 @@ func WithBrowse(argv, command []string) []string {
 				out[i+1] = "WebFetch"
 			}
 		case "--allowedTools":
-			out[i+1] += ",WebFetch(domain:www.icy-veins.com),WebFetch(domain:icy-veins.com),WebFetch(domain:www.wowhead.com),WebFetch(domain:wowhead.com)"
+			for _, h := range fetchDomains {
+				out[i+1] += ",WebFetch(domain:" + h + ")"
+			}
 		}
 	}
 	return out
+}
+
+// WithSearch turns on the client's own web search: Claude Code's WebSearch (listed and pre-approved) or
+// Gemini CLI's google_web_search (allowed by a second policy file at searchPolicy, which outranks the deny
+// rule of the first). Other argv is returned unchanged.
+func WithSearch(argv, command []string, searchPolicy string) []string {
+	switch ClientName(command) {
+	case "claude":
+		out := append([]string{}, argv...)
+		for i := 0; i+1 < len(out); i++ {
+			switch out[i] {
+			case "--tools":
+				if out[i+1] == "" {
+					out[i+1] = "WebSearch"
+				} else if !strings.Contains(out[i+1], "WebSearch") {
+					out[i+1] += ",WebSearch"
+				}
+			case "--allowedTools":
+				out[i+1] += ",WebSearch"
+			}
+		}
+		return out
+	case "gemini":
+		if searchPolicy == "" {
+			return argv
+		}
+		return append(append([]string{}, argv...), "--policy", searchPolicy)
+	}
+	return argv
 }
 
 // guideTools adds the fetch tool to an agent loop's tools and remembers the pages it read.
@@ -127,8 +180,8 @@ func (t *guideTools) List(ctx context.Context) ([]provider.ToolDef, error) {
 		return nil, err
 	}
 	return append(defs, provider.ToolDef{Name: GuideTool,
-		Description: "Read one WoW Forever guide page as plain text: an https://www.icy-veins.com/wow-forever/ page, or an https://www.wowhead.com/forever/ page (search?q=..., news/, item=, quest=, npc=). Any other address is refused; at most 4 fetches per answer (one search plus three pages). For a which-of-two or which-to-pick question, open a Wowhead news article or guide whose title names both options.",
-		Schema:      json.RawMessage(`{"type":"object","properties":{"url":{"type":"string","description":"the guide page, https://www.icy-veins.com/wow-forever/... or https://www.wowhead.com/forever/..."}},"required":["url"]}`)}), nil
+		Description: "Read one WoW Forever page as plain text: https://www.wowhead.com/forever/ (search?q=..., news/, item=, quest=, npc=), https://www.icy-veins.com/wow-forever/, wow-professions.com, the Blizzard forums or reddit.com/r/wowforever. Any other address is refused; at most 4 fetches per answer (one search plus three pages). For a which-of-two or which-to-pick question, open a Wowhead news article or guide whose title names both options.",
+		Schema:      json.RawMessage(`{"type":"object","properties":{"url":{"type":"string","description":"the page: https://www.wowhead.com/forever/..., https://www.icy-veins.com/wow-forever/... or another WoW Forever source"}},"required":["url"]}`)}), nil
 }
 
 func (t *guideTools) Call(ctx context.Context, name string, args json.RawMessage) (string, bool, error) {

@@ -36,6 +36,7 @@ type Usage struct {
 	Pages    []string // the web pages a CLI client read for the guides, in order
 	Sources  []Source // the guide pages the fetch tool read for an API client, in order
 	Check    string   // the guide check's note: no page matched, or a fetch failed; "" when the client reported none
+	Searches int      // web searches the answer ran (the provider's, Claude Code's or Gemini's own)
 	Checked  bool     // an API client ran a guide check, so Check is complete
 	Entities []Entity // what the answer's tools touched, oldest first (empty when the client shows no tool trace)
 }
@@ -98,7 +99,7 @@ func RespondUsage(ctx context.Context, cfg Config, q Question, prompt string, st
 
 func respondOne(ctx context.Context, cfg Config, q Question, prompt string, stream bool, onText func(string)) (text string, streamed bool, usage Usage, err error) {
 	if cfg.API != nil {
-		return respondAPI(ctx, cfg, prompt, cfg.guidesFor(q), onText)
+		return respondAPI(ctx, cfg, prompt, cfg.guidesFor(q), cfg.searchFor(q, prompt), onText)
 	}
 	usage.Model = ModelUsed(cfg.Command, cfg.Options)
 	cfg.Notice = func(n string) { usage.Notice = n }
@@ -117,6 +118,7 @@ func respondOne(ctx context.Context, cfg Config, q Question, prompt string, stre
 	var failed bool
 	var trace Trace
 	var pages []string
+	var searches int
 	// The text of the assistant message being streamed is held until it ends: a message that stops to
 	// call a tool is the model thinking aloud and is dropped; only the last message is the answer.
 	var held []string
@@ -187,6 +189,9 @@ func respondOne(ctx context.Context, cfg Config, q Question, prompt string, stre
 				case c.Type == "tool_use":
 					held = nil
 					trace.Use(c.ID, c.Name)
+					if c.Name == "WebSearch" {
+						searches++
+					}
 					if c.Name == "WebFetch" {
 						var in struct {
 							URL string `json:"url"`
@@ -222,7 +227,7 @@ func respondOne(ctx context.Context, cfg Config, q Question, prompt string, stre
 	if failed {
 		return "", false, usage, errors.New("the agent reported an error")
 	}
-	usage.Entities, usage.Saved, usage.Pages = trace.Entities(), trace.Saved(), pages
+	usage.Entities, usage.Saved, usage.Pages, usage.Searches = trace.Entities(), trace.Saved(), pages, searches
 	text = strings.TrimSpace(result)
 	if text == "" {
 		text = strings.TrimSpace(acc.String())

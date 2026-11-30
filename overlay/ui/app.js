@@ -665,7 +665,7 @@ function follow(id, a) {
     if (e.status === 'done') { setAnswer(a, e.answer); if (e.answer) a.appendChild(copyButton(a)); } else a.textContent = e.answer;
     if (e.status === 'done' && a.wowc && e.answer) chats.add(a.wowc.char, { id: 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), q: a.wowc.q, a: e.answer, at: Math.floor(Date.now() / 1000) });
     if (e.status === 'error') a.classList.add('err');
-    for (const t of [e.usage, e.notice]) if (t) { const s = document.createElement('small'); s.textContent = t; if (t === e.usage && e.usage_tip) s.title = e.usage_tip; a.appendChild(s); }
+    for (const t of [e.usage, e.notice, e.web]) if (t) { const s = document.createElement('small'); s.textContent = t; if (t === e.usage && e.usage_tip) s.title = e.usage_tip; a.appendChild(s); }
     for (const el of WowcAsking.sourceLine(document, e, () => { if (!busy && conn && a.wowc) ask(a.wowc.q, '', true); })) a.appendChild(el);
     if (e.status === 'done' && a.wowc) { const tc = WowcAsking.timeChips(document, a.wowc.q, q => { if (!busy && conn) ask(q, ''); }); if (tc) a.appendChild(tc); }
     if (e.status === 'done') { followCtx = e.context || null; showFollow(); }

@@ -47,7 +47,7 @@ func TestResultPass(t *testing.T) {
 	}
 }
 
-// The shipped question set stays 33 questions in 9 categories, and the pipeline offers guide pages for each.
+// The shipped question set is 38 questions in 10 categories, and the pipeline offers guide pages or a web search for each.
 func TestQuestionSetIsOfferedGuides(t *testing.T) {
 	f, err := os.Open("../ask/testdata/guide_audit.yaml")
 	if err != nil {
@@ -58,12 +58,12 @@ func TestQuestionSetIsOfferedGuides(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(es) != 33 || len(Categories(es)) != 9 {
+	if len(es) != 38 || len(Categories(es)) != 10 {
 		t.Errorf("%d questions in %d categories", len(es), len(Categories(es)))
 	}
 	cfg := ask.Config{API: &ask.API{}, Guides: true}
 	for _, e := range es {
-		if !cfg.GuidesFor(ask.Question{Text: e.Question}) {
+		if !cfg.GuidesFor(ask.Question{Text: e.Question}) && !ask.WebGap(e.Question, "") {
 			t.Errorf("%s: no guide lookup offered", e.ID)
 		}
 	}

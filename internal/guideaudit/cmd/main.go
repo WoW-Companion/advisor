@@ -75,7 +75,7 @@ func main() {
 			continue
 		}
 		q := ask.Question{ID: e.ID, Character: *char, Text: e.Question}
-		r := guideaudit.Result{Entry: e, Lookup: cfg.GuidesFor(q)}
+		r := guideaudit.Result{Entry: e, Lookup: cfg.GuidesFor(q) || ask.WebGap(q.Text, "")}
 		if !*offline {
 			run(&cfg, q, &r)
 			fmt.Fprintf(os.Stderr, "guide-audit: %s %d/%d facts, %d pages\n", e.ID, r.FactsFound, len(e.Facts), r.Pages)
@@ -107,9 +107,10 @@ func run(cfg *ask.Config, q ask.Question, r *guideaudit.Result) {
 	}
 	text = ask.WithSources(ask.GuardAnswer(*cfg, q.Character, text), usage.Sources)
 	r.Pages = len(usage.Sources)
+	r.Searches = usage.Searches
 	r.Sources = strings.Contains(text, "Sources:")
 	r.FactsFound = guideaudit.FactsIn(text, r.Facts)
-	ground.Guides = r.Pages > 0
+	ground.Guides, ground.Web = r.Pages > 0, usage.Searches > 0
 	r.Tactics = guideaudit.TacticsLabel(ground.Footer())
 }
 
