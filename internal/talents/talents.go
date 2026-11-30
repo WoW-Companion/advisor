@@ -547,6 +547,15 @@ func specForRole(all []buildStep, c character.Character, role string) string {
 		if g := inferSpec(c); g != "" {
 			return matchSpec(buildsOf(match), g)
 		}
+		// Two specs hold the role (a priest healer, a druid damage dealer) and no points tell them apart: the class's usual
+		// spec of that role, never one of another role.
+		var of []buildStep
+		for _, s := range all {
+			if seen[s.spec] {
+				of = append(of, s)
+			}
+		}
+		return defaultSpec(of, c.Class)
 	}
 	return ""
 }
