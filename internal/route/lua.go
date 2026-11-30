@@ -11,7 +11,7 @@ import (
 )
 
 // Schema is the Plan.lua format version (docs/plan-format.md).
-const Schema = "1.7"
+const Schema = "1.8"
 
 // File is the file name, next to Digest.lua.
 const File = "Plan.lua"
@@ -80,6 +80,9 @@ func stops(b *strings.Builder, indent string, list []Stop) {
 		if len(s.QuestIDs) > 1 {
 			extra += ", questIDs = " + idList(s.QuestIDs)
 		}
+		if s.Area != "" {
+			extra += ", area = " + digest.Quote(s.Area)
+		}
 		if len(s.Unlocks) > 0 {
 			extra += ", unlocks = " + idList(s.Unlocks)
 		}
@@ -92,6 +95,23 @@ func stops(b *strings.Builder, indent string, list []Stop) {
 		fmt.Fprintf(b, "%s{ n = %d, kind = %s, questID = %d, quest = %s, label = %s, map = %d, x = %.1f, y = %.1f, done = %t, after = %s%s },\n",
 			indent, s.N, digest.Quote(s.Kind), s.QuestID, digest.Quote(s.Quest), digest.Quote(s.Label), s.Map, s.X, s.Y, s.Done, idList(s.Needs), extra)
 	}
+}
+
+func areaLua(b *strings.Builder, indent string, a Area) {
+	exit := ""
+	if a.Exit {
+		exit = ", exit = true"
+	}
+	fmt.Fprintf(b, "%s{ id = %s, name = %s, map = %d, x = %.1f, y = %.1f, radius = %.1f, eta = %d, travel = %s%s, steps = %s,\n%s  tasks = {\n",
+		indent, digest.Quote(a.ID), digest.Quote(a.Name), a.Map, a.X, a.Y, a.Radius, a.Eta, digest.Quote(a.Travel), exit, idList(a.Steps), indent)
+	for _, t := range a.Tasks {
+		region := ""
+		if t.Radius > 0 {
+			region = fmt.Sprintf(", x = %.1f, y = %.1f, radius = %.1f", t.X, t.Y, t.Radius)
+		}
+		fmt.Fprintf(b, "%s    { kind = %s, label = %s, questIDs = %s, n = %d%s },\n", indent, digest.Quote(t.Kind), digest.Quote(t.Label), idList(t.QuestIDs), t.N, region)
+	}
+	fmt.Fprintf(b, "%s  } },\n", indent)
 }
 
 // Lua renders the one data-only `WoWCompanionPlan = {...}` assignment.
@@ -110,6 +130,11 @@ func (e Envelope) Lua() string {
 		fmt.Fprintf(&b, "      basis = { captured = %d, inLog = %s },\n", p.Basis.Captured, idList(p.Basis.InLog))
 		fmt.Fprintf(&b, "      zone = %s,\n      distance = %.1f,\n      steps = {\n", digest.Quote(p.Zone), p.Distance)
 		stops(&b, "        ", p.Steps)
+		b.WriteString("      },\n")
+		b.WriteString("      areas = {\n")
+		for _, a := range p.Areas {
+			areaLua(&b, "        ", a)
+		}
 		b.WriteString("      },\n")
 		if e := p.Exit; e != nil {
 			fmt.Fprintf(&b, "      exit = { label = %s, map = %d, x = %.1f, y = %.1f, via = %s },\n", digest.Quote(e.Label), e.Map, e.X, e.Y, digest.Quote(e.Via))
@@ -195,6 +220,9 @@ func Render(p Plan, limit int) string {
 		return "Route plan: no stops (nothing to do on this map)."
 	}
 	var b strings.Builder
+	if a := renderAreas(p); a != "" {
+		b.WriteString(a + "\n")
+	}
 	fmt.Fprintf(&b, "Route plan (%s in %s; ordered by a distance optimiser, not guessed):\n", wording.Count(p.Total, "stop", "stops"), cmpZone(p.Zone))
 	for i, s := range p.Steps {
 		if i >= limit {

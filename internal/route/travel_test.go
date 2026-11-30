@@ -169,7 +169,7 @@ func TestValueTermLetsAValuableTripGoFirst(t *testing.T) {
 	}
 }
 
-// TestGoldenPlanLua keeps the schema-1.7 Plan.lua fixture the addon repo copies for its contract test.
+// TestGoldenPlanLua keeps the schema-1.8 Plan.lua fixture the addon repo copies for its contract test.
 // Run with WOWC_UPDATE_GOLDEN=1 to rewrite it.
 func TestGoldenPlanLua(t *testing.T) {
 	ix, c := routeWorld("Stranglethorn Vale", "The Barrens", "Silverpine Forest")
@@ -186,8 +186,15 @@ func TestGoldenPlanLua(t *testing.T) {
 	p := BuildWith(c, ix, opt)
 	at := p.Steps[0]
 	bundleChores(&p, []Chore{{Kind: ErrandRestock, Do: "buy 4 Empty Vial", Prep: "from", Why: "short of reagents for a batch of 5", Spots: []Spot{{Name: "Sly Garrett", Map: at.Map, X: at.X + 1, Y: at.Y}}}})
+	// A few stops on the plan's map give the golden file an areas table.
+	m := p.Steps[0].Map
+	p.Steps = append(p.Steps,
+		Stop{N: 3, Kind: KindPickup, QuestID: 11, Quest: "Quest 11", Label: "Pick up Quest 11 from Elder Test", Map: m, X: 30, Y: 30, Place: "Ruins", Needs: []int{}},
+		Stop{N: 4, Kind: KindObjective, QuestID: 11, Quest: "Quest 11", Label: "Kill 4 Boar", Map: m, X: 33, Y: 32, Place: "Ruins", Needs: []int{3}},
+		Stop{N: 5, Kind: KindTurnIn, QuestID: 11, Quest: "Quest 11", Label: "Turn in Quest 11 to Elder Test", Map: m, X: 30, Y: 30, Place: "Ruins", Needs: []int{4}})
+	buildAreas(&p)
 	got := Envelope{Generated: 1795363809, Plans: []Plan{p}}.Lua()
-	const file = "../../testdata/plan/Plan-1.7.lua"
+	const file = "../../testdata/plan/Plan-1.8.lua"
 	if os.Getenv("WOWC_UPDATE_GOLDEN") != "" {
 		if err := os.MkdirAll("../../testdata/plan", 0o755); err != nil {
 			t.Fatal(err)

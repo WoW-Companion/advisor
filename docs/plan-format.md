@@ -60,7 +60,7 @@ Data only: one assignment of tables, strings, numbers and booleans. Never code.
 
 ```lua
 WoWCompanionPlan = {
-  schema = "1.6",
+  schema = "1.8",
   generated = 1795363809,        -- unix seconds
   characters = {
     ["Hero"] = {                 -- the character name as captured, no realm
@@ -462,6 +462,42 @@ first. The search is nearest-neighbour from every start, improved by 2-opt.
   read at run time). Only when none is known is it unplaced (`x = -1`), and its label then names the area when
   that is known ("Train now at your class trainer (Rogues' Quarter)").
 
+## Schema 1.8: plan by area
+
+`steps` stay as they are, for the step view and older addons. The run's stops are also grouped into a few
+named areas, in the order to visit them, in `areas`; each step gains `area = "B"` (the id of its area; absent
+on a step outside the areas). An older reader ignores both.
+
+```lua
+areas = {
+  { id = "A", name = "Nesingwary's Expedition", map = 1434, x = 40.5, y = 12.0, radius = 4.0, eta = 3,
+    travel = "Walk about 360 yards", exit = false, steps = { 1, 2, 3, 4 },
+    tasks = {
+      { kind = "pickup", label = "Pick up Tiger Mastery, Raptor Mastery (Ajeck Rouack)", questIDs = { 1, 2 }, n = 2 },
+      { kind = "hunt", label = "Hunt: Kill 10 Tigers; Kill 10 Raptors", questIDs = { 1, 2 }, n = 2, x = 42.0, y = 13.5, radius = 1.5 },
+    } },
+}
+```
+
+- Clustering: stops on the run's map with a position are merged while two areas' centres are within 6 map
+  percent (about 300 yards); stops in the same subzone (`place`, other than the zone's own name) join when
+  within 12 percent. Kill and collect objectives are stops at their spawn cluster, so they join the area
+  they overlap most. More than 6 areas are merged, smallest into its nearest neighbour, down to 5. A stop
+  with no position rides with the area of the stop before it.
+- Names: the subzone most of its stops are in, else its main NPC, else "<zone> north/south/east/west/centre".
+  Ids are lettered A, B, C... in route order.
+- Order: areas are ordered to minimise the walk from the player's position, with the area nearest `exit`
+  (the boat, zeppelin or flight toward the next trip) last. A dependency (`after`) across areas is met by the
+  order; when no order can meet it the dependent step moves to the later area. Inside an area, steps are
+  nearest-first, each after what it needs there; `steps` lists the step numbers in that order.
+- Tasks: consecutive pickups (or turn-ins) at one NPC are one task, "Turn in Tiger Mastery, Raptor Mastery
+  (Ajeck Rouack)"; consecutive objectives are one `hunt` with its region (`x`, `y`, `radius` in map percent);
+  an errand step or a "while you're here" errand is an `errand` task of the area it is in. `n` counts the
+  steps in the task.
+- `eta` is minutes on foot (about 7 yards a second) from the previous area (from `start` for the first);
+  `travel` says it in words. `exit = true` marks the exit area.
+- "What next" answers by area: "Next: Nesingwary's Expedition, 3 tasks".
+
 ## Schema 1.8: level reach, hidden quests, quest levels
 
 The addon captures `planPrefs` per character (WoWCompanionDB.characters[key]); a missing table or key means the
@@ -535,5 +571,5 @@ off the run), `find` (quests with no known place) and `errands` (which steps are
 reason to drop the plan: the advisor adds kinds without a schema bump. The same goes for unknown keys and
 sections. (An addon that rejected `errand` dropped the whole plan.)
 
-A golden example with synthetic names, covering every section, is `testdata/plan/Plan-1.7.lua`; the addon repo
+A golden example with synthetic names, covering every section, is `testdata/plan/Plan-1.8.lua`; the addon repo
 copies it for its contract test.
