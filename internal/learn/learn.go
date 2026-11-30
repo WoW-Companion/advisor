@@ -405,6 +405,10 @@ func (f *finder) vendorWays(item int64, name string) []Way {
 		if fac == "" {
 			fac = qf
 		}
+		if fac == "" {
+			// the dataset gives no faction for a vendor: one in a capital or starting zone serves that side only
+			fac = gather.SideOfZone(w.Zone)
+		}
 		if !factionOK(fac, f.c.Faction) {
 			continue
 		}

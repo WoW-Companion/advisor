@@ -93,7 +93,7 @@ func TestOfflineBenchmarkRareNamedEliteDrops(t *testing.T) {
 		res := paths.For(c, rdStore(), id, paths.Options{})
 		best, share := rdBestCreature(t, id)
 		out = append(out, benchRow{fmt.Sprintf("%s: which creature drops it and how often, level 40", text(it["name"])), res.Text(), fmt.Sprintf("dataset: %s, %.0f%% of its kills (confirmed), no level, no zone", best, share), rdDropSrc,
-			resultIf(strings.Contains(res.Text(), best) && strings.Contains(res.Text(), fmt.Sprintf("about %.0f%%", share)), "the creature or the share is not the dataset's")})
+			resultIf(strings.Contains(res.Text(), best) && strings.Contains(res.Text(), fmt.Sprintf("%.0f%%", share)), "the creature or the share is not the dataset's")})
 	}
 	finish(t, "advice-rare-named-elite-drops", "Offline named creatures: what they drop and how often", out)
 }
@@ -164,7 +164,7 @@ func TestOfflineBenchmarkDropRateStated(t *testing.T) {
 		it := itemsRow(t, rdStore(), id)
 		res := paths.For(levChar("WARRIOR", 40), rdStore(), id, paths.Options{})
 		best, share := rdBestCreature(t, id)
-		want := fmt.Sprintf("about %.0f%%", share)
+		want := fmt.Sprintf("%.0f%%", share) // the best creature's share, alone or the top of the range the answer gives for the creatures it names
 		ok := strings.Contains(res.Reason, want) && !strings.Contains(res.Reason, "a random drop,") && strings.Contains(res.Reason, "no level or zone")
 		if best != "" {
 			ok = ok && strings.Contains(res.Reason, best)

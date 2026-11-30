@@ -235,6 +235,14 @@ that drops an item, so none is stated), the bosses and entrance zone of six dung
 `testdata/sources_snapshot/build.sh <dataset dir>`, which needs duckdb). The dataset holds no class quest line, no rare or
 elite creature, no recipe vendor name and no quest that rewards a recipe; those cases check that the advisor says so.
 
+`internal/paths/offline_itemsource_benchmark_test.go` (also `make offline-benchmark`, areas `advice-item-source-*`) checks the
+item-source answers ("where do I get it", "who sells it", "where does it drop", "where do I learn it") for both factions and
+levels 1 to 60 beside the dataset's loot_sources, vendor_sources, npcs, recipes, recipe_items, trainers and trainer_spells rows:
+the vendor named for each side (the snapshots name no vendor, so two real vendor rows of an item are given a name and a zone, one
+in Stormwind City and one in Orgrimmar), who a vendor search lists, the vendor of a recipe item, vendors the dataset names none
+of, the creatures an item drops from and their rates, the farm spots, items that objects carry, the trainers of a recipe and
+the skill a craft needs. A difference caused by the dataset's own rows is marked "differ (data)".
+
 `internal/paths/offline_tradeskills_benchmark_test.go` (also `make offline-benchmark`, areas `advice-trainer-location`,
 `advice-profession-tool`, `advice-reagent-source`, `advice-skillup-route`, `advice-skillup-gate`,
 `advice-tradeskill-no-answer` and `advice-tradeskill-data-gaps`) checks, on `testdata/tradeskills_snapshot` (rebuild it
