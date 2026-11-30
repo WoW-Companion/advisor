@@ -243,6 +243,36 @@ func toolHint(ds store.DataStore, profession string) string {
 	return t + "."
 }
 
+// toolNote tells a plan's reader the profession's tool is needed when none is in bags, bank or worn: where to buy it when a
+// vendor sells it, else that the profession makes it itself (Enchanting's Runed Copper Rod and Engineering's Arclight Spanner
+// are recipes of the profession). "" when the profession has no tool, the character has it, or the dataset names no way to get it.
+func toolNote(c character.Character, ds store.DataStore, profession string) string {
+	if has, needed := HasTool(c, profession); !needed || has {
+		return ""
+	}
+	tool := toolItems[strings.ToLower(profession)]
+	if tool == "" {
+		return ""
+	}
+	lead := fmt.Sprintf("%s needs the %s and none is in your bags, bank or worn: ", profession, tool)
+	if h := toolHint(ds, profession); h != "" {
+		return lead + h
+	}
+	if recipes, err := Recipes(ds, profession); err == nil {
+		for _, r := range recipes {
+			if !strings.EqualFold(r.Name, tool) {
+				continue
+			}
+			how := "make it yourself"
+			if r.LearnSkill != nil && strings.Contains(strings.ToLower(r.LearnedFrom), "trainer") {
+				how += fmt.Sprintf(": your %s trainer teaches the %s recipe at skill %d, and you craft it from there", profession, tool, *r.LearnSkill)
+			}
+			return lead + how + "."
+		}
+	}
+	return ""
+}
+
 // npcProp is true for a creature's held prop the dataset lists as an item ("Monster - Mining Pick", "Monster - Item, Fishing
 // Pole"): it is no tool a player can carry or use, so it counts for no profession.
 func npcProp(lowerName string) bool { return strings.HasPrefix(lowerName, "monster - ") }

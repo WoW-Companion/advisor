@@ -410,6 +410,12 @@ func TestProfessionAdviceBenchmark(t *testing.T) {
 			if from == 1 {
 				add(sourcingRow(ref, g.Profession, b))
 				add(totalsRow(ref, g.Profession, b))
+				if row := toolRow(g, b); row != nil {
+					add(*row)
+					if !strings.HasPrefix(row.result, "match") {
+						t.Errorf("%s: %s", label, row.result)
+					}
+				}
 			}
 
 			gaps := 0
@@ -527,6 +533,30 @@ func TestProfessionAdviceBenchmark(t *testing.T) {
 }
 
 // printCounts prints the area's same/differ count line that make advice-benchmark adds up into one summary line.
+// toolRow compares a guide that has the player craft the profession's tool as a step (Enchanting's Runed Copper Rod) with the
+// plan from skill 1: the plan must say the tool is needed, or the player reads a route that cannot be followed. nil when no
+// guide step names the profession's tool.
+func toolRow(g guideProf, b Benchmark) *benchRow {
+	tool := toolItems[strings.ToLower(g.Profession)]
+	if tool == "" {
+		return nil
+	}
+	guided := false
+	for _, st := range g.Steps {
+		guided = guided || strings.EqualFold(st.Recipe, tool)
+	}
+	if !guided {
+		return nil
+	}
+	got, res := "no tool named", "differ: the plan never says the "+tool+" is needed"
+	for _, n := range b.Notes {
+		if strings.Contains(n, tool) {
+			got, res = "names the "+tool, "match"
+		}
+	}
+	return &benchRow{g.Profession + " from skill 1: profession tool", got, "the plan names the " + tool + " (a step of the guide)", g.Source, res}
+}
+
 func printCounts(area string, rows []benchRow) {
 	results := make([]string, len(rows))
 	for i, r := range rows {
