@@ -97,19 +97,27 @@ func routeChar(prof string, skill int) character.Character {
 }
 
 // routeCases are the characters whose skill-up answer is checked.
-var routeCases = []struct {
+type routeCase struct {
 	prof  string
 	skill int
-}{
+}
+
+var routeCases = []routeCase{
 	{"Tailoring", 1}, {"Tailoring", 45}, {"Tailoring", 216}, {"Tailoring", 255}, {"Alchemy", 20}, {"Alchemy", 140},
 	{"Blacksmithing", 130}, {"Enchanting", 60}, {"Cooking", 50}, {"First Aid", 150}, {"Engineering", 80}, {"Leatherworking", 200},
 	{"Herbalism", 20}, {"Herbalism", 120}, {"Mining", 30}, {"Mining", 90}, {"Skinning", 10}, {"Fishing", 60},
 }
 
 func TestOfflineBenchmarkRouteAnswers(t *testing.T) {
-	ds := snapshot().ds
+	finishOffline(t, "professions-routes", "Offline skill-up answers against the dataset routes", routeAnswerRows(t, snapshot().ds, routeCases, true))
+}
+
+// routeAnswerRows compares RouteFacts for each case with the profession_routes rows of ds. A case no step covers is
+// a failure when strict, and skipped otherwise (a full dataset route may end below the skill asked).
+func routeAnswerRows(t *testing.T, ds store.DataStore, cases []routeCase, strict bool) []benchRow {
+	t.Helper()
 	var out []benchRow
-	for _, rc := range routeCases {
+	for _, rc := range cases {
 		main, alts := refRoute(t, ds, rc.prof)
 		i := -1
 		for k, s := range main {
@@ -119,7 +127,10 @@ func TestOfflineBenchmarkRouteAnswers(t *testing.T) {
 			}
 		}
 		if i < 0 {
-			t.Fatalf("%s %d: no step covers it in the dataset", rc.prof, rc.skill)
+			if strict {
+				t.Fatalf("%s %d: no step covers it in the dataset", rc.prof, rc.skill)
+			}
+			continue
 		}
 		got := RouteFacts(routeChar(rc.prof, rc.skill), ds, nil, rc.prof)
 		label := fmt.Sprintf("%s at skill %d", rc.prof, rc.skill)
@@ -199,7 +210,7 @@ func TestOfflineBenchmarkRouteAnswers(t *testing.T) {
 			out = append(out, benchRow{label + ": alternatives for the step", fmt.Sprintf("%d listed", haveAlt), fmt.Sprintf("%d in the guide not yet passed", n), routesSource, res})
 		}
 	}
-	finishOffline(t, "professions-routes", "Offline skill-up answers against the dataset routes", out)
+	return out
 }
 
 // TestOfflineBenchmarkRouteRead: every profession's route as the advisor reads it, beside the table's main rows.

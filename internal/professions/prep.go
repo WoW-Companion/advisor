@@ -7,6 +7,7 @@ import (
 
 	"github.com/WoW-Companion/advisor/internal/character"
 	"github.com/WoW-Companion/advisor/internal/gather"
+	"github.com/WoW-Companion/advisor/internal/learn"
 	"github.com/WoW-Companion/advisor/internal/questie"
 	"github.com/WoW-Companion/advisor/internal/store"
 )
@@ -210,9 +211,18 @@ func (p *planner) trainer() string {
 		if continents[z] {
 			z = "" // a continent is not a place to walk to
 		}
+		// a trainer the table does not place or side is placed and sided by the guide trainers of profession_tiers
+		gSide, gZone := learn.GuideTrainer(p.ds, p.prof, asI64(r["npc_id"]))
+		if z == "" {
+			z = gZone
+		}
 		// the dataset has no faction for most trainers: a trainer in the other side's home zone is not one the
 		// character can use
-		if side := sideOfZone(z); side != "" && p.c.Faction != "" && !strings.EqualFold(side, p.c.Faction) {
+		side := sideOfZone(z)
+		if side == "" {
+			side = strings.ToLower(gSide)
+		}
+		if side != "" && p.c.Faction != "" && !strings.EqualFold(side, p.c.Faction) {
 			continue
 		}
 		name := asText(r["name"])
