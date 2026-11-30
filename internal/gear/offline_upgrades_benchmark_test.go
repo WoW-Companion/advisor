@@ -18,7 +18,7 @@ import (
 // (head to hands and back) up to item level 66. The reference is written apart from the finder, from the rows alone (the sweep
 // benchmark's rules, offline_gearsweep_benchmark_test.go): the class mask, the armor type of the class at the level (plate and mail
 // from 40), the weapon types of the class, a required level within two of the character's (item level less five when the row
-// holds none), no quest-bound, poor or artifact item, and an item level above the worn item's. A class that cannot wear an item
+// holds none), no quest-bound, poor or artifact item, and an item level above the worn item's; by item level alone, no stat-less item of a lower quality than the worn one. A class that cannot wear an item
 // type is offered none of it, however high its item level. make offline-benchmark runs it; WOWC_BENCH_REPORT receives the table.
 
 const (
@@ -126,7 +126,9 @@ func upRef(rows []store.Row, class, faction string, level int, slot string, worn
 				continue
 			}
 			may[it.ID] = true
-			if it.ItemLevel > worn.ItemLevel && !(it.Weighable() && worn.Weighable()) {
+			// An item that carries no stats (stats_status none) is no upgrade, by item level alone, on a worn piece of a higher quality:
+			// the Uncommon one has bonus stats, a Common vanity suit or dress has none.
+			if it.ItemLevel > worn.ItemLevel && !(it.Weighable() && worn.Weighable()) && !(it.NoStats && worn.Quality > it.Quality) {
 				must[it.ID] = true
 			}
 		}
@@ -190,6 +192,9 @@ func upgradeSets(t *testing.T, part string, cases []upCase) {
 			}
 			if cd.Basis == BasisItemLevel && cd.Item.ItemLevel <= worn.ItemLevel {
 				bad = append(bad, fmt.Sprintf("%s is item level %d, not above the worn %d", cd.Item.Name, cd.Item.ItemLevel, worn.ItemLevel))
+			}
+			if cd.Basis == BasisItemLevel && cd.Item.NoStats && cd.Item.Quality < worn.Quality {
+				bad = append(bad, fmt.Sprintf("%s carries no stats and is a lower quality than the worn piece, yet is offered by item level", cd.Item.Name))
 			}
 			if cd.Basis == BasisStats && cd.Delta <= 0 {
 				bad = append(bad, cd.Item.Name+" has no stat gain")
