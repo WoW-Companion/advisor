@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.7.118
+
+- Your in-game plan now updates within seconds of a save, with the plan written before the digest
+- A save during an update no longer restarts it: it finishes, then one more update runs
+- Repeated saves no longer delay the update, and shared game data is reused between updates
+- The log shows one line per update: the capture used, how long it took and what was written
+- The update notice now names both the app and the addon when both updated, in either order.
+- An automatic addon install is remembered, so the notice after an app restart still names it.
+- Plan steps are numbered in area route order: all of area A, then B, and so on.
+- Areas are named after the subzone nearest their centre, not an NPC or "north".
+- Two areas in one subzone are told apart as "(north)" and "(south)".
+
 ## 0.7.117
 
 - Flight masters match the flight map by zone position, so labels show real place names
