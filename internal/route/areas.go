@@ -3,7 +3,9 @@ package route
 import (
 	"fmt"
 	"math"
+	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 )
 
@@ -76,7 +78,14 @@ func (c *cluster) merge(o *cluster, steps []Stop) {
 func placed(s Stop) bool { return s.X >= 0 && s.Y >= 0 && !s.Unplaced && !s.ZoneOnly }
 
 // buildAreas fills p.Areas and each step's Area. It leaves a plan with fewer than two placed stops alone.
-func buildAreas(p *Plan) {
+func buildAreas(p *Plan) { buildAreasIn(p, areaRenumber) }
+
+// areaRenumber is false only in tests of the planner's own order, which the area route replaces.
+var areaRenumber = true
+
+// buildAreasIn builds the areas; with renumber the steps are put in area route order and numbered 1..N.
+// A trip zone's later stops keep their numbers (the trip's order refers to them).
+func buildAreasIn(p *Plan, renumber bool) {
 	p.Areas = nil
 	for i := range p.Steps {
 		p.Steps[i].Area = ""
@@ -231,6 +240,7 @@ func buildAreas(p *Plan) {
 		}
 	}
 
+	var seqs [][]int
 	px, py := startPoint(p, mp, cl)
 	names := nameAreas(p, cl)
 	for ci, c := range cl {
@@ -249,6 +259,7 @@ func buildAreas(p *Plan) {
 		a.Travel = fmt.Sprintf("Walk about %d yards", int(math.Round(yards/10)*10))
 		a.Eta = int(math.Ceil(yards / walkYardsPerMinute))
 		a.Tasks = tasksOf(p, a, seq)
+		seqs = append(seqs, seq)
 		if len(seq) > 0 {
 			last := p.Steps[seq[len(seq)-1]]
 			if placed(last) {
@@ -270,6 +281,87 @@ func buildAreas(p *Plan) {
 			}
 		}
 	}
+	if renumber {
+		renumberByArea(p, seqs)
+	}
+}
+
+var aroundStep = regexp.MustCompile(`around step (\d+)`)
+
+// renumberByArea puts the steps in area route order: each area's steps in their in-area order, area after
+// area. A step outside every area (travel) stays right after the area step that preceded it, or first when
+// none did. Steps are numbered 1..N and every reference to a step number is remapped.
+func renumberByArea(p *Plan, seqs [][]int) {
+	after := map[int][]int{} // old index of an area step -> the floating steps that followed it
+	var lead []int
+	last := -1
+	for i, s := range p.Steps {
+		switch {
+		case s.Area != "":
+			last = i
+		case last < 0:
+			lead = append(lead, i)
+		default:
+			after[last] = append(after[last], i)
+		}
+	}
+	order := append([]int(nil), lead...)
+	for _, seq := range seqs {
+		for _, i := range seq {
+			order = append(order, i)
+			order = append(order, after[i]...)
+		}
+	}
+	if len(order) != len(p.Steps) {
+		return // a step left out of every area: leave the numbers alone
+	}
+	newN := map[int]int{}
+	for k, i := range order {
+		newN[p.Steps[i].N] = k + 1
+	}
+	to := func(n int) int {
+		if m, ok := newN[n]; ok && n > 0 {
+			return m
+		}
+		return n
+	}
+	remap := func(ns []int, sorted bool) {
+		for k, n := range ns {
+			ns[k] = to(n)
+		}
+		if sorted {
+			sort.Ints(ns)
+		}
+	}
+	steps := make([]Stop, len(order))
+	for k, i := range order {
+		steps[k] = p.Steps[i]
+	}
+	for k := range steps {
+		s := &steps[k]
+		s.N = k + 1
+		remap(s.Needs, true)
+		s.After = to(s.After)
+	}
+	p.Steps = steps
+	for ai := range p.Areas {
+		remap(p.Areas[ai].Steps, false)
+	}
+	for gi := range p.Guides {
+		remap(p.Guides[gi].Steps, true)
+	}
+	for hi := range p.Here {
+		remap(p.Here[hi].Steps, true)
+	}
+	for ei := range p.Errands {
+		e := &p.Errands[ei]
+		e.N, e.Attach = to(e.N), to(e.Attach)
+		e.Why = aroundStep.ReplaceAllStringFunc(e.Why, func(t string) string {
+			n, _ := strconv.Atoi(strings.TrimPrefix(t, "around step "))
+			return fmt.Sprintf("around step %d", to(n))
+		})
+	}
+	sort.SliceStable(p.Errands, func(i, j int) bool { return p.Errands[i].N < p.Errands[j].N })
 }
 
 func slicesDeleteEmpty(cl []*cluster) []*cluster {
@@ -459,9 +551,61 @@ func npcOf(label string) string {
 	return ""
 }
 
+// subzoneOf is the subzone of the area's placed stop nearest its centre ("" when no stop is in a subzone:
+// its Place is empty or only the zone).
+func subzoneOf(p *Plan, c *cluster) string {
+	best, bd := "", math.MaxFloat64
+	for _, i := range c.idx {
+		s := p.Steps[i]
+		if s.Place == "" || s.Place == p.Zone || !placed(s) {
+			continue
+		}
+		if d := dist(s.X, s.Y, c.cx, c.cy); d < bd || d == bd && s.Place < best {
+			best, bd = s.Place, d
+		}
+	}
+	return best
+}
+
+// nameAreas names each area after the subzone containing or nearest its centre. Areas in one subzone
+// are told apart by "(north)" and "(south)" (the northmost and southmost; "(centre)" between them). An
+// area with no subzone is named after an NPC of its pick-ups and turn-ins, else "<zone> north".
 func nameAreas(p *Plan, cl []*cluster) []string {
 	names := make([]string, len(cl))
+	groups := map[string][]int{}
+	var subs []string
+	for ci, c := range cl {
+		if sub := subzoneOf(p, c); sub != "" {
+			if groups[sub] == nil {
+				subs = append(subs, sub)
+			}
+			groups[sub] = append(groups[sub], ci)
+		}
+	}
 	used := map[string]bool{}
+	for _, sub := range subs {
+		g := groups[sub]
+		if len(g) == 1 {
+			names[g[0]] = sub
+			used[sub] = true
+			continue
+		}
+		sort.SliceStable(g, func(a, b int) bool { return cl[g[a]].cy < cl[g[b]].cy })
+		for k, ci := range g {
+			dir := "centre"
+			switch k {
+			case 0:
+				dir = "north"
+			case len(g) - 1:
+				dir = "south"
+			}
+			names[ci] = sub + " (" + dir + ")"
+			for n := 2; used[names[ci]]; n++ {
+				names[ci] = fmt.Sprintf("%s (%s %d)", sub, dir, n)
+			}
+			used[names[ci]] = true
+		}
+	}
 	// The zone's own centre, for "north/south" fallbacks.
 	var mx, my float64
 	for _, c := range cl {
@@ -471,26 +615,21 @@ func nameAreas(p *Plan, cl []*cluster) []string {
 	mx /= float64(len(cl))
 	my /= float64(len(cl))
 	for ci, c := range cl {
-		tally := map[string]int{}
+		if names[ci] != "" {
+			continue
+		}
 		npcs := map[string]int{}
 		for _, i := range c.idx {
 			s := p.Steps[i]
-			if s.Place != "" && s.Place != p.Zone {
-				tally[s.Place]++
-			}
 			if s.Kind == KindPickup || s.Kind == KindTurnIn {
 				if n := npcOf(s.Label); n != "" {
 					npcs[n]++
 				}
 			}
 		}
-		name := topKey(tally)
+		name := topKey(npcs)
 		if name == "" || used[name] {
-			if n := topKey(npcs); n != "" && !used[n] {
-				name = n
-			} else {
-				name = compassName(p.Zone, c.cx-mx, c.cy-my, used)
-			}
+			name = compassName(p.Zone, c.cx-mx, c.cy-my, used)
 		}
 		used[name] = true
 		names[ci] = name
@@ -700,7 +839,7 @@ func buildZoneAreas(p *Plan) {
 			}
 		}
 		linkSteps(sub.Steps)
-		buildAreas(sub)
+		buildAreasIn(sub, false)
 		z.Areas = sub.Areas
 		for si, li := range at {
 			p.Later[li].Area = sub.Steps[si].Area

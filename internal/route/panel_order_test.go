@@ -28,6 +28,7 @@ func nextQuestIDs(d digest.Digest) []int {
 // A character standing in a town with ready turn-ins and a pick-up right beside them: the turn-ins lead
 // the route and the panel's Next quests, and the AI facts list the quests in that same order.
 func TestTownTurnInsLeadRouteAndPanelAndFactsAgree(t *testing.T) {
+	plannerOrder(t)
 	ix := readyWorld()
 	c := readyChar(7003, 69, 69, 211, 212)
 	ds := store.New(store.ReaderSource{})

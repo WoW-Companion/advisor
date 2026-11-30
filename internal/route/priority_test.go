@@ -57,6 +57,7 @@ func indexOfLabel(p Plan, kind string, quest int, sub string) int {
 }
 
 func TestAcceptedClassQuestObjectiveComesEarly(t *testing.T) {
+	plannerOrder(t)
 	ix := bulwarkIsle(true)
 	ix.Quests[40].Classes = 1 << 0 // warrior
 	p := Build(bulwarkChar(), ix)

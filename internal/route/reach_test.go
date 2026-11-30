@@ -123,6 +123,7 @@ func TestEliteQuestParkedUnlessIncluded(t *testing.T) {
 }
 
 func TestNearbyReadyDeliveryComesFirstWithPlainWording(t *testing.T) {
+	plannerOrder(t)
 	p := Build(reachChar(nil), reachIndex())
 	if len(p.Steps) == 0 || p.Steps[0].QuestID != 310 {
 		t.Fatalf("the delivery should be first: %s", labels(p.Steps))
