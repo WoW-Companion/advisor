@@ -9,6 +9,7 @@ package items
 import (
 	"strings"
 	"unicode"
+	"unicode/utf8"
 )
 
 // Message is what a tool says when it is asked about an unobtainable item.
@@ -17,9 +18,11 @@ const Message = "this item isn't obtainable in game (internal or placeholder)"
 // Pattern is one row of the table below.
 type Pattern struct {
 	Label string
-	// Prefix is matched at the start of the trimmed name; Contains anywhere in it. Exactly one is set.
+	// Prefix is matched at the start of the trimmed name; Contains anywhere in it; Word as a whole word anywhere in it
+	// (not inside a longer word). Exactly one is set.
 	Prefix   string
 	Contains string
+	Word     string
 	// ExactCase makes the match case-sensitive, for words real items also start with in another
 	// case ("Old Blanchy's Blanket", "Testament of Light").
 	ExactCase bool
@@ -50,9 +53,18 @@ var Patterns = []Pattern{
 	{Label: "[DNT]", Contains: "[DNT]"},
 	{Label: "DEPRECATED", Contains: "DEPRECATED"},
 	{Label: "PLACEHOLDER", Contains: "PLACEHOLDER"},
+	// The client's internal rows also carry the tag after the name or in the middle of it: "Cloaked Hood TEST", "Ring of
+	// Righteous Flame (TEST)", "Fast Test Thrown", "Torka's Egg Cracker [UNUSED]", "Large Moneybag (old)", "Nax PH Crit Plate Shoulders".
+	{Label: "Test word", Word: "Test", Except: []string{"test of ", "high test "}},
+	{Label: "UNUSED word", Word: "UNUSED"},
+	{Label: "PH word", Word: "PH", ExactCase: true},
+	{Label: "(old)", Contains: "(OLD)"},
 }
 
 func (p Pattern) matches(name string) bool {
+	if p.Word != "" {
+		return p.hasWord(name)
+	}
 	if p.Contains != "" {
 		if p.ExactCase {
 			return strings.Contains(name, p.Contains)
@@ -79,6 +91,36 @@ func (p Pattern) matches(name string) bool {
 	}
 	return true
 }
+
+// hasWord reports whether the pattern's word is in name as a whole word: not beside a letter or digit. A name that starts with
+// one of the exceptions is not matched.
+func (p Pattern) hasWord(name string) bool {
+	low := strings.ToLower(name)
+	for _, e := range p.Except {
+		if strings.HasPrefix(strings.TrimSpace(low), e) {
+			return false
+		}
+	}
+	hay, word := name, p.Word
+	if !p.ExactCase {
+		hay, word = strings.ToUpper(name), strings.ToUpper(p.Word)
+	}
+	for from := 0; ; {
+		i := strings.Index(hay[from:], word)
+		if i < 0 {
+			return false
+		}
+		start, end := from+i, from+i+len(word)
+		before, _ := utf8.DecodeLastRuneInString(hay[:start])
+		after, _ := utf8.DecodeRuneInString(hay[end:])
+		if (start == 0 || !isAlnum(before)) && (end == len(hay) || !isAlnum(after)) {
+			return true
+		}
+		from = start + 1
+	}
+}
+
+func isAlnum(r rune) bool { return unicode.IsLetter(r) || unicode.IsDigit(r) }
 
 // Match returns the label of the first pattern the item name matches, or "" for an obtainable one.
 func Match(name string) string {

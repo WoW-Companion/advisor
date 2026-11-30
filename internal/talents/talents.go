@@ -133,9 +133,22 @@ func available(steps []buildStep) []string {
 	return out
 }
 
-// defaultSpec is the class's default leveling spec: the checked spec with the most build points (the
-// first by name on a tie).
-func defaultSpec(steps []buildStep) string {
+// levelingSpecs is the spec each class is leveled in when nothing says which the player wants: the one the Icy Veins WoW
+// Forever leveling guides open with for the class (the Classic leveling guides' usual pick; public). It is the answer when no
+// points are spent and none was named; a spec the dataset's builds lack falls back to the one with the most build points.
+var levelingSpecs = map[string]string{
+	"WARRIOR": "Arms", "PALADIN": "Retribution", "HUNTER": "Beast Mastery", "ROGUE": "Combat", "PRIEST": "Shadow",
+	"SHAMAN": "Enhancement", "MAGE": "Frost", "WARLOCK": "Affliction", "DRUID": "Feral Combat",
+}
+
+// defaultSpec is the class's default leveling spec: the guides' pick when the dataset has a build for it, else the spec with
+// the most build points (the first by name on a tie).
+func defaultSpec(steps []buildStep, class string) string {
+	if want, ok := levelingSpecs[strings.ToUpper(class)]; ok {
+		if sp := matchSpec(steps, want); sp != "" {
+			return sp
+		}
+	}
 	count := map[string]int{}
 	for _, s := range steps {
 		count[s.spec]++
@@ -304,7 +317,7 @@ func Plan(c character.Character, ds store.DataStore, opt Options) (p Result) {
 		if want = inferSpec(c); want != "" {
 			p.SpecInferred = true
 		} else {
-			want, p.SpecDefault = defaultSpec(all), true
+			want, p.SpecDefault = defaultSpec(all, c.Class), true
 		}
 	}
 	p.Spec = matchSpec(all, want)
@@ -534,6 +547,15 @@ func specForRole(all []buildStep, c character.Character, role string) string {
 		if g := inferSpec(c); g != "" {
 			return matchSpec(buildsOf(match), g)
 		}
+		// Two specs hold the role (a priest healer, a druid damage dealer) and no points tell them apart: the class's usual
+		// spec of that role, never one of another role.
+		var of []buildStep
+		for _, s := range all {
+			if seen[s.spec] {
+				of = append(of, s)
+			}
+		}
+		return defaultSpec(of, c.Class)
 	}
 	return ""
 }

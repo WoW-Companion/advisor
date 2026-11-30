@@ -9,9 +9,11 @@ they have reached.
   Operator's chosen source. Node names come from `talent_nodes`. **Priorities** come from
   `talent_priorities` (class, spec, rank, node_id, talent_name, reason): the guide's key leveling talents
   with a one-line reason in our own words, shown with each pick and in the AI's facts.
-- **Spec**: the `spec` argument, else the stored spec, else the spec matching the stored role, else the
+- **Spec**: the `spec` argument, else the stored spec, else the spec matching the stored role (when two specs hold the role and no points tell them apart, the class's usual one of them), else the
   build whose tree holds most of the points spent. A tie, or no points, goes to the class's default
-  leveling spec (the spec with the most build points).
+  leveling spec: the spec the Icy Veins WoW Forever leveling guides open with for the class (Warrior Arms, Paladin Retribution, Hunter Beast
+  Mastery, Rogue Combat, Priest Shadow, Shaman Enhancement, Mage Frost, Warlock Affliction, Druid Feral Combat), or, when the dataset has no
+  build for that spec, the spec with the most build points.
   A name typed in a few letters ("shadow", "feral", "prot") is the one spec whose name starts with it; one
   that starts several, or none, is a spec the dataset has no build for. A stored role of tank picks a druid's
   Feral Combat (bear form); a class with no spec of the stored role (a healer warrior) gets its usual spec with a
