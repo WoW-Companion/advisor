@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.7.115
+
+- Knows WoW Forever's new zones, such as Riverglades, from your QuestieDB and places you on them
+- Routes to Riverglades by its land borders and the Tanaris boat (from guides, to confirm in game)
+- When a zone, place, dungeon or NPC isn't in the data, the guides are looked up and cited
+- The chat can now search the web when your game data has no answer, and cites the pages it used
+- WoW Forever sources come first: Wowhead, Icy Veins, wow-professions, Blizzard forums, r/wowforever
+- Answers that searched say so ("searched the web: 2 searches"), at most 3 searches per answer
+- The setting is now "Look things up on the web when my data has no answer"; off keeps it to your data
+
 ## 0.7.114
 
 - Flight directions name places ("Fly from Thunder Bluff to Shadowprey Village"), not flight masters.
