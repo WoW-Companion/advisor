@@ -62,7 +62,7 @@ var transports = []transport{
 	{"A", "Darkshore", "Azuremyst Isle", "boat", "Boat from Auberdine to Valaar's Berth", "Boat from Valaar's Berth to Auberdine", 8},
 	{"H", "Undercity", "Silvermoon City", "portal", "Orb of Translocation from Undercity to Silvermoon City", "Orb of Translocation from Silvermoon City to Undercity", 2},
 	// Riverglades is a WoW Forever zone: from community guides, to be confirmed in game.
-	{"", "Tanaris", "Riverglades", "boat", "Boat from Steamwheedle Port to Powderfuse Port", "Boat from Powderfuse Port to Steamwheedle Port", 8},
+	{"", "Tanaris", "Riverglades", "boat", "Boat from Steamwheedle Port to Powderfuse Port", "Boat from Powderfuse Port to Steamwheedle Port", 30},
 	{"A", "Ironforge", "Stormwind City", "tram", "Deeprun Tram from Ironforge to Stormwind", "Deeprun Tram from Stormwind to Ironforge", 5},
 }
 
