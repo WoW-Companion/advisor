@@ -126,12 +126,25 @@ func (r *refData) reagents(spell int64) map[int64]int64 {
 	return out
 }
 
+// byName is the recipe of that name with the lowest spell id. The dataset can hold two recipes of one name (the
+// Long Silken Cloak is spell 3861 and 439094), so the pick must not depend on map order: a guide step names the
+// original recipe, and a plan band carries its own spell id (see bySpell).
 func (r *refData) byName(prof, name string) *store.Row {
-	for _, row := range r.of(prof) {
-		if strings.EqualFold(asText(row["name"]), name) {
+	var best *store.Row
+	var bestID int64
+	for id, row := range r.of(prof) {
+		if strings.EqualFold(asText(row["name"]), name) && (best == nil || id < bestID) {
 			row := row
-			return &row
+			best, bestID = &row, id
 		}
+	}
+	return best
+}
+
+// bySpell is the recipe row of a spell id, nil when the profession has none.
+func (r *refData) bySpell(prof string, id int64) *store.Row {
+	if row, ok := r.of(prof)[id]; ok {
+		return &row
 	}
 	return nil
 }
@@ -439,7 +452,11 @@ func TestProfessionAdviceBenchmark(t *testing.T) {
 					add(benchRow{label + ": first recipe", first, gs.Recipe, guideSrc, "match"})
 				default:
 					c := "not in the dataset"
-					if row := ref.byName(g.Profession, first); row != nil {
+					row := ref.bySpell(g.Profession, b.Bands[0].SpellID)
+					if row == nil {
+						row = ref.byName(g.Profession, first)
+					}
+					if row != nil {
 						c = colour(*row, from) + " at skill " + fmt.Sprint(from) + " in the dataset"
 					}
 					add(benchRow{label + ": first recipe", first, gs.Recipe, guideSrc, "differ: the planner picks the cheapest per skill point; its recipe is " + c})
@@ -629,7 +646,7 @@ func TestTailoringGuideBands(t *testing.T) {
 		if x.Gap != "" {
 			continue
 		}
-		row := ref.byName("Tailoring", x.Recipe)
+		row := ref.bySpell("Tailoring", x.SpellID)
 		if row == nil {
 			continue
 		}

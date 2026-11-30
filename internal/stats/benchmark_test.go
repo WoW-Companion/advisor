@@ -226,3 +226,71 @@ func writeBenchTable(t *testing.T, title string, rows []benchRow) {
 		t.Fatal(err)
 	}
 }
+
+// TestStatBenchmarkDatasetSpecs reads the classes and specs the dataset's talent_builds name (the specs the talent
+// advice is given for) and checks the stat advice has a profile for each: the spec resolves to its own profile (not
+// the class fallback) and the stat order leads with the build's primary stat. Druid Feral Combat is read for both
+// roles, since the dataset has one build for the tree and the advice has a cat and a bear profile. It runs on a
+// dataset only (make advice-benchmark).
+func TestStatBenchmarkDatasetSpecs(t *testing.T) {
+	ds := benchDataset(t)
+	if ds == nil {
+		t.Skip("WOWC_BENCH_DATASET is not set: run make advice-benchmark")
+	}
+	rows, err := ds.Filter("talent_builds", store.Range{Column: "class"})
+	if err != nil || len(rows) == 0 {
+		t.Fatalf("the dataset has no talent_builds rows: %v", err)
+	}
+	seen := map[string]bool{}
+	var table []benchRow
+	for _, r := range rows {
+		class, _ := r["class"].(string)
+		spec, _ := r["spec"].(string)
+		if class == "" || spec == "" || seen[class+"/"+spec] {
+			continue
+		}
+		seen[class+"/"+spec] = true
+		roles := []string{""}
+		if strings.ToUpper(class) == "DRUID" && spec == "Feral Combat" {
+			roles = []string{RoleDamage, RoleTank}
+		}
+		for _, role := range roles {
+			label := class + " " + spec
+			if role != "" {
+				label += " (" + role + ")"
+			}
+			p, ok := Lookup(class, spec, role)
+			got, want, res := "no profile", "a profile of the spec's own", "differ"
+			if ok && p.Spec != "" {
+				got, res = p.Class+" "+p.Spec, "match"
+			} else {
+				t.Errorf("%s: the stat advice has no profile of its own for the dataset's spec (got %+v)", label, p)
+			}
+			table = append(table, benchRow{label + ": stat profile for the dataset's spec", got, want, "dataset talent_builds (class, spec)", res})
+			if !ok {
+				continue
+			}
+			order := Prof{Profile: p, Weights: Adjust(p.Weights, PrefBalanced)}.Order()
+			lead := ""
+			if len(order) > 0 {
+				lead = order[0]
+			}
+			res = "match"
+			if lead != refLead(p) {
+				res = "differ"
+				t.Errorf("%s: stat order leads with %s, the reference is %s", label, lead, refLead(p))
+			}
+			table = append(table, benchRow{label + ": stat order for the dataset's spec", strings.Join(order, " > "), refLead(p) + " first",
+				"dataset talent_builds (class, spec); class and role mechanics", res})
+		}
+	}
+	if len(seen) == 0 {
+		t.Fatal("no class and spec in talent_builds")
+	}
+	results := make([]string, len(table))
+	for i, r := range table {
+		results[i] = r.result
+	}
+	fmt.Println(benchsummary.AreaLine("stats-dataset-specs", results))
+	writeBenchTable(t, "Stat advice for the dataset's specs", table)
+}
