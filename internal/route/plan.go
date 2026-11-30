@@ -155,6 +155,7 @@ type Options struct {
 	// (0 is DefaultLogCap).
 	Dungeons []DungeonLevel
 	Places   *Places // the dataset's UI map and instance names, for maps Questie does not name
+	Geo      *Geo    // the dataset's zone rectangles, for the heading and crossing of a walk (nil: plain wording)
 	XP       map[int]int
 	LogCap   int
 	// GroupPlan is set when the player has a plan to run dungeons with a group: their quests become trips

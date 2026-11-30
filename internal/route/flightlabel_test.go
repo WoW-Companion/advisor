@@ -23,7 +23,7 @@ func flyText(t *testing.T, o *character.Observed, towns map[int64]string) string
 	c := character.Character{Faction: "Horde", Seen: o}
 	flights := flightPoints(c, stubPlaces{towns: towns})
 	legs := []leg{{from: "Thunder Bluff", to: "Desolace", e: edge{kind: edgeFlight}}}
-	text, _ := legsText(legs, flights, nil, nil)
+	text, _ := legsText(legs, flights, nil, nil, nil)
 	return text
 }
 
@@ -77,7 +77,7 @@ func TestFlightLegChainsWithBoat(t *testing.T) {
 		{from: "Thunder Bluff", to: "Desolace", e: edge{kind: edgeFlight}},
 		{from: "Desolace", to: "Stranglethorn Vale", e: edge{kind: edgeTransport, label: "Boat from Ratchet to Booty Bay", via: "boat"}},
 	}
-	got, _ := legsText(legs, flights, nil, nil)
+	got, _ := legsText(legs, flights, nil, nil, nil)
 	want := "Fly from Thunder Bluff to Ratchet (Desolace), then boat from Ratchet to Booty Bay, then ride to Stranglethorn Vale"
 	if got != want {
 		t.Errorf("got %q, want %q", got, want)
