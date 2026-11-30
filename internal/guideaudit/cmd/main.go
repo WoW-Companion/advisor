@@ -105,7 +105,7 @@ func run(cfg *ask.Config, q ask.Question, r *guideaudit.Result) {
 		r.Err = "error"
 		return
 	}
-	text = ask.WithSources(ask.GuardAnswer(*cfg, q.Character, text), usage.Sources)
+	text = ask.WithSources(ask.WithTravelRoute(*cfg, q.Character, q.Text, ask.GuardAnswer(*cfg, q.Character, text)), usage.Sources)
 	r.Pages = len(usage.Sources)
 	r.Searches = usage.Searches
 	r.Sources = strings.Contains(text, "Sources:")

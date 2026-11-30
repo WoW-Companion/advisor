@@ -99,3 +99,40 @@ func TestTravelUsesTheReadyHearthstoneWhenFaster(t *testing.T) {
 		t.Errorf("hearthstone on cooldown used: %s", modes(r))
 	}
 }
+
+// walkGeo lays Stranglethorn Vale, Duskwood and Redridge Mountains out in a row going north.
+func walkGeo() *Geo {
+	g := &Geo{Bounds: map[int]Bound{
+		1: {Map: 1, Name: "Stranglethorn Vale", MinX: 0, MaxX: 1000, MinY: 0, MaxY: 1000},
+		2: {Map: 2, Name: "Duskwood", MinX: 1000, MaxX: 2000, MinY: 0, MaxY: 1000},
+		3: {Map: 3, Name: "Redridge Mountains", MinX: 2000, MaxX: 3000, MinY: 0, MaxY: 1000},
+	}, Overrides: []Override{}}
+	g.finish()
+	return g
+}
+
+func TestTravelWalkStepsAreTheLegSteps(t *testing.T) {
+	ix, c := travelWorld("Alliance")
+	c.Location = &character.Location{Zone: "Stranglethorn Vale"}
+	r := Travel(c, ix, Options{Geo: walkGeo()}, "", "Redridge Mountains")
+	if !r.Found || len(r.Legs) == 0 || r.Legs[len(r.Legs)-1].Mode != ModeWalk {
+		t.Fatalf("%+v", r)
+	}
+	want := r.Legs[len(r.Legs)-1].Steps
+	if len(want) != 3 {
+		t.Fatalf("steps %q", want)
+	}
+	if got := r.WalkSteps(); strings.Join(got, "|") != strings.Join(want, "|") {
+		t.Errorf("walk steps %q, want %q", got, want)
+	}
+}
+
+func TestTravelWalkStepsEmptyWithoutBoundsOrWalking(t *testing.T) {
+	ix, c := travelWorld("Horde", 10)
+	if s := Travel(c, ix, Options{}, "", "Badlands").WalkSteps(); s != nil {
+		t.Errorf("no map bounds: %q", s)
+	}
+	if s := (TravelRoute{Legs: []TravelLeg{{Mode: ModeFly, Text: "Fly"}}}).WalkSteps(); s != nil {
+		t.Errorf("flight only: %q", s)
+	}
+}

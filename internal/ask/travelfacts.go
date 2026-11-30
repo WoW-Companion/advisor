@@ -1,6 +1,7 @@
 package ask
 
 import (
+	"fmt"
 	"regexp"
 	"strings"
 	"time"
@@ -46,16 +47,62 @@ const travelRouteRule = "Travel route: answer from the route above, leg by leg, 
 	"\"learn it when you arrive\" (and the faster route only as what it would give once learned), never as a leg. Name the zones it marks hostile or contested as such. " +
 	"Add no leg, port, zone or time from memory. Zone territory is the advisor's own hand-written list, not game data; teleports, portals and class spells are not in the route."
 
-// TravelRouteFacts is the route for a travel question, from the same travel graph the plan uses; "" for any other question or
-// when no destination is named.
-func TravelRouteFacts(c character.Character, qx *questie.Index, ds store.DataStore, text string) string {
+// travelRoute is the route a travel question asks for; ok is false for any other question or when no destination is named.
+func travelRoute(c character.Character, qx *questie.Index, ds store.DataStore, text string) (r route.TravelRoute, ok bool) {
 	if !travelRouteAsk.MatchString(text) && !travelTimesAsk.MatchString(text) {
-		return ""
+		return r, false
 	}
 	from, to := travelEnds(text)
 	if to == "" {
+		return r, false
+	}
+	return route.Travel(c, qx, route.Options{Now: time.Now().Unix(), Geo: route.GeoFrom(ds)}, from, to), true
+}
+
+// TravelRouteFacts is the route for a travel question, from the same travel graph the plan uses; "" for any other question or
+// when no destination is named.
+func TravelRouteFacts(c character.Character, qx *questie.Index, ds store.DataStore, text string) string {
+	r, ok := travelRoute(c, qx, ds, text)
+	if !ok {
 		return ""
 	}
-	r := route.Travel(c, qx, route.Options{Now: time.Now().Unix(), Geo: route.GeoFrom(ds)}, from, to)
-	return "Travel route (from the advisor's travel engine):\n" + r.Text() + "\n" + travelRouteRule
+	rule := travelRouteRule
+	if len(r.WalkSteps()) > 0 {
+		rule += " " + travelListRule
+	}
+	return "Travel route (from the advisor's travel engine):\n" + r.Text() + "\n" + rule
+}
+
+// travelListRule is told to the model when the app will show the walking directions itself.
+const travelListRule = "The app shows the walking directions above (the indented lines) under your answer as a numbered \"Route:\" list, word for word. " +
+	"Do not restate, shorten or contradict them: give the summary, the hostile-territory warnings, the flight-point advice and any errands, and refer to the list for the way."
+
+// WithTravelRoute appends the walking directions of a travel question's route to the answer as a numbered list, word for word
+// and in order, whatever the model wrote. The text is unchanged when the question is no travel question or the route has no
+// directions (a flight only, or no map bounds).
+func WithTravelRoute(cfg Config, character, question, text string) string {
+	if strings.TrimSpace(text) == "" {
+		return text
+	}
+	cc, ok := load(cfg, character)
+	if !ok {
+		return text
+	}
+	r, ok := travelRoute(cc.c, cc.qx, cc.ds, question)
+	if !ok {
+		return text
+	}
+	return appendRouteList(text, r.WalkSteps())
+}
+
+func appendRouteList(text string, steps []string) string {
+	if len(steps) == 0 {
+		return text
+	}
+	var b strings.Builder
+	b.WriteString(strings.TrimRight(text, "\n") + "\n\nRoute:")
+	for i, s := range steps {
+		fmt.Fprintf(&b, "\n%d. %s", i+1, s)
+	}
+	return b.String()
 }
