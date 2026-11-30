@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.116
+
+- Profession plans now say when your profession's tool, like the Enchanting rod, is missing
+- The route plan now groups stops into a few named areas, ordered so you never backtrack
+- "What next" answers by area, and the exit area comes last
+
 ## 0.7.115
 
 - Knows WoW Forever's new zones, such as Riverglades, from your QuestieDB and places you on them
