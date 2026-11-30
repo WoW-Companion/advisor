@@ -193,10 +193,14 @@ func (g *Geo) crossing(a, b int) (ax, ay, bx, by float64, ok bool) {
 	if gx > maxGap || gy > maxGap {
 		return
 	}
+	// Across a gap the middle of the gap lies outside both rectangles: each zone's point is moved onto its own edge.
 	ax, ay = A.toMap(wx, wy)
 	bx, by = B.toMap(wx, wy)
-	return ax, ay, bx, by, true
+	return clampPct(ax), clampPct(ay), clampPct(bx), clampPct(by), true
 }
+
+// clampPct keeps a map percent coordinate on the map, between 0 and 100.
+func clampPct(v float64) float64 { return math.Min(100, math.Max(0, v)) }
 
 var compass = [8]string{"north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"}
 

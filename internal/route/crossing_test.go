@@ -29,6 +29,23 @@ func TestCrossingTouchingAndOverlapping(t *testing.T) {
 	}
 }
 
+func TestCrossingAcrossAGapStaysOnBothMaps(t *testing.T) {
+	g := testGeo()
+	g.Bounds[2] = Bound{Map: 2, Name: "Arr", MinX: 0, MaxX: 1000, MinY: -1400, MaxY: -200} // 200 yards of gap east of Dee
+	ax, ay, bx, by, ok := g.crossing(1, 2)
+	if !ok || ax != 100 || ay != 50 || bx != 0 || by != 50 { // each point on its own map's edge, not at the gap's middle
+		t.Errorf("east gap: %v %v %v %v %v", ax, ay, bx, by, ok)
+	}
+	g.Bounds[2] = Bound{Map: 2, Name: "Arr", MinX: 1200, MaxX: 2200, MinY: 0, MaxY: 1000} // 200 yards of gap north of Dee
+	ax, ay, bx, by, ok = g.crossing(1, 2)
+	if !ok || ax != 50 || ay != 0 || bx != 50 || by != 100 {
+		t.Errorf("north gap: %v %v %v %v %v", ax, ay, bx, by, ok)
+	}
+	if got := g.directions([]string{"Dee", "Arr"}, nil, nil); len(got) != 2 || got[0] != "north through Dee to about (50, 0)" || got[1] != "into Arr, entering at about (50, 100)" {
+		t.Errorf("directions %q", got)
+	}
+}
+
 func TestDirectionsThreeZones(t *testing.T) {
 	g := testGeo()
 	got := g.directions([]string{"Dee", "Arr", "Enn"}, nil, nil)
