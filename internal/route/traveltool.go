@@ -44,7 +44,7 @@ var zoneHolder = func() map[string]string {
 	add("C", "Hillsbrad Foothills", "Alterac Mountains", "Arathi Highlands", "The Hinterlands", "Western Plaguelands", "Eastern Plaguelands",
 		"Badlands", "Searing Gorge", "Burning Steppes", "Swamp of Sorrows", "Blasted Lands", "Deadwind Pass", "Stranglethorn Vale",
 		"Stonetalon Mountains", "Ashenvale", "Desolace", "Feralas", "Thousand Needles", "Dustwallow Marsh", "Tanaris", "Un'Goro Crater",
-		"Silithus", "Felwood", "Winterspring", "Moonglade", "Azshara")
+		"Silithus", "Felwood", "Winterspring", "Moonglade", "Azshara", "Riverglades")
 	return m
 }()
 
@@ -192,6 +192,9 @@ func Travel(c character.Character, qx *questie.Index, opt Options, from, to stri
 	g := newGraph(c)
 	if out.From == "" && c.Location != nil {
 		out.From = c.Location.Zone
+		if out.From == "" && c.Location.MapID != nil {
+			out.From, _ = qx.ZoneForMap(*c.Location.MapID)
+		}
 	}
 	if out.From == "" {
 		out.Notes = []string{"No start given and the capture has no position for the character."}
