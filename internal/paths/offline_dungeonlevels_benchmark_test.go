@@ -1,6 +1,7 @@
 package paths_test
 
 import (
+	"cmp"
 	"fmt"
 	"sort"
 	"strings"
@@ -63,20 +64,21 @@ type dlCase struct {
 	side  string
 	level int
 	why   string
+	class string // the character's class; Warrior when empty
 }
 
 var dlCases = []dlCase{
-	{"Horde", 5, "low: under every range"},
-	{"Alliance", 12, "just below Ragefire Chasm's 13, which is the other side's"},
-	{"Horde", 12, "just below Ragefire Chasm's 13"},
-	{"Alliance", 14, "just below Deadmines' 15, with the Horde city's dungeon hidden"},
-	{"Horde", 21, "Ragefire Chasm's last level, 18 plus the 3-level window"},
-	{"Horde", 22, "one past Ragefire Chasm's window"},
-	{"Alliance", 22, "mid: Stockade opens, Deadmines and Wailing Caverns still fit"},
-	{"Alliance", 33, "mid: ranges end here"},
-	{"Horde", 41, "mid: past two ranges' end"},
-	{"Alliance", 57, "just below Scholomance's 58"},
-	{"Horde", 60, "the top: every range that reaches it"},
+	{"Horde", 5, "low: under every range", ""},
+	{"Alliance", 12, "just below Ragefire Chasm's 13, which is the other side's", ""},
+	{"Horde", 12, "just below Ragefire Chasm's 13", ""},
+	{"Alliance", 14, "just below Deadmines' 15, with the Horde city's dungeon hidden", ""},
+	{"Horde", 21, "Ragefire Chasm's last level, 18 plus the 3-level window", ""},
+	{"Horde", 22, "one past Ragefire Chasm's window", ""},
+	{"Alliance", 22, "mid: Stockade opens, Deadmines and Wailing Caverns still fit", ""},
+	{"Alliance", 33, "mid: ranges end here", ""},
+	{"Horde", 41, "mid: past two ranges' end", ""},
+	{"Alliance", 57, "just below Scholomance's 58", ""},
+	{"Horde", 60, "the top: every range that reaches it", ""},
 }
 
 func TestOfflineBenchmarkDungeonSuggestionsA(t *testing.T) { dungeonSuggestions(t, "a", dlCases[:2]) }
@@ -92,14 +94,15 @@ func dungeonSuggestions(t *testing.T, part string, cases []dlCase) {
 	var out []benchRow
 	for _, tc := range cases {
 		level := tc.level
-		c := character.Character{Faction: tc.side, Class: "WARRIOR", Level: &level}
+		class := cmp.Or(tc.class, "WARRIOR")
+		c := character.Character{Faction: tc.side, Class: class, Level: &level}
 		res, err := dungeons.Plan(c, ds)
 		if err != nil {
 			t.Fatal(err)
 		}
 		txt := dungeons.Render(c, res, 0)
 		fit, first := dlFits(t, tc.side, tc.level)
-		label := fmt.Sprintf("level %d %s: %s", tc.level, tc.side, tc.why)
+		label := fmt.Sprintf("level %d %s %s: %s", tc.level, tc.side, strings.Title(strings.ToLower(class)), tc.why)
 		var want string
 		var ok bool
 		if len(fit) == 0 {

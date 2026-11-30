@@ -25,6 +25,9 @@ carries a drop chance or a bare id.
   quality, quest-bonding items (bonding 4 and 5) and items with no item level are skipped.
 - An item is an upgrade only when its item level is above the equipped item's, and above 1 when the
   slot is empty (level 1 items are placeholders and cosmetics).
+- When the comparison is by item level alone (the worn item's stats are unknown), an item the dataset says has no stats
+  (`stats_status` `none`: a plain white piece, such as a vanity suit or dress) is not offered over a worn piece of a higher quality: an
+  Uncommon item has bonus stats, a Common one has none, so an item level above the worn one's does not make it better.
 - The two slots of a pair (finger1/finger2, trinket1/trinket2) never offer the same item id: the
   first slot keeps its candidates and the second takes the next ones, and neither offers the item
   the other wears.

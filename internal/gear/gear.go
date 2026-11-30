@@ -542,6 +542,11 @@ func rank(c character.Character, ds store.DataStore, slot string, items []Item, 
 		if off == nil && (!byStats && worn && it.ItemLevel <= cur.ItemLevel || !worn && it.ItemLevel <= 1) {
 			continue
 		}
+		// By item level alone, a piece that carries no stats is no upgrade on a worn piece of a higher quality: an Uncommon item has bonus
+		// stats and a Common one has none, so a vanity suit or dress of a higher item level is not better than the green it would replace.
+		if !byStats && worn && it.NoStats && cur.Quality > it.Quality {
+			continue
+		}
 		cand := Candidate{Item: it, Slot: slot, Basis: BasisItemLevel, Empty: !worn}
 		cand.Soon = it.ReqLevel > *c.Level
 		if byStats {

@@ -147,3 +147,27 @@ func TestLootRollJudgesArmorAtTheLevelTheItemNeeds(t *testing.T) {
 		}
 	}
 }
+
+// A worn green whose stats the dataset lacks is not replaced, by item level alone, by a plain white piece of a higher item level
+// (a vanity suit): the plain piece has no bonus stats. A plain piece over a plain worn one, and a green over the green, still count.
+func TestPlainWhiteDoesNotReplaceAWornGreenByItemLevel(t *testing.T) {
+	ds := store.New(store.ReaderSource{"items": table(t, []itemRow{
+		it(1, "Worn Green Cap", 20, 15, 2, 4, leather, headSlot),
+		plain(2, "Vanity Cap", 30, 25, 1, 4, leather, headSlot),
+		it(3, "Better Green Cap", 28, 23, 2, 4, leather, headSlot),
+		plain(4, "Worn White Cap", 10, 5, 1, 4, leather, headSlot),
+		plain(5, "Better White Cap", 12, 7, 1, 4, leather, headSlot),
+	})})
+	c := char("ROGUE", 24, nil)
+	c.Profile = &character.Profile{Role: "damage", Focus: "leveling", Spec: "Combat"}
+	for _, tc := range []struct {
+		worn int
+		want string
+	}{{1, "Better Green Cap"}, {4, "Better Green Cap,Worn Green Cap,Vanity Cap,Better White Cap"}} {
+		w := tc.worn
+		c.Equipment = map[string]character.EquippedItem{"head": {Slot: "head", ItemID: &w}}
+		if got := names(headTop(t, c, ds, "").Slots["head"]); got != tc.want {
+			t.Errorf("worn item %d: upgrades %q, want %q", tc.worn, got, tc.want)
+		}
+	}
+}
