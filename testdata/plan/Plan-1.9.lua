@@ -1,6 +1,6 @@
 -- Data only: written by wowc-advisor; overwritten on every update. See docs/plan-format.md in the advisor repo.
 WoWCompanionPlan = {
-  schema = "1.8",
+  schema = "1.9",
   generated = 1795363809,
   characters = {
     ["Hero"] = {
@@ -12,7 +12,7 @@ WoWCompanionPlan = {
         { n = 1, kind = "errand", questID = 0, quest = "", label = "Train now with Rogue Master", map = 1458, x = 82.0, y = 14.0, done = false, after = {  }, place = "Undercity", errand = "train", area = "B" },
         { n = 2, kind = "errand", questID = 0, quest = "", label = "Open your bank once", map = 1458, x = -1.0, y = -1.0, done = false, after = {  }, place = "Undercity", errand = "bank", area = "B" },
         { n = 3, kind = "pickup", questID = 11, quest = "Quest 11", label = "Pick up Quest 11 from Elder Test", map = 1458, x = 30.0, y = 30.0, done = false, after = {  }, place = "Ruins", area = "A" },
-        { n = 4, kind = "objective", questID = 11, quest = "Quest 11", label = "Kill 4 Boar", map = 1458, x = 33.0, y = 32.0, done = false, after = { 3 }, place = "Ruins", area = "A" },
+        { n = 4, kind = "objective", questID = 11, quest = "Quest 11", label = "Kill 4 Boar", map = 1458, x = 33.0, y = 32.0, done = false, after = { 3 }, place = "Ruins", area = "A", shared = { { questID = 11, quest = "Quest 11", text = "Kill Boar", need = 4, have = 0 }, { questID = 12, quest = "Quest 12", text = "Kill Boar", need = 6, have = 1, parked = true, why = "level 12 · doable around 9" } } },
         { n = 5, kind = "turnin", questID = 11, quest = "Quest 11", label = "Turn in Quest 11 to Elder Test", map = 1458, x = 30.0, y = 30.0, done = false, after = { 4 }, place = "Ruins", area = "A" },
       },
       areas = {

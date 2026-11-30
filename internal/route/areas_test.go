@@ -156,7 +156,7 @@ func TestAreasKeepStepsAndWriteTheTable(t *testing.T) {
 		t.Fatalf("steps changed: %d", len(p.Steps))
 	}
 	lua := Envelope{Generated: 1, Plans: []Plan{p}}.Lua()
-	for _, w := range []string{`schema = "1.8"`, `area = "D"`, `areas = {`, `{ id = "D", name = "Booty Bay"`, `exit = true`, `kind = "hunt"`} {
+	for _, w := range []string{`schema = "1.9"`, `area = "D"`, `areas = {`, `{ id = "D", name = "Booty Bay"`, `exit = true`, `kind = "hunt"`} {
 		if !strings.Contains(lua, w) {
 			t.Errorf("Plan.lua lacks %q", w)
 		}

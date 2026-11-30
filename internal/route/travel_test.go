@@ -190,11 +190,12 @@ func TestGoldenPlanLua(t *testing.T) {
 	m := p.Steps[0].Map
 	p.Steps = append(p.Steps,
 		Stop{N: 3, Kind: KindPickup, QuestID: 11, Quest: "Quest 11", Label: "Pick up Quest 11 from Elder Test", Map: m, X: 30, Y: 30, Place: "Ruins", Needs: []int{}},
-		Stop{N: 4, Kind: KindObjective, QuestID: 11, Quest: "Quest 11", Label: "Kill 4 Boar", Map: m, X: 33, Y: 32, Place: "Ruins", Needs: []int{3}},
+		Stop{N: 4, Kind: KindObjective, QuestID: 11, Quest: "Quest 11", Label: "Kill 4 Boar", Map: m, X: 33, Y: 32, Place: "Ruins", Needs: []int{3},
+			Shared: []Shared{{QuestID: 11, Quest: "Quest 11", Text: "Kill Boar", Need: 4}, {QuestID: 12, Quest: "Quest 12", Text: "Kill Boar", Need: 6, Have: 1, Parked: true, Why: "level 12 · doable around 9"}}},
 		Stop{N: 5, Kind: KindTurnIn, QuestID: 11, Quest: "Quest 11", Label: "Turn in Quest 11 to Elder Test", Map: m, X: 30, Y: 30, Place: "Ruins", Needs: []int{4}})
 	buildAreas(&p)
 	got := Envelope{Generated: 1795363809, Plans: []Plan{p}}.Lua()
-	const file = "../../testdata/plan/Plan-1.8.lua"
+	const file = "../../testdata/plan/Plan-1.9.lua"
 	if os.Getenv("WOWC_UPDATE_GOLDEN") != "" {
 		if err := os.MkdirAll("../../testdata/plan", 0o755); err != nil {
 			t.Fatal(err)

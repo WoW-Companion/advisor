@@ -111,6 +111,9 @@ type Stop struct {
 	Errand string `json:"errand,omitempty"`
 	// Area is the id ("A", "B", ...) of the area the step is in (Plan.lua 1.8); empty on a step outside the areas.
 	Area string `json:"area,omitempty"`
+	// Shared lists each quest's objective when several quests share this hunt, smallest need first
+	// (Plan.lua 1.9); absent on a step for one quest.
+	Shared []Shared `json:"shared,omitempty"`
 	// Needs are the numbers of the steps that must be done first: a quest's pick-up before its objectives
 	// and turn-in, its objectives before the turn-in, a chain's unlocking turn-ins before the follow-up
 	// (Plan.lua "after").
@@ -287,6 +290,7 @@ type spot struct {
 	ready    bool          // a turn-in for a quest in the log that is done: it can be handed in now
 	level    int           // the quest's level; 0 when unknown
 	place    string        // where it is in words: the subzone, else the zone; empty when unknown
+	hunts    []huntEntry   // on an objective whose mobs are known: what each quest needs from them (shared hunts)
 
 	locked     bool // a follow-up's stop: never merged with an ordinary one
 	depth      int
@@ -401,6 +405,7 @@ func planWith(c character.Character, src source, opt Options) Plan {
 	var later []*spot
 	var use, listed, pickups []*quest
 	var findSpots []*spot
+	var rides []parkedHunt // parked as too high, for ride-alongs on a planned hunt
 	if !c.QuestsCaptured && len(c.Quests) == 0 {
 		p.Notes = append(p.Notes, "The quest log is not in the capture yet, so no pick-ups are planned (a quest you already have would show as one).")
 	}
@@ -445,7 +450,11 @@ func planWith(c character.Character, src source, opt Options) Plan {
 				continue
 			}
 			if tooHigh(q.level, lvl, reach) {
-				p.Parked = append(p.Parked, parkedOf(q, lvl, ParkTooHigh, doableAround(q.level, reach)))
+				why := doableAround(q.level, reach)
+				p.Parked = append(p.Parked, parkedOf(q, lvl, ParkTooHigh, why))
+				if !q.elite && q.dungeon == "" {
+					rides = append(rides, parkedHunt{q: q, why: why})
+				}
 				continue
 			}
 		}
@@ -544,6 +553,7 @@ func planWith(c character.Character, src source, opt Options) Plan {
 	}
 
 	nodes, preds, chains, _ := merge(use, cur, &later)
+	rideAlongs(nodes, rides)
 	prob := &Problem{}
 	if p.Start != nil {
 		prob.Start = &[2]float64{pos.X, pos.Y}
@@ -732,6 +742,7 @@ func stopOf(n int, s *spot) Stop {
 		st.Trip, st.Finisher, st.FinisherPlace, st.Instance = true, t.Finisher, t.Place(), t.Instance
 	}
 	st.Unlocks = append([]int(nil), s.unlocks...)
+	st.Shared = sharedOf(s)
 	if len(s.quests) > 0 {
 		st.QuestID, st.Quest = s.quests[0], strings.Join(s.names, ", ")
 		st.QuestIDs = slices.Clone(s.quests)
@@ -782,7 +793,7 @@ func merge(qs []*quest, cur int, later *[]*spot) (nodes []*spot, preds [][]int, 
 			tol = MergeRadius
 		}
 		for i, n := range nodes {
-			if n.kind == s.kind && (n.trip == nil) == (s.trip == nil) && (s.kind != KindObjective || n.label == s.label) && n.locked == s.locked && n.town == s.town && n.depth == s.depth && n.m == s.m && math.Hypot(n.x-s.x, n.y-s.y) <= tol {
+			if n.kind == s.kind && (n.trip == nil) == (s.trip == nil) && (s.kind != KindObjective || n.label == s.label || sharesHunt(n, s)) && n.locked == s.locked && n.town == s.town && n.depth == s.depth && n.m == s.m && math.Hypot(n.x-s.x, n.y-s.y) <= tol {
 				n.quests = append(n.quests, s.quests...)
 				n.tags = append(padTags(n.tags, len(n.names)), padTags(s.tags, len(s.names))...)
 				n.names = append(n.names, s.names...)
@@ -794,10 +805,14 @@ func merge(qs []*quest, cur int, later *[]*spot) (nodes []*spot, preds [][]int, 
 				}
 				n.must = n.must || s.must
 				n.event = n.event && s.event
+				if len(s.hunts) > 0 {
+					n.absorb(s)
+				}
 				return i
 			}
 		}
 		cp := *s
+		cp.hunts = slices.Clone(s.hunts)
 		nodes = append(nodes, &cp)
 		return len(nodes) - 1
 	}
