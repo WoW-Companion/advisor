@@ -396,9 +396,9 @@ func (g *Gatherer) Find(c character.Character, item, verb string) Result {
 // unknown zone. A character of the other faction does not fish or trade in a capital or starting zone.
 func SideOfZone(zone string) string {
 	switch zone {
-	case "Orgrimmar", "Durotar", "Undercity", "Tirisfal Glades", "Silverpine Forest", "Mulgore", "Thunder Bluff":
+	case "Orgrimmar", "Durotar", "Undercity", "Tirisfal Glades", "Silverpine Forest", "Mulgore", "Thunder Bluff", "Valley of Trials", "Camp Narache", "Deathknell":
 		return "horde"
-	case "Stormwind City", "Elwynn Forest", "Westfall", "Ironforge", "Dun Morogh", "Loch Modan", "Darnassus", "Teldrassil":
+	case "Stormwind City", "Elwynn Forest", "Westfall", "Ironforge", "Dun Morogh", "Loch Modan", "Darnassus", "Teldrassil", "Northshire Valley", "Coldridge Valley", "Shadowglen":
 		return "alliance"
 	}
 	return ""
