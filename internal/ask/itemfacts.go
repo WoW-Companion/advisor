@@ -90,7 +90,8 @@ var shirtAsk = regexp.MustCompile(`(?i)\bshirts?\b|\btabards?\b.{0,60}\b(?:stats
 // Blacksmithing or Leatherworking. "Engineering specialization" alone is the gnome racial, so Engineering needs Gnomish or Goblin beside it.
 var specChoiceAsk = regexp.MustCompile(`(?i)\b(?:armou?rsmith\w*|weaponsmith\w*|(?:master )?(?:swordsmith|axesmith|hammersmith)\w*|dragonscale|(?:elemental|tribal) leather\w*|` +
 	`(?:gnomish|goblin)\b.{0,40}\bengineer\w*|engineer\w*\b.{0,40}\b(?:gnomish|goblin)|(?:gnomish|goblin) or (?:gnomish|goblin)|` +
-	`specializ\w+\b.{0,40}\b(?:blacksmith\w*|leatherwork\w*)|(?:blacksmith\w*|leatherwork\w*)\b.{0,40}\bspecializ\w+)\b`)
+	`special(?:iz|is)\w+\b.{0,40}\b(?:blacksmith\w*|leatherwork\w*|alchem\w*|tailor\w*|enchant\w*|transmut\w*|mooncloth)|(?:blacksmith\w*|leatherwork\w*|alchem\w*|tailor\w*|enchant\w*)\b.{0,40}\bspecial(?:iz|is)\w+|` +
+	`(?:potion|elixir|transmutation) master\w*)\b`)
 
 var engineeringSpec = regexp.MustCompile(`(?i)\bengineering specializations?\b`)
 
@@ -125,6 +126,7 @@ var limitTopics = []struct {
 	fact  string
 }{
 	{specChoiceAsk, specChoiceFact},
+	{craftCooldownAsk, craftCooldownFact},
 	{regexp.MustCompile(`(?i)\b(?:should|shall) i\b.{0,15}\b(?:buy|get|craft|make|upgrade|replace|have)\b.{0,20}\b` + bagWord + `\b|\b(?:what|which) (?:bags?|bag sizes?|quivers?|ammo ?pouch(?:es)?)\b.{0,30}\b(?:should i|do i|is (?:better|best))\b|\b(?:best|better|good|worth)\b.{0,15}\b(?:bags?|quivers?|ammo ?pouch(?:es)?)\b|\b` + bagWord + `\b.*\b(slots?|size|sizes|space|capacity|big|bigger|biggest|large|larger|largest|many|price|cost|hold|holds|fit|fits|more)\b|\b(slots?|size|capacity|big|bigger|biggest|large|larger|largest|many|price|cost)\b.*\b` + bagWord + `\b`),
 		"Bag and bank size: the game data holds no bag slot count, no backpack, bank or key ring size, no quiver, ammo pouch or special bag (soul, herb, enchanting) size and no bank slot price. Say so; give no slot count or price from memory."},
 	{regexp.MustCompile(`(?i)\bstack(s|ed|ing)?\b|\bhow many\b.*\b(carry|hold|fit)\b`),

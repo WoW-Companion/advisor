@@ -215,6 +215,15 @@ skills against `profession_routes`, the First Aid bandage ladder, the trainer to
 where a Cooking or First Aid recipe is learned, and which recipes a plan leaves out as a specialization's. The dataset
 holds no specialization table, so the choice of branch is listed as "differ (data)" or checked as unnamed.
 
+`internal/paths/offline_specialization_cooldown_tool_benchmark_test.go` (also `make offline-benchmark`, areas
+`advice-spec-more-*`, `advice-craft-cooldown*` and `advice-tool-*`) checks, on `testdata/tradeskills_snapshot` and
+`testdata/recipelearn_snapshot`, the choice of a profession specialization asked in more words (an alchemist's, a
+tailor's, Master Swordsmith), a crafting cooldown (a transmute, Mooncloth, the Salt Shaker), which tool a profession needs
+and where to get it (a vendor's price from `items.buy_price`, else the profession's own recipe: the Arclight Spanner is an
+Engineering recipe, not a vendor's item, at the dataset's own estimated skill), what the tool recipes take, and where they
+are learned. The dataset holds no specialization or cooldown row, so those questions carry the facts line that says so and
+state no length; the tool line (`ask.ProfessionToolFacts`) comes from the advisor's tool table and the dataset's rows.
+
 `internal/paths/offline_instances_benchmark_test.go` (also `make offline-benchmark`, areas `advice-dungeon-bosses-*`,
 `advice-boss-*`, `advice-raid-*`, `advice-instance-questions`, `advice-battleground`, `advice-honor-*` and
 `advice-quest-chain*`, `advice-class-chain-no-answer`) check a dungeon's and a raid's boss list against `instance_bosses`

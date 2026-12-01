@@ -258,19 +258,56 @@ func toolNote(c character.Character, ds store.DataStore, profession string) stri
 	if h := toolHint(ds, profession); h != "" {
 		return lead + h
 	}
-	if recipes, err := Recipes(ds, profession); err == nil {
-		for _, r := range recipes {
-			if !strings.EqualFold(r.Name, tool) {
-				continue
-			}
-			how := "make it yourself"
-			if r.LearnSkill != nil && strings.Contains(strings.ToLower(r.LearnedFrom), "trainer") {
-				how += fmt.Sprintf(": your %s trainer teaches the %s recipe at skill %d, and you craft it from there", profession, tool, *r.LearnSkill)
-			}
-			return lead + how + "."
-		}
+	if how := toolMake(ds, profession); how != "" {
+		return lead + how
 	}
 	return ""
+}
+
+// toolMake says the profession makes its own tool, when its recipe rows hold a recipe named as the tool (Enchanting's Runed Copper Rod and
+// Engineering's Arclight Spanner are recipes of the profession): where its trainer teaches it and at what skill. "" when no recipe makes it.
+func toolMake(ds store.DataStore, profession string) string {
+	tool := toolItems[strings.ToLower(profession)]
+	if tool == "" || ds == nil {
+		return ""
+	}
+	rows, err := ds.Filter("recipes", store.Range{Column: "name", Min: tool, Max: tool})
+	if err != nil {
+		return ""
+	}
+	for _, r := range rows {
+		if !strings.EqualFold(asText(r["skill_line_name"]), profession) {
+			continue
+		}
+		how := "make it yourself"
+		if n := asInt(r["learn_skill"]); n != nil && strings.Contains(strings.ToLower(asText(r["learned_from"])), "trainer") {
+			about := ""
+			if asText(r["learn_skill_source"]) == "estimate" {
+				about = "about " // the dataset's own estimate, not the planner's floor
+			}
+			how += fmt.Sprintf(": your %s trainer teaches the %s recipe at %sskill %d, and you craft it from there", profession, tool, about, *n)
+		}
+		return how + "."
+	}
+	return ""
+}
+
+// ToolFacts says what a profession needs as a tool, from the advisor's tool table and the dataset's item, vendor and recipe rows: the tool item, where a vendor
+// sells it and for how much, or that the profession's own recipe makes it. A profession with no tool in the table says no tool item is known for it, so none is
+// named from memory. The profession is named as the client names it ("Mining", "First Aid").
+func ToolFacts(ds store.DataStore, profession string) string {
+	tool := toolItems[strings.ToLower(profession)]
+	if tool == "" {
+		return profession + ": the advisor's tool table and the game data name no tool item for it; name none."
+	}
+	how := toolHint(ds, profession)
+	if how == "" {
+		how = toolMake(ds, profession)
+	}
+	if how == "" {
+		how = "the game data names no vendor that sells it and no recipe that makes it."
+	}
+	return profession + ": needs the " + tool + " (item); " + how
 }
 
 // npcProp is true for a creature's held prop the dataset lists as an item ("Monster - Mining Pick", "Monster - Item, Fishing
@@ -493,6 +530,8 @@ func RouteFacts(c character.Character, ds store.DataStore, qx *questie.Index, pr
 		b.WriteString("They have no " + tool + " (the " + profession + " tool) in bags, bank or worn: they need one; ")
 		hint := "buy it on the Auction House or from a vendor."
 		if h := toolHint(ds, profession); h != "" {
+			hint = h
+		} else if h := toolMake(ds, profession); h != "" {
 			hint = h
 		}
 		for _, s := range route.Steps {
