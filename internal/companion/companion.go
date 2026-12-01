@@ -791,6 +791,7 @@ func (s *Server) answer(id, client string, t *turn, req askRequest, history stri
 	}
 	if err == nil {
 		text = ask.GuardAnswer(ac, req.Character, text)
+		text = ask.WithTravelRoute(ac, req.Character, req.Text, text)
 		text = ask.WithSources(text, sources)
 		if note := guideNote(q, ac, usage, sources); note != "" {
 			text = ask.WithCheckNote(text, note)

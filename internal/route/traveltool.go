@@ -386,6 +386,18 @@ func legText(l TravelLeg) string {
 	return s
 }
 
+// WalkSteps is the direction lines of every walk leg, in order, word for word; nil for a route with none (a flight
+// only, or no map bounds to word the zones from).
+func (r TravelRoute) WalkSteps() []string {
+	var out []string
+	for _, l := range r.Legs {
+		if l.Mode == ModeWalk {
+			out = append(out, l.Steps...)
+		}
+	}
+	return out
+}
+
 // Text is the route in plain words for an answer: the legs in order, what to learn and the faster route.
 func (r TravelRoute) Text() string {
 	if !r.Found {
