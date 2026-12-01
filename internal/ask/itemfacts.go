@@ -543,7 +543,7 @@ const currencyFact = "Tokens and currencies: the game data holds no currency, to
 	"Say so; give no token count, currency cap or exchange rate from memory."
 
 // currencyAsk is a question about a token or currency: its name, what it buys, how many a reward costs or how many can be held.
-var currencyAsk = regexp.MustCompile(`(?i)\b(?:scourgestones?|coins? of zul'?gurub|zul'?gurub coins?|zg coins?|zandalarian (?:honou?r )?(?:tokens?|coins?)|hakkari bijous?|bijous?|righteous orbs?|valor tokens?|dungeon tokens?|honou?r tokens?|badges? of (?:justice|honou?r)|cenarion (?:circle )?insignia|currenc(?:y|ies)|tokens? (?:count|cap|limit))\b|\b(?:tokens?|coins?)\b.{0,30}\b(?:can i (?:hold|carry|have)|cap|limit|maximum|at once|do i need|are needed|does it cost|to buy)\b`)
+var currencyAsk = regexp.MustCompile(`(?i)\b(?:scourgestones?|coins? of zul'?gurub|zul'?gurub coins?|zg coins?|(?:bloodscalp|gurubashi|hakkari|razzashi|sandfury|skullsplitter|vilebranch|witherbark|zulian) coins?|zandalarian (?:honou?r )?(?:tokens?|coins?)|hakkari bijous?|bijous?|righteous orbs?|valor tokens?|dungeon tokens?|honou?r tokens?|badges? of (?:justice|honou?r)|cenarion (?:circle )?insignia|currenc(?:y|ies)|tokens? (?:count|cap|limit))\b|\b(?:tokens?|coins?)\b.{0,30}\b(?:can i (?:hold|carry|have)|cap|limit|maximum|at once|do i need|are needed|does it cost|to buy)\b`)
 
 // questRewardGapMarker starts the gap note for quest-line rewards and faction choices.
 const questRewardGapMarker = "Quest-line rewards and faction choices:"

@@ -96,6 +96,9 @@ func gatherNodes(ds store.DataStore) []gatherNode {
 	return out
 }
 
+// darkIronOre is the ore the Iron Ore node must not answer for.
+var darkIronOre = regexp.MustCompile(`\bdark iron ore\b`)
+
 // nodeNamed is true when the question names the node: by its full name, or for a vein by its metal ("tin", "copper").
 func nodeNamed(t string, n gatherNode) bool {
 	name := strings.ToLower(n.name)
@@ -363,6 +366,9 @@ func skillUpLines(ds store.DataStore, t string, named []gatherNode, gnamed []gui
 // nodeFacts is the dataset's skill and zones for the ore or herb nodes the question names (all of a profession's when it names only the
 // profession), and what the data does not hold.
 func nodeFacts(ds store.DataStore, t string) string {
+	// Dark Iron Ore is an ore of its own, not Iron Ore with a word before it: the data holds no node, skill or zone for it, so the Iron Ore row must not answer for it.
+	darkIron := darkIronOre.MatchString(t)
+	t = darkIronOre.ReplaceAllString(t, " dark-iron ")
 	nodes := gatherNodes(ds)
 	var named []gatherNode
 	for _, n := range nodes {
@@ -384,6 +390,9 @@ func nodeFacts(ds store.DataStore, t string) string {
 		}
 	}
 	var lines []string
+	if darkIron {
+		lines = append(lines, "- Dark Iron Ore: the node table has no row for it and the wow-professions guide gathers no ore of that name, so state no skill or zone for it (it is not Iron Ore)")
+	}
 	switch {
 	case len(named) > 0 || len(gnamed) > 0:
 		for _, n := range named {
@@ -398,6 +407,7 @@ func nodeFacts(ds store.DataStore, t string) string {
 				lines = append(lines, nodeLine(n))
 			}
 		}
+	case darkIron:
 	default:
 		return ""
 	}

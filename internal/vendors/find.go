@@ -3,6 +3,7 @@ package vendors
 import (
 	"cmp"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 
@@ -176,19 +177,107 @@ func open(npc, side string) bool {
 // the player's QuestieDB (its subnames and vendor types). Either source may be nil.
 func Search(ds store.DataStore, qx *questie.Index, q Query) Result {
 	res := search(ds, qx, q, keywords(q.Text))
-	if len(res.Found) > 0 || q.Zone != "" {
+	if len(res.Found) > 0 {
 		return res
 	}
-	// "poison vendor in Booty Bay" with no separate zone: the longest tail of the words that names a place with a match.
 	all := keywords(q.Text)
-	for n := min(3, len(all)-1); n >= 1; n-- {
-		zq := q
-		zq.Zone = strings.Join(all[len(all)-n:], " ")
-		if r := search(ds, qx, zq, all[:len(all)-n]); len(r.Found) > 0 {
-			return r
+	if q.Zone == "" {
+		// "poison vendor in Booty Bay" with no separate zone: the longest tail of the words that names a place with a match.
+		for n := min(3, len(all)-1); n >= 1; n-- {
+			zq := q
+			zq.Zone = strings.Join(all[len(all)-n:], " ")
+			if r := search(ds, qx, zq, all[:len(all)-n]); len(r.Found) > 0 {
+				return r
+			}
 		}
 	}
+	return withUnnamedOffers(ds, q, all, res)
+}
+
+// withUnnamedOffers replaces the "no vendor" line of a search that found none with what the dataset does hold: the vendor offers it lists for an item the
+// keywords name, though it names no vendor (so the line says that vendors sell it, how many offers there are and at what price, never that none do). The keywords
+// may end in a place ("Rune Thread in Orgrimmar"): the item is then the longest run of leading keywords that names an item. res is unchanged for a search that
+// names no item with offers, a kind other than vendor or no dataset.
+func withUnnamedOffers(ds store.DataStore, q Query, terms []string, res Result) Result {
+	if ds == nil || cmp.Or(strings.ToLower(q.Kind), KindVendor) != KindVendor || len(terms) == 0 {
+		return res
+	}
+	for n := len(terms); n >= 1; n-- {
+		line := offersOf(ds, terms[:n])
+		if line == "" {
+			continue
+		}
+		subject := fmt.Sprintf("%q", strings.TrimSpace(q.Text))
+		if q.Zone != "" {
+			subject += " in " + q.Zone
+		}
+		res.Gap = "The dataset lists vendor offers for " + line + ", but names none of the vendors (no name or place), so it cannot say which one to visit or where it stands: that is a gap in the data, not proof that no vendor sells it."
+		res.Text = "No vendor can be named for " + subject + ". " + res.Gap
+		return res
+	}
 	return res
+}
+
+// offersOf is "Rune Thread (15 offers, 45s to 50s)" for each item (at most three) whose name is the keywords and that the dataset's vendor_sources lists, or "".
+func offersOf(ds store.DataStore, terms []string) string {
+	ids := map[int64]string{}
+	lo, hi := int64(1<<62), int64(0)
+	for _, t := range terms[:1] {
+		items, err := ds.SearchName("items", t, 200)
+		if err != nil {
+			return ""
+		}
+		for _, it := range items {
+			id, name := i64(it["id"]), str(it["name"])
+			if id != 0 && slices.Equal(keywords(name), terms) {
+				ids[id] = name
+				lo, hi = min(lo, id), max(hi, id)
+			}
+		}
+	}
+	if len(ids) == 0 {
+		return ""
+	}
+	rows, err := ds.Filter("vendor_sources", store.Range{Column: "item_id", Min: lo, Max: hi})
+	if err != nil {
+		return ""
+	}
+	type span struct{ n, lo, hi int64 }
+	by := map[int64]*span{}
+	for _, r := range rows {
+		id := i64(r["item_id"])
+		if _, ok := ids[id]; !ok {
+			continue
+		}
+		p := i64(r["price_copper"])
+		s := by[id]
+		if s == nil {
+			s = &span{lo: p, hi: p}
+			by[id] = s
+		}
+		s.n++
+		s.lo, s.hi = min(s.lo, p), max(s.hi, p)
+	}
+	var keys []int64
+	for id := range by {
+		keys = append(keys, id)
+	}
+	sort.Slice(keys, func(i, j int) bool {
+		return by[keys[i]].n > by[keys[j]].n || by[keys[i]].n == by[keys[j]].n && keys[i] < keys[j]
+	})
+	var out []string
+	for _, id := range keys {
+		if len(out) == 3 {
+			break
+		}
+		s := by[id]
+		price := Money(s.lo)
+		if s.hi != s.lo {
+			price += " to " + Money(s.hi)
+		}
+		out = append(out, fmt.Sprintf("%s (%d offers, %s)", ids[id], s.n, price))
+	}
+	return strings.Join(out, "; ")
 }
 
 func search(ds store.DataStore, qx *questie.Index, q Query, terms []string) Result {
