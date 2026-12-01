@@ -35,11 +35,19 @@ func continentOf(zone string) string { return continents[strings.ToLower(strings
 // ContinentOf is the zone's continent, or "" when the zone is not known.
 func ContinentOf(zone string) string { return continentOf(zone) }
 
+// zoneShort are the short names players type for a zone ("Hillsbrad", "STV", "the Barrens"), so a question that uses one still names a zone.
+var zoneShort = []string{"hillsbrad", "stranglethorn", "stv", "arathi", "stonetalon", "redridge", "silverpine", "tirisfal", "barrens", "dustwallow", "ungoro", "un'goro", "wpl", "epl", "elwynn", "plaguelands"}
+
 // ZoneIn reports whether the text names a zone the advisor knows, as whole words ("what level is Duskwood?").
 func ZoneIn(text string) bool {
 	words := strings.FieldsFunc(strings.ToLower(text), func(r rune) bool { return r != '\'' && !unicode.IsLetter(r) })
 	t := " " + strings.Join(words, " ") + " "
 	for z := range continents {
+		if strings.Contains(t, " "+z+" ") {
+			return true
+		}
+	}
+	for _, z := range zoneShort {
 		if strings.Contains(t, " "+z+" ") {
 			return true
 		}

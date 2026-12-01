@@ -2,6 +2,7 @@ package ask
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/WoW-Companion/advisor/internal/gear"
@@ -52,7 +53,37 @@ const bagWord = `(?:bag|bags|backpack|bank|bank slots?|key ?rings?|quivers?|ammo
 var travelTimesAsk = regexp.MustCompile(`(?i)\bhearth(?:stone|stones)?\b.{0,40}\b(cooldown|cool down|cds?|timer|how often|reuse\w*|how long|minutes?)\b|\b(cooldown|cool down|cds?|timer)\b.{0,20}\bhearth|\bhow (?:often|soon|long)\b.{0,40}\bhearth(?:stone|stones)?\b|\b(boats?|zeppelins?|ferr(?:y|ies)|airships?|trams?)\b.{0,50}\b(schedule|how often|how long|every|minutes?|wait\w*|fares?|costs?|price|how much)\b|\b(schedule|how often|how long)\b.{0,30}\b(boats?|zeppelins?|ferr(?:y|ies)|airships?|trams?)\b|\bflight (path|master)s?\b.{0,40}\b(costs?|price|fares?|how much|how long|how many minutes)\b|\bhow (long|much)\b.{0,20}\b(is|does)\b.{0,15}\b(?:flight|tram)\b|\b(?:costs?|prices?|fares?|how much)\b.{0,30}\b(?:to fly|flying|flights?|a flight)\b|\bhow much\b.{0,20}\bto fly\b|\bwhat does it cost to fly\b`)
 
 // ridingAsk is a question about the riding skill or a mount: the skill, its trainer, level or cost, learning to ride, or riding a named kind of mount.
-var ridingAsk = regexp.MustCompile(`(?i)\briding\b|\b(mounts?|mounted|saddles?|bridles?|steeds?|warhorse|felsteed|dreadsteed)\b|\b(?:learn(?:ing)?|train(?:ing)?) to ride\b|\bride (?:a |an |the |my |your )?(?:horses?|kodos?|rams?|wolf|wolves|raptors?|mechanostriders?|striders?|sabers?|nightsabers?|frostsabers?|tigers?|skeletal)\b`)
+var ridingAsk = regexp.MustCompile(`(?i)\briding\b|\b(mounts?|mounted|saddles?|bridles?|steeds?|warhorse|felsteed|dreadsteed|chargers?)\b|\bcan (?:i|we|my \w+) ride (?:at|by|yet|before|until|now|already|a mount|one)\b|\b(?:learn(?:ing)?|train(?:ing)?) to ride\b|\bride (?:a |an |the |my |your )?(?:horses?|kodos?|rams?|wolf|wolves|raptors?|mechanostriders?|striders?|sabers?|nightsabers?|frostsabers?|tigers?|skeletal)\b`)
+
+// ridingFact says the data holds no riding skill, trainer or mount vendor.
+const ridingFact = "Riding and mounts: the game data holds no riding skill, riding trainer, riding training cost or level, no mount vendor or drop, and no reputation or race requirement for a mount. What it does hold is a mount item's required level and binding. Say so; give no trainer, training or gold price, riding level or reputation from memory."
+
+// ridingMore is a racial mount named with its trainer, its vendor or its price ("the kodo trainer", "how much is the skeletal horse", "buy a mechanostrider"). A kodo, ram, wolf or raptor
+// is a hunter's pet too, so a pet, taming or feeding word keeps the question out of it (ridingPetWords).
+var (
+	mountKind  = `(?:horses?|kodos?|rams?|wolf|wolves|raptors?|mechanostriders?|striders?|nightsabers?|frostsabers?|saber|skeletal horses?|stallions?|palominos?|mares?)`
+	ridingMore = []*regexp.Regexp{
+		regexp.MustCompile(`(?i)\b` + mountKind + ` (?:trainers?|vendors?|masters?|breeders?|instructors?|merchants?)\b`),
+		regexp.MustCompile(`(?i)\b(?:costs?|prices?|how much|buy|buying|purchase|purchasing|sold|sells?)\b[^.?!]{0,30}\b` + mountKind + `\b`),
+		regexp.MustCompile(`(?i)\b` + mountKind + `\b[^.?!]{0,30}\b(?:costs?|prices?|how much|cost)\b`),
+	}
+	mountPossessive = regexp.MustCompile(`(?i)\b` + mountKind + `'s?\b`)
+	ridingPetWords  = regexp.MustCompile(`(?i)\b(?:pets?|tam(?:e|es|ed|ing)|feed\w*|food|diet|beast mastery|stables?|stabled)\b`)
+)
+
+// ridingMoreAsk is a mount-kind question the riding line answers.
+func ridingMoreAsk(text string) bool {
+	if ridingPetWords.MatchString(text) {
+		return false
+	}
+	text = mountPossessive.ReplaceAllString(text, " ") // a ram's horn is no ram
+	for _, re := range ridingMore {
+		if re.MatchString(text) {
+			return true
+		}
+	}
+	return false
+}
 
 // flightPathAsk is a question about which flight path to discover, where a flight master stands, which nodes connect, or what a node is called.
 var flightPathAsk = regexp.MustCompile(`(?i)\bflight (?:paths?|masters?|points?|nodes?|routes?|connections?)\b|\bflightmasters?\b|\b(?:gryphon|wind ?rider|bat|hippogryph) (?:masters?|handlers?|paths?|routes?)\b|\btaxi (?:paths?|nodes?|masters?)\b`)
@@ -157,8 +188,7 @@ var limitTopics = []struct {
 		"Travel times: the game data holds no hearthstone cooldown, no boat, zeppelin or tram schedule or ride time, and no flight path fare or flight time. Say so; give no cooldown, schedule, fare or duration from memory. The routes and minute estimates a plan shows come from the advisor's own hand-written travel list, not from the game data."},
 	{transportSideAsk,
 		"Boats and zeppelins: the game data holds no boat, zeppelin, tram or airship row: no list of ports, no list of which ports a route joins and no faction that may ride one. Say so; name no port, route or faction from memory. What the advisor has is its own short hand-written list that words the route steps of a plan (the Horde zeppelins, the Alliance boats and the Ratchet to Booty Bay boat both sides share); the route step a plan shows is the answer to a route question."},
-	{ridingAsk,
-		"Riding and mounts: the game data holds no riding skill, riding trainer, riding training cost or level, no mount vendor or drop, and no reputation or race requirement for a mount. What it does hold is a mount item's required level and binding. Say so; give no trainer, training or gold price, riding level or reputation from memory."},
+	{ridingAsk, ridingFact},
 	{flightPathAsk,
 		"Flight paths: the game data holds no flight path, flight master or flight node row: no list of which nodes exist, where a flight master stands, which nodes link to which, or the order to discover them in. Say so; name no node, link, fare or order from memory. What the advisor does have is the flight masters the character opened (the capture) and a short hand-written list of the direct flights to each class trainer city."},
 	{hearthstoneAsk,
@@ -369,8 +399,12 @@ var (
 		regexp.MustCompile(`(?i)\bwhere'?s? (?:the )?(?:good|best|great)\b[^.?!]{0,25}\b(?:xp|exp|experience|quests?|grinding)\b[^.?!]{0,25}\b` + zoneLvl),
 	}
 	// zoneFitAsk asks whether a zone suits a level; it needs a zone in the question.
-	zoneFitAsk = regexp.MustCompile(`(?i)\b(?:is|are)\b[^.?!]{0,50}\b(?:good|ok|okay|fine|suitable|right|too (?:high|low|hard|easy)|worth)\b[^.?!]{0,25}\b(?:for|at)\b[^.?!]{0,10}\b(?:levell?|lvl|lv)\.? ?\d{1,2}\b`)
-	zoneNot    = regexp.MustCompile(`(?i)\b(?:skill|mining|herbalism|herbs?|skinning|fishing|cooking|first aid|alchemy|blacksmithing|engineering|enchanting|leatherworking|tailoring|lockpicking|riding|professions?|find|get|buy|learn|train|pick up|obtain|loot|drops?|items?|gear|spells?)\b`)
+	zoneFitAsk = regexp.MustCompile(`(?i)\b(?:is|are)\b[^.?!]{0,50}\b(?:good|ok|okay|fine|suitable|right|too (?:high|low|hard|easy)|worth)\b[^.?!]{0,25}\b(?:for|at)\b[^.?!]{0,25}\b(?:(?:levell?|lvl|lv)\.? ?\d{1,2}|(?:levell?ing|questing|grinding|farming)\b[^.?!]{0,6}\bat \d{1,2})\b`)
+	// zoneAfterAsk asks which zone follows the one the player is leaving ("which zone comes after Elwynn Forest", "where do I go after Durotar"); it needs a zone in the question.
+	zoneAfterAsk = regexp.MustCompile(`(?i)\b(?:where|which|what)\b[^.?!]{0,50}\b(?:after|following|past|beyond|done with|finished with|outgrow\w*|leaving)\b|\bnext (?:zones?|areas?)\b`)
+	// zonesForLevel is "leveling zones for level 55-60": a zone word, then a level.
+	zonesForLevel = regexp.MustCompile(`(?i)\b(?:zones?|areas?)\b[^.?!]{0,10}\b(?:for|at)\b[^.?!]{0,10}\b(?:levell?s?|lvl|lv)\.? ?\d{1,2}\b`)
+	zoneNot       = regexp.MustCompile(`(?i)\b(?:skill|mining|herbalism|herbs?|skinning|fishing|cooking|first aid|alchemy|blacksmithing|engineering|enchanting|leatherworking|tailoring|lockpicking|riding|professions?|find|get|buy|learn|train|pick up|obtain|loot|drops?|items?|gear|spells?)\b`)
 )
 
 // zoneWhereLooseAsk is true for the looser "where to level at a level" phrasings above.
@@ -383,7 +417,38 @@ func zoneWhereLooseAsk(text string) bool {
 			return true
 		}
 	}
-	return zoneFitAsk.MatchString(text) && (zoneWord.MatchString(text) || learn.ZoneIn(text))
+	return zonesForLevel.MatchString(text) || zoneAfterAsk.MatchString(text) && learn.ZoneIn(text) || zoneFitAsk.MatchString(text) && (zoneWord.MatchString(text) || learn.ZoneIn(text))
+}
+
+// startAreaAsk is a question about where a race or class begins the game: "where do night elves start", "what is the starting zone for Tauren", "which race starts in Dun Morogh". A quest, a
+// chain or an attunement that starts is no start area (startNotArea).
+var (
+	raceWord      = `(?:orcs?|trolls?|tauren|undead|forsaken|humans?|dwarf|dwarves|dwarven|gnomes?|night ?elf|night ?elves|blood ?elf|blood ?elves|draenei|races?|characters?)`
+	startAreaName = `(?:northshire(?: valley| abbey)?|coldridge(?: valley)?|shadowglen|camp narache|valley of trials|deathknell|echo isles|sunstrider isle|ammen vale)`
+	startAreaAsk  = []*regexp.Regexp{
+		regexp.MustCompile(`(?i)\b(?:starting|beginning|newbie|noob|starter|first)[ -](?:zones?|areas?|villages?|valleys?|camps?|towns?|islands?|locations?)\b`),
+		regexp.MustCompile(`(?i)\b(?:where|which|what)\b[^.?!]{0,40}\b` + raceWord + `\b[^.?!]{0,30}\b(?:starts?|started|starting|begins?|spawns?)\b`),
+		regexp.MustCompile(`(?i)\b(?:start\w*|begin\w*|first)\b[^.?!]{0,40}\b` + startAreaName + `\b|\b` + startAreaName + `\b[^.?!]{0,30}\b(?:start\w*|begin\w*)\b`),
+	}
+	startNotArea = regexp.MustCompile(`(?i)\b(?:quests?|chains?|questlines?|attunements?|events?|faire|raids?|dungeons?|instances?|battlegrounds?|matches?|fights?|wars?|combat|auctions?|alchemy|cooking|fishing|professions?|first aid)\b`)
+)
+
+// startAreaFact says the data holds no race, class or starting-area row.
+const startAreaFact = "Starting areas: the game data holds no race or class table and no starting zone, starting area or starting town for any race or class, no list of which races begin where and no first quest of a start. " +
+	"What it does hold is the quests players saw (quests_observed: title, level, side and the heading they were seen under), the name and continent of a zone (ui_maps) and the profession trainers a zone has. " +
+	"Say so; name no race's starting zone, starting area or first quest from memory; only a guide page that was read may."
+
+// startAreaQuestion is a question about where a race or class starts.
+func startAreaQuestion(text string) bool {
+	if startNotArea.MatchString(text) {
+		return false
+	}
+	for _, re := range startAreaAsk {
+		if re.MatchString(text) {
+			return true
+		}
+	}
+	return false
 }
 
 // zoneTerritoryAsk is a question about which side holds a zone or whether it is hostile or contested ("is Ashenvale contested", "Horde territory", "guards attack me").
@@ -450,6 +515,12 @@ func LimitFacts(text string) string {
 	}
 	if zoneSideAsk.MatchString(text) && learn.ZoneIn(text) && !zoneTerritoryAsk.MatchString(text) {
 		out = append(out, zoneTerritoryFact)
+	}
+	if startAreaQuestion(text) {
+		out = append(out, startAreaFact)
+	}
+	if ridingMoreAsk(text) && !slices.Contains(out, ridingFact) {
+		out = append(out, ridingFact)
 	}
 	return strings.Join(out, "\n")
 }
