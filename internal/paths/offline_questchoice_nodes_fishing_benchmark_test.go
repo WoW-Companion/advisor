@@ -120,7 +120,7 @@ var qcNodeCases = []qcNodeCase{
 	{"which mining skill does an Iron Deposit need and where is it?", []string{"Mining"}, []string{"Iron Deposit"}, 0},
 	{"what herbalism skill do I need to pick Briarthorn?", []string{"Herbalism"}, []string{"Briarthorn"}, 0},
 	{"where can I gather peacebloom?", []string{"Herbalism"}, []string{"Peacebloom"}, 0},
-	{"what skill do I need to mine gold?", []string{"Mining"}, nil, 0},
+	{"what skill do I need to mine ore?", []string{"Mining"}, nil, 0},
 	{"what can I mine at 100 mining?", []string{"Mining"}, nil, 100},
 	{"what can I mine at mining 70?", []string{"Mining"}, nil, 70},
 	{"what ore should I mine at 130 mining?", []string{"Mining"}, nil, 130},

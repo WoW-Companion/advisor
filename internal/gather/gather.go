@@ -379,6 +379,11 @@ func (g *Gatherer) Find(c character.Character, item, verb string) Result {
 		return res
 	}
 	found := g.questieFind(c, item, verb)
+	if len(found.Zones) == 0 && g.Count() == 0 {
+		if res, ok := g.datasetFind(c, item, verb); ok {
+			return res
+		}
+	}
 	if len(found.Zones) == 0 {
 		if caught, ok := g.catchZones(c, item, verb); ok {
 			return caught
@@ -552,6 +557,11 @@ func (g *Gatherer) ForLevel(c character.Character, kind string) Result {
 		if n.Skill <= rank {
 			ok = append(ok, n)
 			top = max(top, n.Skill)
+		}
+	}
+	if g.Count() == 0 && len(seenLevel(c, kind, rank)) == 0 {
+		if r, found := g.datasetLevel(c, kind, rank); found {
+			return r
 		}
 	}
 	if len(ok) == 0 && len(seenLevel(c, kind, rank)) == 0 {

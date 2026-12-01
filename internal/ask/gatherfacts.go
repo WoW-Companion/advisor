@@ -103,7 +103,7 @@ func nodeNamed(t string, n gatherNode) bool {
 		return true
 	}
 	for _, suffix := range []string{" vein", " deposit"} {
-		if short, ok := strings.CutSuffix(name, suffix); ok && wordIn(t, short) && (mineVerb.MatchString(t) || mineDo.MatchString(t) || shortAsk.MatchString(t)) {
+		if short, ok := strings.CutSuffix(name, suffix); ok && wordIn(t, short) && (mineVerb.MatchString(t) || mineDo.MatchString(t) || shortAsk.MatchString(t) || skillUpAsk.MatchString(t)) {
 			return true
 		}
 	}
@@ -206,6 +206,160 @@ func profOf(word string) string {
 	return "Herbalism"
 }
 
+// guideNode is a herb or ore the wow-professions guide route has the player gather that the node table holds no skill for: where the guide
+// gathers it, and the skill the guide's own note gives it, 0 when it gives none.
+type guideNode struct {
+	name, prof string
+	from, to   int
+	zones      []string
+	skill      int
+}
+
+// gatherStep is one gathering step of a profession's guide route: the skill band, the zones, the note and the names of what it gathers.
+type gatherStep struct {
+	from, to int
+	zones    []string
+	notes    string
+	items    []string
+}
+
+// gatherSteps are the gathering steps of the dataset's profession_routes (the wow-professions guide) for a profession, in skill order. The
+// materials cell holds its item ids, then their names, then their counts; a cell in another shape names nothing.
+func gatherSteps(ds store.DataStore, prof string) []gatherStep {
+	rows, _ := ds.Filter("profession_routes", store.Range{Column: "profession", Min: prof, Max: prof})
+	var out []gatherStep
+	for _, r := range rows {
+		if str(r["kind"]) != "gather" || i64(r["alternative_of"]) > 0 {
+			continue
+		}
+		st := gatherStep{from: int(i64(r["skill_from"])), to: int(i64(r["skill_to"])), notes: str(r["notes"])}
+		if l, ok := r["where"].([]any); ok {
+			for _, z := range l {
+				if name, ok := z.(string); ok && name != "" {
+					st.zones = append(st.zones, name)
+				}
+			}
+		}
+		if l, ok := r["materials"].([]any); ok && len(l)%3 == 0 {
+			n := len(l) / 3
+			for _, v := range l[n : 2*n] {
+				if name, ok := v.(string); ok && name != "" {
+					st.items = append(st.items, name)
+				}
+			}
+		}
+		if st.to > st.from {
+			out = append(out, st)
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool { return out[i].from < out[j].from })
+	return out
+}
+
+// guideNodes are the herbs and ores the dataset's Herbalism and Mining route steps gather that no node of nodes carries, each with the first
+// step that gathers it. An ore matches a node by its metal ("Tin Ore" is the Tin Vein).
+func guideNodes(ds store.DataStore, nodes []gatherNode) []guideNode {
+	metal := map[string]bool{}
+	have := map[string]bool{}
+	for _, n := range nodes {
+		l := strings.ToLower(n.name)
+		have[l] = true
+		metal[strings.TrimSuffix(strings.TrimSuffix(l, " vein"), " deposit")] = true
+	}
+	var out []guideNode
+	seen := map[string]bool{}
+	for _, prof := range []string{"Herbalism", "Mining"} {
+		for _, step := range gatherSteps(ds, prof) {
+			for _, name := range step.items {
+				l := strings.ToLower(name)
+				if seen[l] || have[l] || metal[strings.TrimSuffix(l, " ore")] {
+					continue
+				}
+				seen[l] = true
+				g := guideNode{name: name, prof: prof, from: step.from, to: step.to, zones: step.zones}
+				if hit := regexp.MustCompile(`(?:\b` + regexp.QuoteMeta(name) + ` needs skill |, ` + regexp.QuoteMeta(name) + ` )(\d+)\b`).FindStringSubmatch(step.notes); hit != nil {
+					g.skill, _ = strconv.Atoi(hit[1])
+				}
+				out = append(out, g)
+			}
+		}
+	}
+	return out
+}
+
+// guideNodeNamed is true when the question names the guide node: by its full name, or for an ore by its metal ("mithril") beside a mining word.
+func guideNodeNamed(t string, g guideNode) bool {
+	name := strings.ToLower(g.name)
+	if wordIn(t, name) {
+		return true
+	}
+	short, ok := strings.CutSuffix(name, " ore")
+	return ok && wordIn(t, short) && (mineVerb.MatchString(t) || mineDo.MatchString(t) || shortAsk.MatchString(t))
+}
+
+func guideNodeLine(g guideNode) string {
+	where := ""
+	if len(g.zones) > 0 {
+		where = " in " + strings.Join(g.zones, ", ")
+	}
+	s := fmt.Sprintf("- %s: the node table has no row for it; the wow-professions guide gathers it at %s %d to %d%s", g.name, g.prof, g.from, g.to, where)
+	if g.skill > 0 {
+		return s + fmt.Sprintf(", and its note says it needs %s %d", g.prof, g.skill)
+	}
+	return s + ", and gives no skill for it, so state none"
+}
+
+// skillUpAsk is a question about the range of skill a node gives skill-ups for ("up to what skill does copper give skill-ups?"), which the
+// node table does not hold: its skill is only the lowest that gathers it.
+var skillUpAsk = regexp.MustCompile(`(?i)\bskill[- ]?ups?\b|\bskill points?\b|\b(?:stops?|quits?) (?:giving|giving me|working)\b|\b(?:up to|until|till|how high|how far) (?:what |which )?(?:skill|level|mining|herbalism)\b|\bgrey\b|\bgray\b`)
+
+// nodeBands are the bands of skill the guide route gathers an item in, as "Mining 1 to 65, 65 to 125": the item is the herb of that name, or for
+// a vein or deposit its ore ("Tin Vein" is Tin Ore). "" when the route gathers it nowhere.
+func nodeBands(ds store.DataStore, prof, node string) string {
+	l := strings.ToLower(node)
+	item := strings.TrimSuffix(strings.TrimSuffix(l, " vein"), " deposit")
+	if item != l {
+		item += " ore"
+	}
+	var bands []string
+	for _, step := range gatherSteps(ds, prof) {
+		for _, name := range step.items {
+			if strings.EqualFold(name, item) {
+				bands = append(bands, fmt.Sprintf("%d to %d", step.from, step.to))
+				break
+			}
+		}
+	}
+	if len(bands) == 0 {
+		return ""
+	}
+	return prof + " " + strings.Join(bands, ", ")
+}
+
+// skillUpLines say, for each node a skill-up question names, that the data holds no range of skill it gives skill-ups for, and where the
+// guide route gathers it.
+func skillUpLines(ds store.DataStore, t string, named []gatherNode, gnamed []guideNode) []string {
+	if !skillUpAsk.MatchString(t) {
+		return nil
+	}
+	var out []string
+	for _, n := range named {
+		line := "- " + n.name + " skill-ups: the node table holds no range of skill it gives skill-ups for (its skill is only the lowest that can gather it); name no range from memory"
+		if b := nodeBands(ds, n.prof, n.name); b != "" {
+			line += "; the wow-professions guide route gathers it at skill " + b
+		}
+		out = append(out, line)
+	}
+	for _, g := range gnamed {
+		line := "- " + g.name + " skill-ups: the data holds no range of skill it gives skill-ups for; name none from memory"
+		if b := nodeBands(ds, g.prof, g.name); b != "" {
+			line += "; the wow-professions guide route gathers it at skill " + b
+		}
+		out = append(out, line)
+	}
+	return out
+}
+
 // nodeFacts is the dataset's skill and zones for the ore or herb nodes the question names (all of a profession's when it names only the
 // profession), and what the data does not hold.
 func nodeFacts(ds store.DataStore, t string) string {
@@ -223,11 +377,20 @@ func nodeFacts(ds store.DataStore, t string) string {
 	if herbWords.MatchString(t) {
 		profs["Herbalism"] = true
 	}
+	var gnamed []guideNode
+	for _, g := range guideNodes(ds, nodes) {
+		if guideNodeNamed(t, g) {
+			gnamed = append(gnamed, g)
+		}
+	}
 	var lines []string
 	switch {
-	case len(named) > 0:
+	case len(named) > 0 || len(gnamed) > 0:
 		for _, n := range named {
 			lines = append(lines, nodeLine(n))
+		}
+		for _, g := range gnamed {
+			lines = append(lines, guideNodeLine(g))
 		}
 	case len(profs) > 0 && (nodeAsk.MatchString(t) || skillAt.MatchString(t)):
 		for _, n := range nodes {
@@ -239,6 +402,7 @@ func nodeFacts(ds store.DataStore, t string) string {
 		return ""
 	}
 	lines = append(lines, skillLines(nodesOf(nodes, named, profs), t)...)
+	lines = append(lines, skillUpLines(ds, t, named, gnamed)...)
 	none := "Gathering nodes: the game data holds a skill and zones for only the nodes listed here. For any other ore or herb (and for a node listed with no skill), " +
 		"say the data has none; name no skill or zone from memory."
 	if len(lines) == 0 {
