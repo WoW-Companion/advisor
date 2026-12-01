@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/WoW-Companion/advisor/internal/character"
+	"github.com/WoW-Companion/advisor/internal/gather"
 	"github.com/WoW-Companion/advisor/internal/questie"
 	"github.com/WoW-Companion/advisor/internal/store"
 )
@@ -374,6 +375,10 @@ func place(ds store.DataStore, qx *questie.Index, f *Found, id int64, q Query, s
 				}
 			}
 			f.Faction = cmp.Or(f.Faction, str(n["faction"]))
+			if f.Faction == "" {
+				// the dataset gives no side for a vendor: one in a capital or starting zone serves that side only
+				f.Faction = map[string]string{"horde": "Horde", "alliance": "Alliance"}[gather.SideOfZone(f.Zone)]
+			}
 		}
 	}
 	if sv != nil {

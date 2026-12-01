@@ -114,6 +114,9 @@ type Result struct {
 	Slot   string `json:"slot,omitempty"`
 	Paths  []Path `json:"paths"`
 	Reason string `json:"reason,omitempty"` // when there is no path: why, in words
+	// Also is what the dataset says of another way to get it that names no place for this player: "" when it says none. It is no way
+	// (never a path), and it is said after the ways.
+	Also string `json:"also,omitempty"`
 	// Use is what the character should know before getting a consumable: the level it needs to use it and the classes that
 	// can, when the character is below that level or not of those classes. "" for anything else.
 	Use string `json:"use,omitempty"`
@@ -170,6 +173,9 @@ func (r Result) Text() string {
 			}
 			b.WriteString("\n")
 		}
+	}
+	if r.Also != "" {
+		b.WriteString(r.Also + ".\n")
 	}
 	if r.Use != "" {
 		b.WriteString(r.Use + "\n")
@@ -310,6 +316,9 @@ func For(c character.Character, ds store.DataStore, itemID int64, opt Options) R
 	sort.SliceStable(res.Paths, func(i, j int) bool { return res.Paths[i].rank < res.Paths[j].rank })
 	if !res.Dependable() {
 		res.Reason = f.why(crs, res.Paths)
+	} else if !hasKind(res.Paths, Vendor) {
+		// vendors sell it too, though no way above names one: the answer says so and does not drop them
+		res.Also = wording.Upper(f.vendorGap())
 	}
 	return res
 }
@@ -322,8 +331,8 @@ func (f *finder) why(crs []creature, ways []Path) string {
 		// the dataset's fishing reports are a way to get it, not a random drop
 		return "it is a fishing catch, not a drop. " + f.caughtByFishing()
 	case f.soldByVendors():
-		// the dataset lists vendors for it but names none (advice never points at a bare vendor id)
-		return "vendors sell it, but the game data you have names none of them, so it can't say which one to visit"
+		// the dataset lists vendors for it but names none for the player (advice never points at a bare vendor id)
+		return f.vendorGap()
 	case hasCraftWay(ways):
 		// a crafted bag, tool or piece the character cannot make yet: the craft line says what is missing, so it is no drop and not a dead end
 		return "it is made by a profession, not dropped or sold, and you can't make it right now: the craft below says what is missing"
@@ -337,12 +346,85 @@ func (f *finder) why(crs []creature, ways []Path) string {
 	case f.carriedOften(crs) != "":
 		// a few creatures the players saw drop it at a fair rate are no random drop: say who, how often, and why the advisor cannot send the player to them
 		return f.carriedOften(crs)
+	case f.objectReason(crs) != "":
+		// objects carry it (a gathering node or a chest) and not a crowd of creatures: that is no random drop, and the answer says what the rows say
+		return f.objectReason(crs)
 	case bonding == 1 && len(crs) > 0:
 		return "it is a random drop from creatures (and Bind on Pickup, so not on the Auction House), not worth chasing"
 	case len(crs) > 0:
 		return "it is a random drop, not worth chasing"
 	}
 	return "there is no dependable way to get this right now, so it is not worth chasing"
+}
+
+// vendorGap is what the answer says of vendors that sell the item when none can be named to the player: the dataset names
+// none of them, or the ones it names serve the other faction. "" when the item is not sold by a vendor.
+func (f *finder) vendorGap() string {
+	if !f.soldByVendors() {
+		return ""
+	}
+	if _, anyone := vendors.Best(f.ds, f.itemID); anyone {
+		return "vendors sell it, but the ones the game data names serve the other faction, so none is open to you"
+	}
+	return "vendors sell it, but the game data you have names none of them, so it can't say which one to visit"
+}
+
+// hasKind is true when one of the ways is of the kind.
+func hasKind(ways []Path, kind string) bool {
+	for _, p := range ways {
+		if p.Kind == kind {
+			return true
+		}
+	}
+	return false
+}
+
+// objectReason is the reason for an item that objects carry (a gathering node or a chest) when no way is given: the dataset's
+// object rows hold it at a rate, so it is no random drop. It names the gathering profession when the dataset gives one, and the
+// best rate among the objects. "" when no object row holds the item, or when more than WorldDropMany creatures carry it too (a
+// random world drop that some chest also holds).
+func (f *finder) objectReason(crs []creature) string {
+	if len(crs) > WorldDropMany {
+		return ""
+	}
+	n, best := 0, 0.0
+	for _, l := range f.loot {
+		if str(l["source_kind"]) != "object" {
+			continue
+		}
+		n++
+		if k := i64(l["kills"]); k > 0 {
+			best = max(best, 100*float64(i64(l["drops"]))/float64(k))
+		}
+	}
+	if n == 0 {
+		return ""
+	}
+	nodes := placedNodes(f.nodesOf(f.loot))
+	nodes = append(nodes, f.yieldNodes(f.itemID, nodes)...)
+	prof, zones := "", ""
+	for _, nd := range nodes {
+		prof = cmpOr(prof, nd.prof)
+		for _, z := range strings.Split(nd.zone, "|") {
+			if side := gather.SideOfZone(z); z != "" && (side == "" || f.c.Faction == "" || strings.EqualFold(side, f.c.Faction)) {
+				zones = appendZone(zones, z)
+			}
+		}
+	}
+	line := "it comes from objects in the world (a gathering node or a chest)"
+	if prof != "" {
+		line = "it is gathered with " + prof + " from nodes"
+	}
+	if zs := cut(strings.Split(zones, "|"), 4); zones != "" {
+		line += " in " + strings.Join(zs, ", ")
+	}
+	if best > 0 {
+		line += fmt.Sprintf(" at about %.0f%% of the loots players reported", best)
+	}
+	if zones == "" {
+		line += ", but the game data names none of them, so it can't say where to find one"
+	}
+	return line
 }
 
 // carriedOften is the reason for an item that no more than WorldDropMany creatures carry and at least one of them drops at Sometimes or more of the kills players
@@ -355,6 +437,7 @@ func (f *finder) carriedOften(crs []creature) string {
 	var names []string
 	var best creature
 	levelKnown := false
+	low, high := 0.0, 0.0 // the rates of the creatures named
 	for _, cr := range crs {
 		if !cr.hasChance || cr.chance < Sometimes {
 			continue
@@ -365,6 +448,10 @@ func (f *finder) carriedOften(crs []creature) string {
 		levelKnown = levelKnown || cr.hasLevel
 		if cr.name != "" && len(names) < NamedMax {
 			names = append(names, cr.name)
+			if len(names) == 1 || cr.chance < low {
+				low = cr.chance
+			}
+			high = max(high, cr.chance)
 		}
 	}
 	if best.id == 0 {
@@ -378,7 +465,15 @@ func (f *finder) carriedOften(crs []creature) string {
 	if levelKnown {
 		why = "none of them is in your level range, so it is not worth chasing now"
 	}
-	line := fmt.Sprintf("it drops from %s at about %.0f%% of the kills players reported, but %s", who, best.chance, why)
+	rate := fmt.Sprintf("%.0f%%", best.chance)
+	if len(names) > 0 {
+		// each creature has its own rate: the answer gives the rate of the ones it names (a range when they differ), not the best one for all
+		rate = fmt.Sprintf("%.0f%%", high)
+		if fmt.Sprintf("%.0f", low) != fmt.Sprintf("%.0f", high) {
+			rate = fmt.Sprintf("%.0f%% to %.0f%%", low, high)
+		}
+	}
+	line := fmt.Sprintf("it drops from %s at about %s of the kills players reported, but %s", who, rate, why)
 	if int(i64(f.item["bonding"])) == 1 {
 		line += " (and it is Bind on Pickup, so not on the Auction House)"
 	}

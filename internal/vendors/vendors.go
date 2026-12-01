@@ -3,10 +3,12 @@
 package vendors
 
 import (
+	"cmp"
 	"fmt"
 	"strings"
 
 	"github.com/WoW-Companion/advisor/internal/character"
+	"github.com/WoW-Companion/advisor/internal/gather"
 	"github.com/WoW-Companion/advisor/internal/store"
 )
 
@@ -111,7 +113,11 @@ func str(v any) string { s, _ := v.(string); return s }
 // Best is the cheapest offer for the item (a known price before an unknown one, then the lowest
 // NPC id), or false when the table is missing or has no vendor for it. A vendor the dataset does
 // not name is skipped: advice never points at "vendor 1234".
-func Best(ds store.DataStore, itemID int64) (Offer, bool) {
+func Best(ds store.DataStore, itemID int64) (Offer, bool) { return bestFor(ds, itemID, "") }
+
+// bestFor is Best for a player of the faction ("" for any): a vendor that stands in the other faction's capital or starting
+// zone, or that its NPC row gives to the other side, is left out, because the player cannot use it.
+func bestFor(ds store.DataStore, itemID int64, faction string) (Offer, bool) {
 	if ds == nil || itemID <= 0 {
 		return Offer{}, false
 	}
@@ -135,6 +141,9 @@ func Best(ds store.DataStore, itemID int64) (Offer, bool) {
 		o.Vendor = str(n["name"])
 		if o.Zone = str(n["zone_name"]); o.Zone == "" {
 			o.Zone = str(n["located_in"])
+		}
+		if !open(cmp.Or(str(n["faction"]), gather.SideOfZone(o.Zone)), faction) {
+			continue
 		}
 		o.Price = Money(o.PriceCopper)
 		if !found || better(o, best) {
@@ -162,7 +171,7 @@ func BestFor(c character.Character, ds store.DataStore, itemID int64) (Offer, bo
 	if found {
 		return best, true
 	}
-	return Best(ds, itemID)
+	return bestFor(ds, itemID, c.Faction)
 }
 
 func better(a, b Offer) bool {

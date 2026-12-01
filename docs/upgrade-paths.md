@@ -24,6 +24,10 @@ Output uses names only, never an item, quest, recipe or NPC number.
    and ranks beside the Auction House; a dearer one ranks below dungeon bosses and crafts but above farming a
    creature. A craft reagent a vendor sells gets "buy from <vendor> ..." in its how-to-get. No vendor row, no
    path. Auction prices are still never read. `upgrade_finder` shows the same vendor on each candidate.
+   A vendor that stands in the other faction's capital or starting zone (or that its NPC row gives to the other side) is
+   never offered to the player: the dataset has no side column for a vendor, so its zone says it (as for a trainer). When
+   vendors sell an item that a quest, craft or the Auction House also gets, and none can be named to the player, the
+   answer says so after the ways ("Vendors sell it, but the game data you have names none of them ...").
 4. **Other quests**: in a plan or available now (not completed, not failed, no more than 2 levels above the
    character), not yet picked up.
 5. **Dungeon boss.** A boss (`instance_bosses`) of a dungeon whose level range is within 3 levels of the character,
@@ -40,6 +44,11 @@ Output uses names only, never an item, quest, recipe or NPC number.
 More than 5 creature sources, or every creature source under 5%. A tradeable one is an Auction House item
 (above); a Bind on Pickup one has no way and gets a reason ("a random drop, not worth chasing"), and the tool
 names the best gettable item for its slot.
+
+An item the dataset's loot rows hold for objects (a gathering node or a chest), and for no crowd of creatures, is not a
+random drop: with no way to give, the reason says it comes from objects (or from the profession's nodes, when the dataset
+names one) at the best rate the rows hold. When an answer names up to three creatures that drop an item at different
+rates, it states the range ("at about 23% to 30% of the kills players reported"), not the best creature's rate for all.
 
 ## Slot shopping list
 
