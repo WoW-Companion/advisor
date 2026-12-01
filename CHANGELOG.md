@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.7.120
+
+- Gear advice skips internal test items, and talent advice starts from each class's usual spec.
+- Travel answers now end with the full step-by-step route, one line per zone, exactly as computed.
+- Overland directions keep every crossing on the zone map, not past its edge.
+- Profession trainer answers no longer name a trainer of the other faction when its zone is unknown.
+- Gear upgrades no longer offer a stat-less white piece over a worn green with unknown stats.
+- Item-source answers keep to the player's faction and say when objects or vendors carry an item.
+- Questions on faction unlocks, tokens, gold caps and quest rewards now say the data holds none.
+- A quest reward of several of one item now shows its count.
+- Questions on choosing a profession specialization now say the data holds none.
+- A craft you lack the skill for still lists the materials it needs.
+- Questions on which enchant or gem to use now say the data holds none.
+- An enchant question that names a weapon no longer reads as a weapon-skill question.
+- Questions on where a profession's trainer is now list the trainers the data names for your side.
+- Herbs and ores only the guides name (Kingsblood, Mithril Ore) now get the guide's skill, or "none".
+- Questions on the skill range a node gives skill-ups for now say the data has none.
+- Where-to-gather without a QuestieDB now lists the data's zones instead of "no spot is known".
+- Questions on what a flask, potion or food gives, or which to use, now say the data holds none.
+- Where-to-learn now says what a recipe makes and finds a recipe by its recipe item's name.
+- Cooking and First Aid recipe answers now say what the recipe makes and take a linked recipe item.
+- Craft cooldown questions now say the data holds none; Alchemy and Tailoring specialization ones too.
+- Which-tool questions name the profession's tool and where to get it; Engineering makes its Spanner.
+- Next-zone, too-hard-for-level and where-a-race-starts questions say the data has no zone info.
+- Mount trainer, vendor and price questions say the data holds no riding rows.
+
 ## 0.7.119
 
 - Overland travel now gives a heading, where to cross and a nearby place for each zone.
