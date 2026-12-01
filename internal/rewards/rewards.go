@@ -118,8 +118,16 @@ func Hint(s *Scorer, c character.Character, questID int) string {
 	return ""
 }
 
+// counted puts the count the reward window showed before the name: "5 x Bolt of Linen Cloth"; one item is the name alone.
+func counted(it character.RewardItem, name string) string {
+	if it.Count > 1 {
+		return fmt.Sprintf("%d x %s", it.Count, name)
+	}
+	return name
+}
+
 func (s *Scorer) itemText(ds store.DataStore, it character.RewardItem) string {
-	n := itemName(ds, it)
+	n := counted(it, itemName(ds, it))
 	if slot, d, ok := s.Upgrade(it.ID); ok {
 		return fmt.Sprintf("%s (upgrade for the %s, +%.1f)", n, slot, d)
 	}
@@ -143,7 +151,7 @@ func (s *Scorer) QuestText(c character.Character, ds store.DataStore, id int64) 
 	if len(r.Fixed) > 0 {
 		var l []string
 		for _, it := range r.Fixed {
-			l = append(l, itemName(ds, it))
+			l = append(l, counted(it, itemName(ds, it)))
 		}
 		parts = append(parts, "always: "+strings.Join(l, ", "))
 	}

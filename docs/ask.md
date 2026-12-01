@@ -185,7 +185,9 @@ A question what a character should have by a level ("what unlocks at level 40", 
 
 The NEXT bar shows "New spells to train: <first two>" with the trainer when the player opened their class trainer (without a trainer visit on record it says "Check the trainer's list" instead) and the capture lists known spells and some trainable spell at or below the character's level is still untrained. Class quests open now lead What next?, wherever their giver stands.
 
-A reputation question ("reputation", "reputations", "rep", "standing", or a standing's name) is answered from the capture's own standings: the standing, the points in it and the points to the next. A faction is found by its full name, or by the short name players write (the first word of the name without a leading "The", or its last long word: "Timbermaw", "Gnomeregan", "Nozdormu", "Defilers"); a question that names none lists up to eight captured standings. The data holds no faction table, no standing a vendor or item asks for and no grind route, and the answer says so.
+A reputation question ("reputation", "reputations", "rep", "standing", or a standing's name), or a faction named beside unlocking its quartermaster, buying its goods or being liked by it, is answered from the capture's own standings: the standing, the points in it and the points to the next. A faction is found by its full name, or by the short name players write (the first word of the name without a leading "The", or its last long word: "Timbermaw", "Gnomeregan", "Nozdormu", "Defilers"); a question that names none lists up to eight captured standings. The data holds no faction table, no standing a vendor or item asks for and no grind route, and the answer says so.
+
+A question about a token, coin, mark or card (Scourgestones, Zul'Gurub coins, bijous), a gold, silver or copper cap, or what a single quest pays or gives (gold, an item, reputation) is answered with a line that says the game data holds none of these: it holds a gold price only, and a quest's title, level, side and zone. What a quest gave in the player's own game is listed first, with the count of each item.
 
 ## Session plans and quest triage
 

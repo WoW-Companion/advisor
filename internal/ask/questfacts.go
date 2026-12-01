@@ -35,8 +35,15 @@ const (
 	questMinLevelFact = "Quest minimum level: the game data holds no minimum level to pick up or accept a quest (quests has a level column with no values, and no minimum level), only the level players report for it (quests_observed). Say so; give no level needed to start a quest from memory, and do not take its reported level for a minimum."
 	questGiverFact    = "Quest givers and where a quest starts: the game data names the NPC that gave a quest (an id in quests_observed, with a name only when the npcs table holds the NPC) for a few quests only, and holds no NPC position, no coordinates and no zone for an NPC. Say so; name no quest giver, place or coordinates from memory. The quest tool names the giver and its zone where the player's own Questie knows the quest."
 	questTurnInFact   = "Quest turn-in: the game data holds no turn-in NPC for any quest (turn_in_npc_id of quests_observed is empty on every row) and no NPC position, so it says nothing on where a quest is handed in or whether that is the NPC that gave it. Say so; name no turn-in NPC, place or coordinates from memory. The quest tool names the turn-in and its zone where the player's own Questie knows the quest."
+	questRewardsFact  = "Quest rewards: the game data holds no reward for any quest: no reward item or choice, no gold, silver or copper and no reputation (quests_observed holds the title, level, side and zone of a quest; loot_sources holds no quest reward row). Say so; name no reward item, amount of money or reputation from memory. What the quest gave in the player's own game is listed above only when their capture has it."
 	questPrereqFact   = "Quest prerequisites, follow-ups and breadcrumbs: the game data holds no prerequisite quest, no follow-up or breadcrumb flag and no quest that sends the player to a dungeon; its quest_lines hold the order of three lines only (none a breadcrumb, none a class's) and instance_quests only tags the quests of a dungeon. Say so; name no prerequisite, next quest or breadcrumb from memory. The quest tool lists what a quest comes after and leads to where one of those lines or the player's own Questie holds the quest."
 )
+
+// questRewardsAsk is a question about what a single quest gives: the gold, an item, a choice or reputation, with the word quest. A question questRewardAsk or questXPAsk answers is left to them.
+var questRewardsAsk = regexp.MustCompile(`(?i)\bquests?\b[^.?!]{0,60}\b(?:gives?|giving|pays?|paying|grants?|awards?|rewards?|rewarding)\b|\b(?:get|gets|receive|receives|earn|earns|win)\b[^.?!]{0,40}\bfrom\b[^.?!]{0,40}\bquests?\b|\b(?:gold|money|silver|copper)\b[^.?!]{0,12}\brewards?\b[^.?!]{0,30}\bquests?\b|\bquests?\b[^.?!]{0,40}\b(?:best|most|biggest)\b[^.?!]{0,15}\b(?:gold|money|rewards?)\b|\b(?:best|most|biggest)\b[^.?!]{0,15}\b(?:gold|money)\b[^.?!]{0,15}\brewards?\b`)
+
+// questRewardsLoose is the wider form for a quest named by its title: "what does Stolen Silver give", "how much gold does Stolen Silver pay".
+var questRewardsLoose = regexp.MustCompile(`(?i)\b(?:rewards?|pays?|paying|grants?|awards?)\b|\b(?:what|which|how much|how many)\b[^.?!]{0,60}\bgives?\b|\b(?:get|receive)\b[^.?!]{0,20}\bfrom\b`)
 
 // questLimitFacts is the no-data line of each quest giver, turn-in, prerequisite or breadcrumb question the text asks (the first three topics of the quest questions; the minimum level has
 // its own line in limitTopics).
@@ -51,6 +58,9 @@ func questLimitFacts(text string) []string {
 	if questPrereqAsk.MatchString(text) {
 		out = append(out, questPrereqFact)
 	}
+	if questRewardsAsk.MatchString(text) && !questRewardAsk.MatchString(text) && !questXPAsk.MatchString(text) {
+		out = append(out, questRewardsFact)
+	}
 	return out
 }
 
@@ -61,7 +71,7 @@ const questTitleMinRune = 8
 // does not already give. The prerequisite line is left out for a quest that sits in one of the dataset's quest lines, whose order the quest tool gives. "" when the text names no quest of
 // quests_observed or asks none of these things.
 func NamedQuestFacts(ds store.DataStore, text string) string {
-	if ds == nil || !(questLevelLoose.MatchString(text) || questGiverLoose.MatchString(text) || questTurnInLoose.MatchString(text) || questPrereqLoose.MatchString(text)) {
+	if ds == nil || !(questRewardsLoose.MatchString(text) || questLevelLoose.MatchString(text) || questGiverLoose.MatchString(text) || questTurnInLoose.MatchString(text) || questPrereqLoose.MatchString(text)) {
 		return ""
 	}
 	ids := namedQuests(ds, text)
@@ -79,6 +89,7 @@ func NamedQuestFacts(ds store.DataStore, text string) string {
 			want = append(want, line)
 		}
 	}
+	add(questRewardsLoose.MatchString(text) && !questRewardAsk.MatchString(text) && !questXPAsk.MatchString(text), questRewardsFact)
 	add(questLevelLoose.MatchString(text), questMinLevelFact)
 	add(questGiverLoose.MatchString(text), questGiverFact)
 	add(questTurnInLoose.MatchString(text), questTurnInFact)
