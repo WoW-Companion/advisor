@@ -12,11 +12,11 @@ import (
 // a battleground mount comes from, what a battleground faction's reputation gives, how honor is earned and lost, which battleground to queue, and where a world boss spawns and what
 // it drops, beside the dataset and the game, with no network. It adds to the PvP benchmark (battleground entry levels, rations, honor vendors, rank gear by faction): the questions
 // that name a rank piece by its rank ("Warlord's Plate Headpiece"), an insignia or PvP trinket, honor farming and decay, the battleground reputations and their reward items, and the
-// six Classic world bosses. The dataset holds no battleground, honor, rank, reputation or world-boss row (its npcs hold no world boss; instance_bosses holds instance encounters
-// only), so each case checks that the advisor says so and states none; the dataset's gap itself is a "(data)" row. make offline-benchmark runs it; WOWC_BENCH_REPORT receives the tables.
+// six Classic world bosses. The dataset holds no battleground, honor, rank or reputation row, and a world boss only as a raid encounter (instance_bosses names it; the
+// instance has no entrance, zone or level and no creature is linked, so no spawn, respawn or loot), so each case checks that the advisor says so and states none. make offline-benchmark runs it; WOWC_BENCH_REPORT receives the tables.
 
 const (
-	phBossSrc  = "dataset npcs and instance_bosses (no world boss row: the six are no instance encounter and no npcs row holds a zone or classification); game: Warcraft Wiki, World bosses (Azuregos in Azshara, Lord Kazzak in the Blasted Lands, Emeriss in Duskwood, Lethon in the Hinterlands, Taerar in Ashenvale, Ysondre in Feralas; level 60 elites)"
+	phBossSrc  = "dataset instances and instance_bosses (the six are raid encounters of The Tainted Scar, Storm Cliffs and Nightmare Grove, with no entrance, zone, level, creature or loot row); game: Warcraft Wiki, World bosses (Azuregos in Azshara, Lord Kazzak in the Blasted Lands, Emeriss in Duskwood, Lethon in the Hinterlands, Taerar in Ashenvale, Ysondre in Feralas; level 60 elites)"
 	phRepSrc   = "dataset has no faction or reputation row; game: Warcraft Wiki battleground reputations (Stormpike Guard and Frostwolf Clan: Alterac Valley; Silverwing Sentinels and Warsong Outriders: Warsong Gulch; League of Arathor and The Defilers: Arathi Basin)"
 	phRankSrc  = "dataset items (name, required_level, binding; no honor cost, rank or vendor row); game: Warcraft Wiki PvP ranks, the rank gear sold by the faction's quartermasters for honor"
 	phHonorSrc = "dataset has no honor, honor decay, honorable kill or rank row; game: Warcraft Wiki Honor (honor is earned from honorable kills and battleground objectives, and the rank decays when it is not kept up)"
