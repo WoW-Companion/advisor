@@ -50,6 +50,14 @@ func CreatureFacts(ds store.DataStore, text string) string {
 			if err != nil {
 				continue
 			}
+			if plural := strings.TrimSuffix(k, "s"); plural != k && n > 1 && len(hits) == 0 { // "the Bluegill Raiders": one creature's name in the plural
+				lookups++
+				hits, _, err = names.Find(ds, names.Npcs, strings.TrimSuffix(phrase, "s"), 3)
+				if err != nil {
+					continue
+				}
+				k = plural
+			}
 			found := false
 			for _, h := range hits {
 				if names.Normalize(h.Name) == k {

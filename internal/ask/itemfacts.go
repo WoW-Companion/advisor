@@ -12,7 +12,7 @@ import (
 )
 
 // tooltipWords make a question one about an item's tooltip: its levels, its binding, or whether it can be traded, mailed, auctioned or stacked.
-var tooltipWords = regexp.MustCompile(`(?i)\b(trade|trading|tradeable|tradable|mail|mailed|mailing|soulbound|bound|bind|binds|bop|boe|auction|ah|sell|sells|selling|sold|vendor|vendors|vendoring|vendored|price|prices|worth|cost|costs|buy|buys|buying|purchase|charge|charges|tooltip|item level|ilvl|required level|requires|level|stack|stacks|stacking|stackable|unique|quest items?)\b`)
+var tooltipWords = regexp.MustCompile(`(?i)\b(trade|trading|tradeable|tradable|mail|mailed|mailing|soulbound|bound|bind|binds|bop|boe|auction|ah|sell|sells|selling|sold|vendor|vendors|vendoring|vendored|price|prices|priced|worth|cost|costs|how much|gold|silver|copper|cheap|cheaper|cheapest|expensive|pricey|afford|affordable|buy|buys|buying|purchase|charge|charges|tooltip|item level|ilvl|required level|requires|level|stack|stacks|stacking|stackable|unique|quest items?)\b`)
 
 // ItemTooltipFacts is the tooltip for each item the question links by [name]: item level, required level, binding and what the binding
 // lets a player do with it, from the dataset row. "" for a question that is not about those or that links no item. An item the dataset does
@@ -78,6 +78,7 @@ var (
 		regexp.MustCompile(`(?i)\b` + mountKind + ` (?:trainers?|vendors?|masters?|breeders?|instructors?|merchants?)\b`),
 		regexp.MustCompile(`(?i)\b(?:costs?|prices?|how much|buy|buying|purchase|purchasing|sold|sells?)\b[^.?!]{0,30}\b` + mountKind + `\b`),
 		regexp.MustCompile(`(?i)\b` + mountKind + `\b[^.?!]{0,30}\b(?:costs?|prices?|how much|cost)\b`),
+		regexp.MustCompile(`(?i)\b(?:get|obtain|find|learn)\b[^.?!]{0,20}\b(?:horses?|skeletal horses?|stallions?|palominos?|mares?|mechanostriders?|striders?)\b`),
 	}
 	mountPossessive = regexp.MustCompile(`(?i)\b` + mountKind + `'s?\b`)
 	ridingPetWords  = regexp.MustCompile(`(?i)\b(?:pets?|tam(?:e|es|ed|ing)|feed\w*|food|diet|beast mastery|stables?|stabled)\b`)
@@ -482,7 +483,7 @@ var weatherAsk = regexp.MustCompile(`(?i)\b(weather|rain|raining|snowing|foggy|d
 
 // zoneLevelAsk is a question about the level a zone is meant for; the zone is a "zone" word or a zone the advisor knows by name.
 var (
-	zoneLevelAsk = regexp.MustCompile(`(?i)\b(what|which)\b.{0,20}\blevels?\b|\blevel (range|bracket)s?\b|\b(recommended|suggested|suitable|appropriate) levels?\b|\blevels? (is|are) (the )?(zone|area)\b`)
+	zoneLevelAsk = regexp.MustCompile(`(?i)\b(what|which)\b.{0,20}\blevels?\b|\blevel (range|bracket)s?\b|\b(recommended|suggested|suitable|appropriate) levels?\b|\blevels? (is|are) (the )?(zone|area)\b|\bhow (?:high|low)\b.{0,20}\blevels?\b|\b(?:minimum|maximum|lowest|highest) levels?\b|\b(?:levell?|lvl|lv)\.? ?\d{1,2}(?:\s?-\s?\d{1,2})? (?:zones?|areas?)\b|\b(?:levell?|lvl)\b.{0,30}\b(?:to|before) (?:enter|go to|go into|visit|travel to|get into)\b`)
 	zoneWord     = regexp.MustCompile(`(?i)\b(zones?|areas?)\b`)
 )
 
@@ -505,9 +506,11 @@ var (
 		regexp.MustCompile(`(?i)\bwhere'?s? (?:the )?(?:good|best|great)\b[^.?!]{0,25}\b(?:xp|exp|experience|quests?|grinding)\b[^.?!]{0,25}\b` + zoneLvl),
 	}
 	// zoneFitAsk asks whether a zone suits a level; it needs a zone in the question.
-	zoneFitAsk = regexp.MustCompile(`(?i)\b(?:is|are)\b[^.?!]{0,50}\b(?:good|ok|okay|fine|suitable|right|too (?:high|low|hard|easy)|worth)\b[^.?!]{0,25}\b(?:for|at)\b[^.?!]{0,25}\b(?:(?:levell?|lvl|lv)\.? ?\d{1,2}|(?:levell?ing|questing|grinding|farming)\b[^.?!]{0,6}\bat \d{1,2})\b`)
+	zoneFitAsk = regexp.MustCompile(`(?i)\b(?:is|are)\b[^.?!]{0,50}\b(?:good|ok|okay|fine|suitable|right|too (?:high|low|hard|easy)|worth)\b[^.?!]{0,25}\b(?:for|at)\b[^.?!]{0,25}\b(?:(?:levell?|lvl|lv)\.? ?\d{1,2}|(?:levell?ing|questing|grinding|farming)\b[^.?!]{0,6}\bat \d{1,2})\b|\b(?:is|are)\b[^.?!]{0,40}\b(?:for|meant for|made for|designed for|aimed at)\b[^.?!]{0,8}\b(?:levell?|lvl|lv)\.? ?\d{1,2}\b`)
 	// zoneAfterAsk asks which zone follows the one the player is leaving ("which zone comes after Elwynn Forest", "where do I go after Durotar"); it needs a zone in the question.
-	zoneAfterAsk = regexp.MustCompile(`(?i)\b(?:where|which|what)\b[^.?!]{0,50}\b(?:after|following|past|beyond|done with|finished with|outgrow\w*|leaving)\b|\bnext (?:zones?|areas?)\b`)
+	zoneAfterAsk = regexp.MustCompile(`(?i)\b(?:where|which|what)\b[^.?!]{0,50}\b(?:after|following|past|beyond|done with|finished with|outgrow\w*|leaving)\b|\bnext (?:zones?|areas?)\b|\bwhen\b[^.?!]{0,30}\b(?:leave|move on|outgrow\w*|move from|stop questing in)\b`)
+	// zoneMobsAsk asks where creatures of a level are, which a zone's level answers.
+	zoneMobsAsk = regexp.MustCompile(`(?i)\b(?:where|which|what)\b[^.?!]{0,30}\b(?:levell?|lvl|lv)\.? ?\d{1,2}\s+(?:mobs?|monsters?|creatures?|enemies)\b`)
 	// zonesForLevel is "leveling zones for level 55-60": a zone word, then a level.
 	zonesForLevel = regexp.MustCompile(`(?i)\b(?:zones?|areas?)\b[^.?!]{0,10}\b(?:for|at)\b[^.?!]{0,10}\b(?:levell?s?|lvl|lv)\.? ?\d{1,2}\b`)
 	zoneNot       = regexp.MustCompile(`(?i)\b(?:skill|mining|herbalism|herbs?|skinning|fishing|cooking|first aid|alchemy|blacksmithing|engineering|enchanting|leatherworking|tailoring|lockpicking|riding|professions?|find|get|buy|learn|train|pick up|obtain|loot|drops?|items?|gear|spells?)\b`)
@@ -523,7 +526,7 @@ func zoneWhereLooseAsk(text string) bool {
 			return true
 		}
 	}
-	return zonesForLevel.MatchString(text) || zoneAfterAsk.MatchString(text) && learn.ZoneIn(text) || zoneFitAsk.MatchString(text) && (zoneWord.MatchString(text) || learn.ZoneIn(text))
+	return zonesForLevel.MatchString(text) || zoneMobsAsk.MatchString(text) || zoneAfterAsk.MatchString(text) && learn.ZoneIn(text) || zoneFitAsk.MatchString(text) && (zoneWord.MatchString(text) || learn.ZoneIn(text))
 }
 
 // startAreaAsk is a question about where a race or class begins the game: "where do night elves start", "what is the starting zone for Tauren", "which race starts in Dun Morogh". A quest, a
