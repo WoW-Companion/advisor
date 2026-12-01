@@ -191,6 +191,8 @@ var limitTopics = []struct {
 		"Drop chances and world drops: the game data holds no drop table, no guaranteed or bonus drop and no world drop flag, no loot level range and no creature's level for most drops; it holds the share of kills players saw drop an item (loot_sources: drops, kills and the share, for the creatures players reported) and nothing for a creature nobody reported. Say so; give a chance only as \"seen on N% of M kills\", never a fixed percentage from memory, and call an item a random world drop only when many creatures carry it."},
 	{questRewardAsk,
 		questRewardFact},
+	{currencyAsk,
+		currencyFact},
 	{potionAsk,
 		"Potions, elixirs and flasks: the game data holds no potion cooldown (shared or per potion), no elixir or flask duration, no battle or guardian category, no stacking, replacement or shared-slot rule and no effect text (an item row has a name, levels, binding, quality and prices only). Say so; give no cooldown, duration, category or stacking rule from memory. What the data does hold is the item's required level, binding and vendor price, and which recipe makes it."},
 }
@@ -268,7 +270,7 @@ var cookingAsk = regexp.MustCompile(`(?i)\b(?:cooking ?fires?|camp ?fires?|well 
 var goldMaking = regexp.MustCompile(`(?i)\b(make|making|makes|earn|earning|earns|farm|farming)\b.{0,25}\b(gold|money)\b|\bgold[- ]?(making|per hour|an hour|farm\w*|guide|tips)\b|\b(profit|profits|profitable|profiting|margins?|money[- ]?making|flip|flipping|undercut\w*)\b|\b(best|most)\b.{0,30}\b(gold|money)\b|\b(gold|money)\b.{0,30}\b(per hour|an hour|each hour|hourly)\b|\bwhat sells (best|well|fast)\b|\bworth (crafting|making|selling|farming|gathering)\b`)
 
 // goldFees is a question about the gold cap, a repair bill, a respec or a guild bank.
-var goldFees = regexp.MustCompile(`(?i)\bgold cap\b|\b(max|maximum|most|limit)\b.{0,15}\b(gold|money)\b.{0,15}\b(carry|hold|have)\b|\bhow much (gold|money)\b.{0,20}\b(carry|hold)\b|\brepair\w*\b.{0,30}\b(costs?|price|fees?|bills?|how much)\b|\b(costs?|price|how much)\b.{0,30}\brepair\w*\b|\brespec\w*\b.{0,30}\b(costs?|price|how much|gold)\b|\b(costs?|price|how much)\b.{0,30}\brespec\w*\b|\bguild bank\b`)
+var goldFees = regexp.MustCompile(`(?i)\b(?:gold|silver|copper|money) (?:cap|limit)\b|\bgold cap\b|\b(max|maximum|most|limit)\b.{0,15}\b(gold|money)\b.{0,15}\b(carry|hold|have)\b|\bhow much (gold|money)\b.{0,20}\b(carry|hold)\b|\brepair\w*\b.{0,30}\b(costs?|price|fees?|bills?|how much)\b|\b(costs?|price|how much)\b.{0,30}\brepair\w*\b|\brespec\w*\b.{0,30}\b(costs?|price|how much|gold)\b|\b(costs?|price|how much)\b.{0,30}\brespec\w*\b|\bguild bank\b`)
 
 // holidayAsk is a question about a holiday or world event: one the advisor lists by name, a Darkmoon Faire, or "holiday" or "world event" words.
 var holidayAsk = regexp.MustCompile(`(?i)\b(holidays?|world events?|seasonal events?|darkmoon faire|midsummer|fire festival|hallow'?s end|winter'?s? veil|lunar festival|love is in the air|noblegarden|children'?s week|harvest festival|brewfest)\b`)
@@ -420,6 +422,13 @@ var setBonusAsk = regexp.MustCompile(`(?i)\bset bonus(?:es)?\b|\bset effects?\b|
 
 // dropRateAsk is a question about a drop chance, a guaranteed drop or a world drop.
 var dropRateAsk = regexp.MustCompile(`(?i)\bworld drops?\b|\bdrop (?:rates?|chances?|tables?)\b|\b(?:guaranteed|bonus)\b.{0,20}\bdrops?\b|\bdrops?\b.{0,25}\b(?:guaranteed|every time|always)\b|\bhow (?:many|often|likely)\b.{0,30}\b(?:kills?|runs?|tries|attempts?)\b.{0,30}\bdrops?\b|\bchance\b.{0,25}\b(?:to drop|drops?|of dropping)\b|\b(?:to drop|drops?|dropping)\b.{0,25}\bchance\b|\bwhat (?:percent|percentage|%)\b.{0,30}\bdrops?\b`)
+
+// currencyFact is said for a question about a token, coin, mark or card a reward costs, or how many one can hold.
+const currencyFact = "Tokens and currencies: the game data holds no currency, token, coin, mark or card: no Scourgestone, Coin of Zul'Gurub, bijou, idol, Righteous Orb, Zandalarian token, Darkmoon card or badge, no amount of one that a reward or vendor asks for and no limit on how many a character holds; an item row holds a gold price only (the buy price and a vendor's price). " +
+	"Say so; give no token count, currency cap or exchange rate from memory."
+
+// currencyAsk is a question about a token or currency: its name, what it buys, how many a reward costs or how many can be held.
+var currencyAsk = regexp.MustCompile(`(?i)\b(?:scourgestones?|coins? of zul'?gurub|zul'?gurub coins?|zg coins?|zandalarian (?:honou?r )?(?:tokens?|coins?)|hakkari bijous?|bijous?|righteous orbs?|valor tokens?|dungeon tokens?|honou?r tokens?|badges? of (?:justice|honou?r)|cenarion (?:circle )?insignia|currenc(?:y|ies)|tokens? (?:count|cap|limit))\b|\b(?:tokens?|coins?)\b.{0,30}\b(?:can i (?:hold|carry|have)|cap|limit|maximum|at once|do i need|are needed|does it cost|to buy)\b`)
 
 // questRewardGapMarker starts the gap note for quest-line rewards and faction choices.
 const questRewardGapMarker = "Quest-line rewards and faction choices:"

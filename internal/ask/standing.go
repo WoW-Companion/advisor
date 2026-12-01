@@ -8,7 +8,16 @@ import (
 )
 
 // standingWords make a question one about reputation: a faction's standing, what a standing unlocks, or how to earn it.
-var standingWords = regexp.MustCompile(`(?i)\b(reputations?|reps?|standings?|friendly|honou?red|revered|exalted|unfriendly|hostile|hated|grind(?:ing)? reps?)\b`)
+var standingWords = regexp.MustCompile(`(?i)\b(reputations?|reps?|standings?|friendly|honou?red|revered|exalted|unfriendly|hostile|hated|grind(?:ing)? reps?|renown)\b|` + factionUnlockAsk)
+
+// factionUnlockAsk is a question about what a faction gives or asks without the word reputation: a faction named beside unlocking its quartermaster,
+// buying its goods, or being liked by it ("how do I unlock the Timbermaw Hold quartermaster", "can I buy the Thorium Brotherhood plans", "how do I get
+// Stormwind guards to like me again"). A city or race faction (Stormwind, Orgrimmar) counts only beside the words about being liked or a discount,
+// since a city's name is in a great many other questions.
+const factionUnlockAsk = `\b(?:argent dawn|timbermaw|cenarion circle|thorium brotherhood|hydraxian waterlords|zandalar tribe|brood of nozdormu|bloodsail buccaneers|steamwheedle cartel|ravenholdt|wintersaber|frostwolf clan|stormpike guard|warsong outriders|silverwing sentinels|league of arathor|the defilers|shen'?dralar)\b[^.?!]{0,60}\b(?:quartermasters?|unlock\w*|lik(?:e|ed|es)|favou?r|discounts?|plans?|patterns?|recipes?|buy|sells?|vendors?|tabards?|insignia|commission|valor|rewards?)\b|` +
+	`\b(?:quartermasters?|unlock\w*|discounts?|buy|sells?|vendors?|lik(?:e|ed) by)\b[^.?!]{0,50}\b(?:argent dawn|timbermaw|cenarion circle|thorium brotherhood|hydraxian waterlords|zandalar tribe|brood of nozdormu|bloodsail buccaneers|steamwheedle cartel|ravenholdt)\b|` +
+	`\b(?:stormwind|ironforge|darnassus|gnomeregan(?: exiles)?|orgrimmar|thunder bluff|undercity|darkspear(?: trolls)?)\b[^.?!]{0,40}\b(?:lik(?:e|ed|es) me|liked by|discounts?|guards?|quartermasters?|unlock\w*)\b|` +
+	`\b(?:lik(?:e|ed) by|discounts?|unlock\w*)\b[^.?!]{0,30}\b(?:stormwind|ironforge|darnassus|gnomeregan|orgrimmar|thunder bluff|undercity|darkspear)\b`
 
 // NoStandingGrindFacts is said for a reputation question: the game data holds no faction, no standing a vendor or an item asks for and
 // no reputation grind route, so the advisor names none.
