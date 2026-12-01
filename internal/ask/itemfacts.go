@@ -12,7 +12,7 @@ import (
 )
 
 // tooltipWords make a question one about an item's tooltip: its levels, its binding, or whether it can be traded, mailed, auctioned or stacked.
-var tooltipWords = regexp.MustCompile(`(?i)\b(trade|trading|tradeable|tradable|mail|mailed|mailing|soulbound|bound|bind|binds|bop|boe|auction|ah|sell|sells|selling|sold|vendor|price|worth|tooltip|item level|ilvl|required level|requires|level|stack|stacks|stacking|unique)\b`)
+var tooltipWords = regexp.MustCompile(`(?i)\b(trade|trading|tradeable|tradable|mail|mailed|mailing|soulbound|bound|bind|binds|bop|boe|auction|ah|sell|sells|selling|sold|vendor|vendors|vendoring|vendored|price|prices|worth|cost|costs|buy|buys|buying|purchase|charge|charges|tooltip|item level|ilvl|required level|requires|level|stack|stacks|stacking|stackable|unique|quest items?)\b`)
 
 // ItemTooltipFacts is the tooltip for each item the question links by [name]: item level, required level, binding and what the binding
 // lets a player do with it, from the dataset row. "" for a question that is not about those or that links no item. An item the dataset does
@@ -30,6 +30,9 @@ func ItemTooltipFacts(ds store.DataStore, text string) string {
 			row, _ = ds.Get("items", hits[0].ID)
 		}
 		tip, ok := gear.ItemTooltip(row)
+		if ok {
+			tip.VendorRows = vendorRowCount(ds, hits[0].ID)
+		}
 		if !ok {
 			lines = append(lines, "- "+name+": the dataset has no row for this item, so its levels, binding and whether it can be traded are not known")
 			continue
@@ -40,6 +43,15 @@ func ItemTooltipFacts(ds store.DataStore, text string) string {
 		return ""
 	}
 	return "Item tooltips (from the item rows; answer from these, not from memory):\n" + strings.Join(lines, "\n")
+}
+
+// vendorRowCount is how many vendor rows list the item, -1 when the table cannot be read.
+func vendorRowCount(ds store.DataStore, id int64) int {
+	rows, err := ds.Filter("vendor_sources", store.Range{Column: "item_id", Min: id, Max: id})
+	if err != nil {
+		return -1
+	}
+	return len(rows)
 }
 
 // classTrainer is a class's trainer by name: "mage trainer", "priest trainers".
@@ -111,7 +123,15 @@ var gearCheckpointAsk = regexp.MustCompile(`(?i)\bwhat (?:gear|armou?r|weapons?|
 var uniqueAsk = regexp.MustCompile(`(?i)\bunique(?:-equipped)?\b|\bonly one\b.*\b(carry|equip|wear|hold)\b|\b(carry|equip|wear|hold)\b.*\bonly one\b|` +
 	`\b(?:wear|equip\w*|put on|use|carry|have|hold)\b.{0,50}\b(?:same|identical|duplicates?|cop(?:y|ies)|twice|two of)\b.{0,30}\b(?:rings?|trinkets?|necklaces?|amulets?)\b|` +
 	`\b(?:same|identical|duplicates?|cop(?:y|ies)|two of)\b.{0,30}\b(?:rings?|trinkets?)\b.{0,40}\b(?:both|each|twice|two|slots?|fingers?|worn|wear|equip\w*)\b|` +
-	`\b(?:two|2|both)\b.{0,12}\b(?:rings?|trinkets?)\b.{0,30}\b(?:same|identical|twice)\b`)
+	`\b(?:two|2|both)\b.{0,12}\b(?:rings?|trinkets?)\b.{0,30}\b(?:same|identical|twice)\b|` +
+	`\b(?:two|2|more than one|multiple|several|a second|another)\b(?: cop(?:y|ies))?(?: of)? \[|\[[^\]]+\].{0,20}\b(?:twice|two copies|more than once|duplicates?)\b`)
+
+// vendorRulesAsk is a question about a vendor's rules rather than one item's price: buying an item back, a reputation discount, whether every vendor charges the same, or a vendor's stock and restock.
+var vendorRulesAsk = regexp.MustCompile(`(?i)\bbuy ?back\b|\b(?:vendors?|merchants?)\b.{0,40}\b(?:discounts?|cheaper|restock\w*|re-?stock\w*|run out|stock)\b|\b(?:discounts?|cheaper)\b.{0,30}\b(?:vendors?|merchants?|reputation|honou?red|friendly|revered|exalted)\b|` +
+	`\b(?:buy|sell|vendor)(?: price)?\b.{0,30}\b(?:price|prices)\b.{0,30}\b(?:same|differ\w*|change\w*|vary|varies|reputation|standing)\b|\bsame price\b.{0,30}\b(?:vendors?|merchants?|everywhere)\b|\b(?:vendors?|merchants?)\b.{0,20}\b(?:same|differ\w*) prices?\b`)
+
+// vendorRulesFact says the data holds one buy and sell price per item and no vendor rule.
+const vendorRulesFact = "Vendor rules: the game data holds one buy price and one sell price for an item (items.buy_price, items.sell_price) and the price a vendor row lists, and whether stock was seen limited; it holds no buyback rule (how many items or how long a vendor keeps a sold item), no reputation discount (what a standing takes off a price), no restock time or stock count, and no rule on which vendors charge a different price. Say so; give no buyback window, discount percentage or restock time from memory."
 
 // shirtAsk is a question about a shirt, or about what a tabard does for the character: "do shirts give stats", "can a warrior wear a shirt", "does a tabard replace my chest armor".
 var shirtAsk = regexp.MustCompile(`(?i)\bshirts?\b|\btabards?\b.{0,60}\b(?:stats?|armou?r|chest|class(?:es)?|slots?|wear|worn|equip\w*|replace\w*|upgrade\w*|better|best)\b|\b(?:wear|equip\w*|put on|replace\w*|which|best|better)\b.{0,40}\btabards?\b`)
@@ -186,8 +206,9 @@ var limitTopics = []struct {
 	{craftCooldownAsk, craftCooldownFact},
 	{regexp.MustCompile(`(?i)\b(?:should|shall) i\b.{0,15}\b(?:buy|get|craft|make|upgrade|replace|have)\b.{0,20}\b` + bagWord + `\b|\b(?:what|which) (?:bags?|bag sizes?|quivers?|ammo ?pouch(?:es)?)\b.{0,30}\b(?:should i|do i|is (?:better|best))\b|\b(?:best|better|good|worth)\b.{0,15}\b(?:bags?|quivers?|ammo ?pouch(?:es)?)\b|\b` + bagWord + `\b.*\b(slots?|size|sizes|space|capacity|big|bigger|biggest|large|larger|largest|many|price|cost|hold|holds|fit|fits|more)\b|\b(slots?|size|capacity|big|bigger|biggest|large|larger|largest|many|price|cost)\b.*\b` + bagWord + `\b`),
 		"Bag and bank size: the game data holds no bag slot count, no backpack, bank or key ring size, no quiver, ammo pouch or special bag (soul, herb, enchanting) size and no bank slot price. Say so; give no slot count or price from memory."},
-	{regexp.MustCompile(`(?i)\bstack(s|ed|ing)?\b|\bhow many\b.*\b(carry|hold|fit)\b`),
+	{regexp.MustCompile(`(?i)\bstack(s|ed|ing|able)?\b|\bhow many\b.*\b(carry|hold|fit)\b|\bhow many\b.{0,40}\b(?:in|per|to) (?:one|a|each|every|the) (?:bag )?(?:slot|stack)\b`),
 		"Stack size: the game data holds no maximum stack size for any item. Say so; give no stack size from memory (the capture's own counts are what the character holds)."},
+	{vendorRulesAsk, vendorRulesFact},
 	{uniqueAsk,
 		"Unique items: the game data holds no unique or unique-equipped flag and no per-character limit on an item. Say so; call no item unique. The advisor's own gear advice offers one copy of a ring or trinket for one slot only, never the same item for both."},
 	{regexp.MustCompile(`(?i)\b(mail|mailbox|mails|postage|cod)\b.*\b(attach\w*|limit|expire\w*|days?|cost|fee|postage|cod|how many|max\w*|return\w*|stay|stays|kept|keep|last|lasts|held|wait|sent|send|sending|arrive|arrives|delay|delivered|delivery|gold|money|soulbound|bound)\b|\b(attach\w*|postage|cod)\b.*\bmail|\b(send|sending|sent|attach\w*)\b.{0,30}\b(through|by|via|in|with) (the )?(mail|mailbox)\b`),
