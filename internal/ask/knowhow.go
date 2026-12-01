@@ -430,7 +430,7 @@ func ground(cc loaded, q Question) Grounding {
 			}
 		}
 	case TopicClass:
-		if s := classFacts(cc.c, cc.ds); s != "" {
+		if s := ClassFacts(cc.c, cc.ds, cl.Subject); s != "" {
 			g.Spells = true
 			b.WriteString(s)
 		}
@@ -469,6 +469,26 @@ func ground(cc loaded, q Question) Grounding {
 	g.Pack = b.String()
 	g.Seen = strings.Contains(g.Pack, character.SeenByYou)
 	return g
+}
+
+// ClassFacts is classFacts for the class a question names: the character's own class list, or, when the question is about another class, that class's first ranks with the
+// level each is learned at up to level 60, so a question about a warlock's spell is never given the character's mage list.
+func ClassFacts(c character.Character, ds store.DataStore, subject string) string {
+	if subject == "" || strings.EqualFold(subject, c.Class) {
+		return classFacts(c, ds)
+	}
+	lv := 60
+	other := character.Character{Class: strings.ToUpper(subject), Faction: c.Faction, Level: &lv}
+	l := levelup.Learned(other, ds, lv)
+	if len(l) == 0 {
+		return ""
+	}
+	var names []string
+	for _, s := range l {
+		names = append(names, fmt.Sprintf("%s (%d)", s.Name, s.Level))
+	}
+	return fmt.Sprintf("Spells a %s learns by level 60, with the level each was first learned at (the first rank; a spell's later ranks are not in this list, so give no rank level from it): %s.\nOnly talk about abilities in this list or ones you are sure exist in WoW Forever.\n",
+		strings.ToLower(subject), strings.Join(names, ", "))
 }
 
 // classFacts lists the class's spells up to the character's level (class_spells), with the saved role.
