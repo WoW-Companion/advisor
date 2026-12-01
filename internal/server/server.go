@@ -1047,7 +1047,7 @@ func New(cfg Config) *mcp.Server {
 	mcp.AddTool(s, &mcp.Tool{
 		Name: "where_to_gather",
 		Description: "Answers 'where can I mine / pick / fish X?' (item) and 'where should I mine / herb / fish at my level?' (kind only) for one captured character (by name; omit if only one): " +
-			"up to 3 zones with the most herb or ore nodes or fishing schools, the character's own zone first, with sample coordinates; places come from the player's QuestieDB and are marked. Lead with the first line of text.",
+			"up to 3 zones with the most herb or ore nodes or fishing schools, the character's own zone first, with sample coordinates; places come from the player's QuestieDB and are marked; with no QuestieDB it lists the zones of the game data's nodes, with no coordinates. Lead with the first line of text.",
 	}, func(_ context.Context, _ *mcp.CallToolRequest, in GatherInput) (*mcp.CallToolResult, gather.Result, error) {
 		f, errResult := load(cfg.SavedVariables)
 		if errResult != nil {
