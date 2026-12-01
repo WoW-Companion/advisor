@@ -747,6 +747,9 @@ func (f *finder) craft() (Path, bool) {
 			sc.Status = Far
 			line := fmt.Sprintf("You're far short: your %s is %d; it needs %d (%d more points). ", prof, have, need, sc.Gap)
 			line += rankNote
+			if rok {
+				line += "The craft itself takes " + matsLine(reagents) + ". "
+			}
 			line += f.otherWays(prof)
 			return Path{Kind: Craft, Line: line, Skill: sc, Recipe: &src, Informational: true, rank: rankOtherCraft}, true
 		}
@@ -763,6 +766,9 @@ func (f *finder) craft() (Path, bool) {
 			}
 		}
 		line += " Then make it; " + learnSentence(src, known, listed)
+		if rok {
+			line += "; the craft itself takes " + matsLine(reagents)
+		}
 		if !f.tradeable() {
 			line += "."
 		} else {

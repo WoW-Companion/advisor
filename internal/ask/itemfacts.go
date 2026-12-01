@@ -85,10 +85,25 @@ var uniqueAsk = regexp.MustCompile(`(?i)\bunique(?:-equipped)?\b|\bonly one\b.*\
 // shirtAsk is a question about a shirt, or about what a tabard does for the character: "do shirts give stats", "can a warrior wear a shirt", "does a tabard replace my chest armor".
 var shirtAsk = regexp.MustCompile(`(?i)\bshirts?\b|\btabards?\b.{0,60}\b(?:stats?|armou?r|chest|class(?:es)?|slots?|wear|worn|equip\w*|replace\w*|upgrade\w*|better|best)\b|\b(?:wear|equip\w*|put on|replace\w*|which|best|better)\b.{0,40}\btabards?\b`)
 
+// specChoiceAsk is a question about a profession specialization: Armorsmith or Weaponsmith (and its Swordsmith, Axesmith and
+// Hammersmith branches), Dragonscale, Elemental or Tribal Leatherworking, Gnomish or Goblin Engineering, or a specialization named beside
+// Blacksmithing or Leatherworking. "Engineering specialization" alone is the gnome racial, so Engineering needs Gnomish or Goblin beside it.
+var specChoiceAsk = regexp.MustCompile(`(?i)\b(?:armou?rsmith\w*|weaponsmith\w*|(?:master )?(?:swordsmith|axesmith|hammersmith)\w*|dragonscale|(?:elemental|tribal) leather\w*|` +
+	`(?:gnomish|goblin)\b.{0,40}\bengineer\w*|engineer\w*\b.{0,40}\b(?:gnomish|goblin)|(?:gnomish|goblin) or (?:gnomish|goblin)|` +
+	`specializ\w+\b.{0,40}\b(?:blacksmith\w*|leatherwork\w*)|(?:blacksmith\w*|leatherwork\w*)\b.{0,40}\bspecializ\w+)\b`)
+
+var engineeringSpec = regexp.MustCompile(`(?i)\bengineering specializations?\b`)
+
+// specChoiceFact says the data holds no profession specialization.
+const specChoiceFact = "Profession specializations: the game data holds no specialization, branch or specialization-trainer row: no list of which branches a profession has, what a branch " +
+	"teaches or gives up, the skill or quest that opens one, where its trainer stands or what it costs. Say so; name no branch's benefit, recipe list or requirement from memory. " +
+	"What it does hold is each recipe's learn skill and where it is learned; a plan leaves a branch's recipes out unless the character knows them."
+
 var limitTopics = []struct {
 	about *regexp.Regexp
 	fact  string
 }{
+	{specChoiceAsk, specChoiceFact},
 	{regexp.MustCompile(`(?i)\b(?:should|shall) i\b.{0,15}\b(?:buy|get|craft|make|upgrade|replace|have)\b.{0,20}\b` + bagWord + `\b|\b(?:what|which) (?:bags?|bag sizes?|quivers?|ammo ?pouch(?:es)?)\b.{0,30}\b(?:should i|do i|is (?:better|best))\b|\b(?:best|better|good|worth)\b.{0,15}\b(?:bags?|quivers?|ammo ?pouch(?:es)?)\b|\b` + bagWord + `\b.*\b(slots?|size|sizes|space|capacity|big|bigger|biggest|large|larger|largest|many|price|cost|hold|holds|fit|fits|more)\b|\b(slots?|size|capacity|big|bigger|biggest|large|larger|largest|many|price|cost)\b.*\b` + bagWord + `\b`),
 		"Bag and bank size: the game data holds no bag slot count, no backpack, bank or key ring size, no quiver, ammo pouch or special bag (soul, herb, enchanting) size and no bank slot price. Say so; give no slot count or price from memory."},
 	{regexp.MustCompile(`(?i)\bstack(s|ed|ing)?\b|\bhow many\b.*\b(carry|hold|fit)\b`),
@@ -381,6 +396,9 @@ func LimitFacts(text string) string {
 	var out []string
 	for _, tp := range limitTopics {
 		q := text
+		if tp.about != specChoiceAsk && specChoiceAsk.MatchString(q) {
+			q = engineeringSpec.ReplaceAllString(specChoiceAsk.ReplaceAllString(q, " "), " ") // a branch named is no racial, weapon or armor question
+		}
 		if tp.about != potionAsk {
 			q = potionStack.ReplaceAllString(q, " ")
 		}
