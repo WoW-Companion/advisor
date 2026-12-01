@@ -636,6 +636,10 @@ func (p *DungeonPick) questiePickups(qx *questie.Index, in questie.Inside, c cha
 	}
 }
 
+// capitalWords are first words of a dungeon's name that are also a capital city: "Stormwind" in a question is the city (its flight master, its auction house), not the Stormwind Stockade.
+// The dungeon is still found by its full name or by "stockade".
+var capitalWords = map[string]bool{"stormwind": true}
+
 // Mentioned is the name of the one dungeon a text names: its full name, else (when it has several
 // words and the first is distinctive) that first word. "" when none matches or the word is shared by
 // several dungeons.
@@ -668,7 +672,7 @@ func Mentioned(ds store.DataStore, qx *questie.Index, text string) string {
 			longest = p.Name
 		}
 		fields := strings.Fields(n)
-		if len(fields) > 1 && len(fields[0]) >= 6 {
+		if len(fields) > 1 && len(fields[0]) >= 6 && !capitalWords[fields[0]] {
 			word[fields[0]] = append(word[fields[0]], p.Name)
 		}
 		for _, f := range slices.Compact(slices.Sorted(slices.Values(fields))) {

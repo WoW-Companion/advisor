@@ -86,7 +86,7 @@ func ridingMoreAsk(text string) bool {
 }
 
 // flightPathAsk is a question about which flight path to discover, where a flight master stands, which nodes connect, or what a node is called.
-var flightPathAsk = regexp.MustCompile(`(?i)\bflight (?:paths?|masters?|points?|nodes?|routes?|connections?)\b|\bflightmasters?\b|\b(?:gryphon|wind ?rider|bat|hippogryph) (?:masters?|handlers?|paths?|routes?)\b|\btaxi (?:paths?|nodes?|masters?)\b`)
+var flightPathAsk = regexp.MustCompile(`(?i)\bflight (?:paths?|masters?|points?|nodes?|routes?|connections?)\b|\bfly(?:ing)? (?:from|between)\b.{0,40}\b(?:to|and)\b|\bcan (?:the )?(?:alliance|horde)\b.{0,15}\bfly\b|\bflightmasters?\b|\b(?:gryphon|wind ?rider|bat|hippogryph) (?:masters?|handlers?|paths?|routes?)\b|\btaxi (?:paths?|nodes?|masters?)\b`)
 
 // transportSideAsk is a question about which faction may ride a boat, zeppelin, tram or airship, or which ports one joins.
 var transportSideAsk = regexp.MustCompile(`(?i)\b(boats?|zeppelins?|ferr(?:y|ies)|airships?|trams?)\b.{0,60}\b(horde|alliance|faction|neutral|both sides|either side|each side|my side|our side|other side)\b|\b(horde|alliance|faction|neutral|both sides|either side|each side|other side)\b.{0,60}\b(boats?|zeppelins?|ferr(?:y|ies)|airships?|trams?)\b|\bwhich (?:boats?|zeppelins?|ferr(?:y|ies)|airships?)\b|\bwhere (?:does|do) the (?:boats?|zeppelins?|ferr(?:y|ies)|airships?)\b.{0,30}\bgo\b`)
@@ -163,6 +163,15 @@ const rankPieceAsk = `\b(?:marshal|warlord|champion|commander|lieutenant command
 // honorMechanicsAsk is a question about earning, losing or counting honor: farming it, its decay, honorable kills, rank points.
 const honorMechanicsAsk = `\b(?:farm\w*|grind\w*|lose|losing|decay\w*|gain\w*)\b.{0,25}\bhonou?r\b|\bhonou?r\b.{0,30}\b(?:decay\w*|farm\w*|per (?:hour|week|day)|each (?:week|day))\b|\bhonou?rable kills?\b`
 
+// raceClassAccessAsk is a question about which race may play a class, which classes a race has, which faction may enter a city or use its services, or which faction a town belongs to.
+var raceClassAccessAsk = regexp.MustCompile(`(?i)\b(?:races?|tauren|taurens|orcs?|trolls?|undead|forsaken|humans?|dwarf|dwarves|dwarven|gnomes?|night ?elf|night ?elves|draenei|blood ?elf|blood ?elves)\b.{0,25}\b(?:be|play|become|make|roll|choose|pick)\b.{0,15}\b(?:an? |the )?(?:warrior|paladin|hunter|rogue|priest|shaman|mage|warlock|druid)s?\b|` +
+	`\b(?:which|what) (?:races?|classes) (?:can|may|are|could|does)\b|\b(?:which|what) classes? (?:can|may) (?:a|an) \w+|` +
+	`\b(?:can|may|could)\b.{0,12}\b(?:the )?(?:horde|alliance)\b.{0,25}\b(?:enter|visit|use|go (?:in|into|to)|walk|access|get into|ride)\b|\buse\b.{0,40}\bas an? (?:horde|alliance)\b|` +
+	`\bwhich faction\b.{0,30}\b(?:does|is|owns?|controls?|belong\w*|run)\b`)
+
+// raceClassAccessFact says the data holds no race, race-class or city-access row.
+const raceClassAccessFact = "Race, class and faction access: the game data holds no race table, no race and class combination (which races may play which class), and no rule on which faction may enter a city or use its services or on which faction a town belongs to. Say so; state no race and class pairing, no city or town access rule and no faction of a town from memory. What the advisor knows is the race, class and faction the capture reports for the character, and the side a quest was reported under (quests_observed)."
+
 var limitTopics = []struct {
 	about *regexp.Regexp
 	fact  string
@@ -201,6 +210,7 @@ var limitTopics = []struct {
 		"Travel times: the game data holds no hearthstone cooldown, no boat, zeppelin or tram schedule or ride time, and no flight path fare or flight time. Say so; give no cooldown, schedule, fare or duration from memory. The routes and minute estimates a plan shows come from the advisor's own hand-written travel list, not from the game data."},
 	{transportSideAsk,
 		"Boats and zeppelins: the game data holds no boat, zeppelin, tram or airship row: no list of ports, no list of which ports a route joins and no faction that may ride one. Say so; name no port, route or faction from memory. What the advisor has is its own short hand-written list that words the route steps of a plan (the Horde zeppelins, the Alliance boats and the Ratchet to Booty Bay boat both sides share); the route step a plan shows is the answer to a route question."},
+	{raceClassAccessAsk, raceClassAccessFact},
 	{ridingAsk, ridingFact},
 	{flightPathAsk,
 		"Flight paths: the game data holds no flight path, flight master or flight node row: no list of which nodes exist, where a flight master stands, which nodes link to which, or the order to discover them in. Say so; name no node, link, fare or order from memory. What the advisor does have is the flight masters the character opened (the capture) and a short hand-written list of the direct flights to each class trainer city."},
@@ -501,7 +511,7 @@ var potionAsk = regexp.MustCompile(`(?i)\b(?:battle|guardian) (?:elixirs?|flasks
 var potionStack = regexp.MustCompile(`(?i)\bstack\w*\b.{0,30}\b(?:with|together|alongside|on top of)\b.{0,40}\b(?:potions?|elixirs?|flasks?|battle|guardian)\b|\b(?:potions?|elixirs?|flasks?)\b.{0,40}\bstack\w*\b.{0,30}\b(?:with|together|alongside|on top of|each other|another|other)\b|\b(?:battle|guardian) (?:elixirs?|flasks?)\b.{0,30}\bstack\w*|\bstack\w*\b.{0,30}\b(?:battle|guardian)\b`)
 
 // LimitFacts says what the game data does not hold about bags, banks, stacks, unique items, mail, the Auction House, gold making and gold fees, the trade window,
-// holiday events, weather and time of day, quest XP rewards, elite and group quests, a quest's minimum level, escort and timed quests, quests that start from an item, race, class and faction limits on quests, zone levels, a hunter's pet diet, abilities and taming, boss abilities, raid lockouts, dungeon difficulty, group roles and threat, battlegrounds, honor ranks and honor mechanics, PvP rank pieces and insignia, world bosses, travel times, riding and mounts, class trainer prices, racial traits, capital city services, faction leaders, class reagents, soul shards, totems and summoning rituals, bandage and anti-venom effects, lockpicking, cooking fires and food effects and macros, for a question that asks about one. "" for any other question.
+// holiday events, weather and time of day, quest XP rewards, elite and group quests, a quest's minimum level, escort and timed quests, quests that start from an item, race, class and faction limits on quests, zone levels, a hunter's pet diet, abilities and taming, boss abilities, raid lockouts, dungeon difficulty, group roles and threat, battlegrounds, honor ranks and honor mechanics, PvP rank pieces and insignia, world bosses, travel times, race and class combinations and faction access, riding and mounts, class trainer prices, racial traits, capital city services, faction leaders, class reagents, soul shards, totems and summoning rituals, bandage and anti-venom effects, lockpicking, cooking fires and food effects and macros, for a question that asks about one. "" for any other question.
 func LimitFacts(text string) string {
 	text = mailArmor.ReplaceAllStringFunc(rainOfFire.ReplaceAllString(valleyOfHonor.ReplaceAllString(rockscaleCod.ReplaceAllString(text, " rockscale-fish "), " "), " "), func(m string) string { return strings.ReplaceAll(m, "mail", "chainarmor") })
 	var out []string
