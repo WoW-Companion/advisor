@@ -370,6 +370,42 @@ var goldFees = regexp.MustCompile(`(?i)\b(?:gold|silver|copper|money) (?:cap|lim
 // holidayAsk is a question about a holiday or world event: one the advisor lists by name, a Darkmoon Faire, or "holiday" or "world event" words.
 var holidayAsk = regexp.MustCompile(`(?i)\b(holidays?|world events?|seasonal events?|darkmoon faire|midsummer|fire festival|hallow'?s end|winter'?s? veil|lunar festival|love is in the air|noblegarden|children'?s week|harvest festival|brewfest|(?:stranglethorn )?fishing extravaganza|extravaganza)\b`)
 
+// phaseFact says the data holds no phase, patch, release, expansion or removal row.
+const phaseFact = "Content phases, releases and expansion cutoffs: the game data holds no phase, patch, release date, expansion, season or removal row and no cutoff: nothing says which phase or expansion a raid, dungeon, item, recipe, vendor, mount, battleground or event belongs to, whether it is open yet or when it opens, or whether it was removed or is limited to a season. " +
+	"A row in the data (a dungeon, an item, a recipe, a vendor offer) says only that the client lists it, not that it is available in the player's phase; the instances table also lists season-specific maps (Demon Fall Canyon, Karazhan Crypts) beside the classic ones, with no level range. " +
+	"Say so; name no phase, patch, release date or expansion cutoff, and call nothing available, unreleased, removed or seasonal from memory. What the advisor does know is the client version, build and TOC the capture reports (the Client line), the holiday windows of its own table (the 'Running today' lines) and what the character has seen in the game."
+
+var (
+	// phaseNamed is a numbered or named phase, or a "which phase" question: a release phase of the game's content.
+	phaseNamed = regexp.MustCompile(`(?i)\bphases?\s*(?:\d+|one|two|three|four|five|six|seven|eight|i{1,3}|iv|vi{0,3})\b|\b(?:which|what|current|next|later|earlier|latest|new|my|this|that) phase\b|\bphases\b`)
+	// phaseScope are words that ask about the game's release stage on their own: an expansion, a patch, a season, a cutoff or a release schedule.
+	phaseScope = regexp.MustCompile(`(?i)\bexpansions?\b|\bxpacs?\b|\b(?:which|what|current|latest|new|next) patch\b|\bpatch \d|\bseason of (?:mastery|discovery)\b|\b(?:anniversary|progression|era) (?:realms?|servers?)\b|\bcontent (?:cut-?offs?|schedule|releases?|drops?)\b|\brelease (?:dates?|schedule)\b|\bburning crusade\b|\btbc\b|\bwrath of the lich king\b|\bwotlk\b|\bcataclysm\b|\bmists of pandaria\b|\bwarlords of draenor\b|\bshadowlands\b|\bdragonflight\b|\bwar within\b`)
+	// phaseRelease are the words of a question whether content is out, open, released, removed or still in the game.
+	phaseRelease = regexp.MustCompile(`(?i)\breleas(?:e|es|ed|ing)\b|\b(?:comes?|came|coming) out\b|\bout yet\b|\b(?:go|goes|went|going) live\b|\blive yet\b|\bopen(?:s|ed)? yet\b|\b(?:yet available|available yet)\b|\bavailable (?:at launch|in (?:this|my|the|that) (?:phase|expansion|patch|season|realm|server))\b|\bunlock(?:s|ed)? yet\b|\bin the game (?:yet|now|anymore|any more)\b|\b(?:added|introduced) (?:to|in|into) the game\b|\bremoved\b.{0,25}\b(?:game|patch|expansion|phase)\b|\b(?:game|patch)\b.{0,25}\bremoved\b|\bno longer (?:in the game|available|obtainable|exists?|sold|drops?|learnable|craftable|there)\b|\bstill (?:in the game|available|obtainable|exists?|sold|learnable|craftable|drops?|there|around)\b|\bdiscontinued\b|\bunavailable\b|\bnot (?:yet )?(?:released|available|out)\b`)
+	// phaseLater is content of a later stage of the game than the classic dungeons and raids; it counts with a word of availability.
+	phaseLater = regexp.MustCompile(`(?i)\boutland\b|\bnorthrend\b|\bkarazhan\b|\bsunwell\b|\bblack temple\b|\bulduar\b|\bicecrown\b|\bdeath knights?\b|\bdemon hunters?\b|\bdalaran\b|\bshattrath\b|\bjewelcrafting\b|\binscription\b|\bflying mounts?\b|\bheroic dungeons?\b|\bdungeon finder\b|\barenas?\b|\bpandaren\b`)
+	// phaseInstance is a dungeon, raid or battleground the data lists, or a season-specific map it lists; with the words of a question whether it is available, released, open or removed it asks for its phase.
+	phaseInstance  = regexp.MustCompile(`(?i)\b(?:` + instanceNames + `|ahn'?qiraj|alterac valley|warsong gulch|arathi basin|battlegrounds?|demon fall canyon|karazhan crypts|the crystal vale|the tainted scar|storm cliffs|nightmare grove|scarlet enclave|shadow hold|starfall barrow den|emerald dream|caverns of time|old hillsbrad|black morass)\b`)
+	phaseOpenWords = regexp.MustCompile(`(?i)\b(?:available|availability|released|playable|accessible|enabled|removed|retired|deprecated|gone)\b|\b(?:is|are|was|were)\b[^.?!]{0,40}\bopen(?:ed)?\b`)
+	phaseByLevel   = regexp.MustCompile(`(?i)\b(?:at|by|from|for|until|before|above|below) (?:level|lvl) ?\d|\blevel ?\d|\bwhat level\b`)
+	// phaseAvail are the words that ask whether such content exists in the game.
+	phaseAvail = regexp.MustCompile(`(?i)\b(?:available|availability|accessible|playable|exists?|in the game|in game|is there|are there|can (?:i|we) (?:make|roll|play|create|do|go|enter|get|fly)|does (?:the|this) game have|do we have)\b`)
+)
+
+// phaseAsk is a question about a phase, a release, an expansion cutoff or whether content was removed: "what phase", "is it out yet", "is it still in the game", "is Outland available".
+// A boss's phase (the phases of a fight) is no such question unless the words of a release come with it.
+func phaseAsk(text string) bool {
+	text = currentText(text)
+	if phaseRelease.MatchString(text) {
+		return true
+	}
+	if phaseNamed.MatchString(text) {
+		return !encounterAsk.MatchString(text)
+	}
+	return phaseScope.MatchString(text) || phaseLater.MatchString(text) && phaseAvail.MatchString(text) ||
+		phaseInstance.MatchString(text) && phaseOpenWords.MatchString(text) && !phaseByLevel.MatchString(text)
+}
+
 // bossNames are the encounters a player names without the word boss: the bosses of the Classic raids and the last bosses of its dungeons.
 const bossNames = `ragnaros|onyxia|nefarian|hakkar|kel'?thuzad|c'?thun|majordomo(?: executus)?|razorgore|vaelastrasz|broodlord(?: lashlayer)?|chromaggus|firemaw|ebonroc|flamegor|lucifron|magmadar|gehennas|garr|baron geddon|shazzrah|sulfuron(?: harbinger)?|golemagg|ossirian|kurinnaxx|rajaxx|moam|buru|ayamiss|anub'?rekhan|faerlina|maexxna|patchwerk|grobbulus|gluth|thaddius|heigan|loatheb|razuvious|gothik|sapphiron|jeklik|venoxis|mandokir|gri'?lek|hazza'?rah|renataki|wushoolay|thekal|arlokk|jin'?do|edwin vancleef|vancleef|arugal|rivendare|ras frostwhisper|rend blackhand|wyrmthalan|dagran thaurissan|emperor thaurissan|mekgineer thermaplugg|aku'?mai|ukorz sandscalp|amnennar|whitemane|hearthsinger forresten|morphaz|princess theradras|chief ukorz`
 
@@ -511,7 +547,7 @@ var potionAsk = regexp.MustCompile(`(?i)\b(?:battle|guardian) (?:elixirs?|flasks
 var potionStack = regexp.MustCompile(`(?i)\bstack\w*\b.{0,30}\b(?:with|together|alongside|on top of)\b.{0,40}\b(?:potions?|elixirs?|flasks?|battle|guardian)\b|\b(?:potions?|elixirs?|flasks?)\b.{0,40}\bstack\w*\b.{0,30}\b(?:with|together|alongside|on top of|each other|another|other)\b|\b(?:battle|guardian) (?:elixirs?|flasks?)\b.{0,30}\bstack\w*|\bstack\w*\b.{0,30}\b(?:battle|guardian)\b`)
 
 // LimitFacts says what the game data does not hold about bags, banks, stacks, unique items, mail, the Auction House, gold making and gold fees, the trade window,
-// holiday events, weather and time of day, quest XP rewards, elite and group quests, a quest's minimum level, escort and timed quests, quests that start from an item, race, class and faction limits on quests, zone levels, a hunter's pet diet, abilities and taming, boss abilities, raid lockouts, dungeon difficulty, group roles and threat, battlegrounds, honor ranks and honor mechanics, PvP rank pieces and insignia, world bosses, travel times, race and class combinations and faction access, riding and mounts, class trainer prices, racial traits, capital city services, faction leaders, class reagents, soul shards, totems and summoning rituals, bandage and anti-venom effects, lockpicking, cooking fires and food effects and macros, for a question that asks about one. "" for any other question.
+// holiday events, weather and time of day, quest XP rewards, elite and group quests, a quest's minimum level, escort and timed quests, quests that start from an item, race, class and faction limits on quests, zone levels, a hunter's pet diet, abilities and taming, boss abilities, raid lockouts, dungeon difficulty, group roles and threat, battlegrounds, honor ranks and honor mechanics, PvP rank pieces and insignia, world bosses, travel times, race and class combinations and faction access, content phases, releases and expansion cutoffs, riding and mounts, class trainer prices, racial traits, capital city services, faction leaders, class reagents, soul shards, totems and summoning rituals, bandage and anti-venom effects, lockpicking, cooking fires and food effects and macros, for a question that asks about one. "" for any other question.
 func LimitFacts(text string) string {
 	text = mailArmor.ReplaceAllStringFunc(rainOfFire.ReplaceAllString(valleyOfHonor.ReplaceAllString(rockscaleCod.ReplaceAllString(text, " rockscale-fish "), " "), " "), func(m string) string { return strings.ReplaceAll(m, "mail", "chainarmor") })
 	var out []string
@@ -543,6 +579,9 @@ func LimitFacts(text string) string {
 		}
 	}
 	out = append(out, questLimitFacts(text)...)
+	if phaseAsk(text) {
+		out = append(out, phaseFact)
+	}
 	if enchantGemAsk(text) {
 		out = append(out, enchantGemFact)
 	}
