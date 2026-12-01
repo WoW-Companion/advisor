@@ -127,7 +127,11 @@ func materialUseLine(ds store.DataStore, id int64) string {
 			total++
 		}
 	}
+	made := madeByLine(ds, id)
 	if total == 0 {
+		if made != "" {
+			return "- " + name + ": no recipe in the data takes it as a reagent; " + made
+		}
 		return "- " + name + ": no recipe in the data takes it as a reagent, so name no craft for it"
 	}
 	profs := make([]string, 0, len(by))
@@ -157,5 +161,59 @@ func materialUseLine(ds store.DataStore, id int64) string {
 		}
 		parts = append(parts, fmt.Sprintf("%s %d (%s)", p, len(us), strings.Join(ex, ", ")))
 	}
-	return fmt.Sprintf("- %s: a reagent of %d recipes: %s", name, total, strings.Join(parts, "; "))
+	line := fmt.Sprintf("- %s: a reagent of %d recipes: %s", name, total, strings.Join(parts, "; "))
+	if made != "" {
+		line += "; " + made
+	}
+	return line
+}
+
+// maxMadeBy is how many recipes that make an item the made-by clause names.
+const maxMadeBy = 2
+
+// madeByLine is the clause saying which recipes make the item and what each takes, from the recipe rows: "made by Cooking recipe Boiled Clams (skill 50) from 1 Clam Meat, 1 Refreshing Spring Water".
+// "" for an item no recipe makes. A question about what an item needs, or its ingredients, is answered from it, and an item a recipe makes is never said to have no craft.
+func madeByLine(ds store.DataStore, id int64) string {
+	recs, err := ds.Filter("recipes", store.Range{Column: "creates_item_id", Min: id, Max: id})
+	if err != nil || len(recs) == 0 {
+		return ""
+	}
+	sort.SliceStable(recs, func(i, j int) bool { return numOf(recs[i]["spell_id"]) < numOf(recs[j]["spell_id"]) })
+	var parts []string
+	for _, rec := range recs {
+		if len(parts) >= maxMadeBy {
+			break
+		}
+		prof := str(rec["skill_line_name"])
+		if prof == "" {
+			prof = "a"
+		}
+		skill := ""
+		if n := numOf(rec["learn_skill"]); n > 1 {
+			skill = fmt.Sprintf(" (skill %d)", n)
+		}
+		spell := numOf(rec["spell_id"])
+		rows, err := ds.Filter("recipe_reagents", store.Range{Column: "spell_id", Min: spell, Max: spell})
+		if err != nil {
+			continue
+		}
+		var mats []string
+		for _, r := range rows {
+			it, err := ds.Get("items", numOf(r["reagent_item_id"]))
+			if err != nil || str(it["name"]) == "" {
+				continue
+			}
+			mats = append(mats, fmt.Sprintf("%d %s", max(numOf(r["count"]), 1), str(it["name"])))
+		}
+		sort.Strings(mats)
+		from := " (the data lists no reagents for it)"
+		if len(mats) > 0 {
+			from = " from " + strings.Join(mats, ", ")
+		}
+		parts = append(parts, fmt.Sprintf("%s recipe %s%s%s", prof, str(rec["name"]), skill, from))
+	}
+	if len(parts) == 0 {
+		return ""
+	}
+	return "it is made by " + strings.Join(parts, "; and by ")
 }
