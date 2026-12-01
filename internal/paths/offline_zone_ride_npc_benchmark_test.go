@@ -39,6 +39,9 @@ func zrnPlaces() store.DataStore {
 
 // zrnRow is one table row: the question, what the advisor put in front of the model, the dataset's value, and the verdict; before is true when the question was answered wrongly before the fix.
 func zrnRow(q, got, ref, src string, before bool, bad string, data bool) benchRow {
+	if i := strings.Index(got, " Say so"); i > 0 {
+		got = got[:i] + " Say so; give none from memory." // the instruction in the line, not its whole text
+	}
 	check := fmt.Sprintf("%q", q)
 	if before {
 		check += " (before: differ)"
