@@ -1019,7 +1019,7 @@ func New(cfg Config) *mcp.Server {
 		Name: "where_to_learn",
 		Description: "Answers 'who trains / teaches that?' and 'where do I learn this recipe?' for one captured character (by name; omit if only one): " +
 			"the nearest trainer, vendor, drop or quest for the character's faction and zone, with zone and coordinates (up to 3, nearest first; a place read from the player's QuestieDB is marked), " +
-			"and the recipe's real skill gate. Lead with the first line of text. When no number is given for the gate, the trainer shows whether the character can learn it yet.",
+			"and the recipe's real skill gate, and the item it makes (the recipe can be named by that item or by its recipe item). Lead with the first line of text. When no number is given for the gate, the trainer shows whether the character can learn it yet.",
 	}, func(_ context.Context, _ *mcp.CallToolRequest, in LearnInput) (*mcp.CallToolResult, LearnOutput, error) {
 		f, errResult := load(cfg.SavedVariables)
 		if errResult != nil {

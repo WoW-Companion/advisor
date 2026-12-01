@@ -71,6 +71,10 @@ type Result struct {
 	Ways       []Way  `json:"ways"`
 	Gate       Gate   `json:"gate"`
 	Text       string `json:"text"`
+	// Makes is the name of the item the recipe makes ("" when the dataset names none) and MakesID its item id (0 when the
+	// recipe row lists none, as for an enchant).
+	Makes   string `json:"makes,omitempty" jsonschema:"the item the recipe makes, from the dataset; empty when it names none"`
+	MakesID int64  `json:"makes_item_id,omitempty"`
 
 	// fromItem is set when the recipe is learned from a recipe item: item names it ("" when the dataset has no
 	// name), so an answer with no place does not send the player to a trainer.
@@ -530,7 +534,12 @@ func Recipe(c character.Character, ds store.DataStore, qx *questie.Index, r stor
 		f.zone = c.Location.Zone
 	}
 	prof, spell, from := str(r["skill_line_name"]), i64(r["spell_id"]), strings.ToLower(str(r["learned_from"]))
-	res := Result{Recipe: str(r["name"]), Profession: prof, Ways: []Way{}}
+	res := Result{Recipe: str(r["name"]), Profession: prof, Ways: []Way{}, MakesID: i64(r["creates_item_id"])}
+	if res.MakesID != 0 {
+		if it, err := ds.Get("items", res.MakesID); err == nil {
+			res.Makes = str(it["name"])
+		}
+	}
 	var ways []Way
 	f.cont = continentOf(f.zone)
 	for _, p := range c.Professions {
@@ -648,7 +657,20 @@ func text(r Result) string {
 	if r.rankLine != "" {
 		b.WriteString(" " + r.rankLine)
 	}
+	b.WriteString("\n" + MakesLine(r))
 	return b.String()
+}
+
+// MakesLine says what the recipe makes, from the recipe row's item: the item's name, or that the dataset names none
+// (an enchant lists no item; a recipe item the dataset has no row for lists an id and no name). It states no count.
+func MakesLine(r Result) string {
+	switch {
+	case r.Makes != "":
+		return "It makes " + r.Makes + "."
+	case r.MakesID != 0:
+		return fmt.Sprintf("It makes item %d, which the game data does not name.", r.MakesID)
+	}
+	return "The game data lists no item this recipe makes."
 }
 
 // isRidingQuery is true for a question about the riding skill ("riding", "apprentice riding", "riding skill"): not the
@@ -684,7 +706,10 @@ func Find(c character.Character, ds store.DataStore, qx *questie.Index, query st
 			"it can't say where to learn it. Do not name a trainer, a price or a level."}, nil
 	}
 	var cands []store.Row
-	if rs, _ := ds.SearchName("recipes", q, 20); len(rs) > 0 {
+	if rs := RecipesOfItem(ds, strings.TrimSpace(query)); len(rs) > 0 {
+		// the exact name of a recipe item ("Recipe: Transmute Arcanite") is the recipe it teaches, whatever the recipe is called
+		cands = rs
+	} else if rs, _ := ds.SearchName("recipes", q, 20); len(rs) > 0 {
 		cands = rs
 	} else if its, _ := ds.SearchName("items", q, 5); len(its) > 0 {
 		for _, it := range its {
@@ -715,6 +740,31 @@ func Find(c character.Character, ds store.DataStore, qx *questie.Index, query st
 		}
 	}
 	return Recipe(c, ds, qx, best), nil
+}
+
+// RecipesOfItem is the recipes a recipe item teaches, for the item whose name is exactly name (case ignored): the Plans, Pattern,
+// Recipe, Formula, Schematic or Manual the dataset's recipe_items rows list. Empty for any other name.
+func RecipesOfItem(ds store.DataStore, name string) []store.Row {
+	if ds == nil || name == "" {
+		return nil
+	}
+	its, _ := ds.SearchName("items", name, 20)
+	var out []store.Row
+	seen := map[int64]bool{}
+	for _, it := range its {
+		if !strings.EqualFold(str(it["name"]), name) {
+			continue
+		}
+		for _, ri := range rows(ds, "recipe_items", "item_id", i64(it["id"])) {
+			spell := i64(ri["teaches_spell_id"])
+			if seen[spell] {
+				continue
+			}
+			seen[spell] = true
+			out = append(out, rows(ds, "recipes", "spell_id", spell)...)
+		}
+	}
+	return out
 }
 
 // GateCounts counts, per profession, the trainer recipes whose only skill value is the client's
