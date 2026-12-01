@@ -245,6 +245,7 @@ var limitTopics = []struct {
 		questMinLevelFact},
 	{escortAsk,
 		"Escort quests: the game data marks no quest as an escort and holds no escort NPC, route, waypoint, attacker wave or restart rule (quests has no flag or objective-type column; quests_observed has a \"group\" or \"dungeon\" tag on some quests only). Say so; do not call a quest an escort, give an escort's route, its attackers or the time it takes from memory. The player's own Questie objective text is the only place a quest says to escort someone."},
+	{repeatQuestAsk, repeatQuestFact},
 	{timedAsk,
 		"Timed quests: the game data holds no time limit, timer or countdown for any quest (quests and quests_observed have no such column) and no flag that a quest is timed. Say so; give no time limit, and do not call a quest timed or untimed, from memory. A quest the game has failed shows as failed in the quest log; the advisor then says to abandon it and, if its giver offers it again, take it again."},
 	{itemStartAsk,
@@ -341,7 +342,7 @@ var goldMaking = regexp.MustCompile(`(?i)\b(make|making|makes|earn|earning|earns
 var goldFees = regexp.MustCompile(`(?i)\b(?:gold|silver|copper|money) (?:cap|limit)\b|\bgold cap\b|\b(max|maximum|most|limit)\b.{0,15}\b(gold|money)\b.{0,15}\b(carry|hold|have)\b|\bhow much (gold|money)\b.{0,20}\b(carry|hold)\b|\brepair\w*\b.{0,30}\b(costs?|price|fees?|bills?|how much)\b|\b(costs?|price|how much)\b.{0,30}\brepair\w*\b|\brespec\w*\b.{0,30}\b(costs?|price|how much|gold)\b|\b(costs?|price|how much)\b.{0,30}\brespec\w*\b|\bguild bank\b`)
 
 // holidayAsk is a question about a holiday or world event: one the advisor lists by name, a Darkmoon Faire, or "holiday" or "world event" words.
-var holidayAsk = regexp.MustCompile(`(?i)\b(holidays?|world events?|seasonal events?|darkmoon faire|midsummer|fire festival|hallow'?s end|winter'?s? veil|lunar festival|love is in the air|noblegarden|children'?s week|harvest festival|brewfest)\b`)
+var holidayAsk = regexp.MustCompile(`(?i)\b(holidays?|world events?|seasonal events?|darkmoon faire|midsummer|fire festival|hallow'?s end|winter'?s? veil|lunar festival|love is in the air|noblegarden|children'?s week|harvest festival|brewfest|(?:stranglethorn )?fishing extravaganza|extravaganza)\b`)
 
 // bossNames are the encounters a player names without the word boss: the bosses of the Classic raids and the last bosses of its dungeons.
 const bossNames = `ragnaros|onyxia|nefarian|hakkar|kel'?thuzad|c'?thun|majordomo(?: executus)?|razorgore|vaelastrasz|broodlord(?: lashlayer)?|chromaggus|firemaw|ebonroc|flamegor|lucifron|magmadar|gehennas|garr|baron geddon|shazzrah|sulfuron(?: harbinger)?|golemagg|ossirian|kurinnaxx|rajaxx|moam|buru|ayamiss|anub'?rekhan|faerlina|maexxna|patchwerk|grobbulus|gluth|thaddius|heigan|loatheb|razuvious|gothik|sapphiron|jeklik|venoxis|mandokir|gri'?lek|hazza'?rah|renataki|wushoolay|thekal|arlokk|jin'?do|edwin vancleef|vancleef|arugal|rivendare|ras frostwhisper|rend blackhand|wyrmthalan|dagran thaurissan|emperor thaurissan|mekgineer thermaplugg|aku'?mai|ukorz sandscalp|amnennar|whitemane|hearthsinger forresten|morphaz|princess theradras|chief ukorz`
