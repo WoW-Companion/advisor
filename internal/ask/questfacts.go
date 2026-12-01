@@ -22,6 +22,15 @@ var questTurnInAsk = regexp.MustCompile(`(?i)\b(?:where|who|which npc|what npc)\
 // questPrereqAsk is a question about what comes before a quest, what it leads to, or a breadcrumb quest.
 var questPrereqAsk = regexp.MustCompile(`(?i)\bprereq\w*\b|\bpre-?quests?\b|\bbread ?crumbs?\b|\bfollow[- ]?ups?\b|\b(?:what|which)\b.{0,15}\bquests?\b.{0,25}\b(?:leads?|sends?|unlocks?|opens?|comes? before|precedes?)\b|\b(?:what|which) quest\b.{0,20}\bbefore\b|\b(?:need|have|must|should) to (?:finish|complete|do)\b.{0,20}\bbefore\b|\bquests?\b.{0,20}\bunlock\w*\b`)
 
+// questOrderAsk is a question about the order of a quest chain in other words than before and after: the quest that comes after one, the first or next quest of a chain, a named chain or questline,
+// and the quests that give access to a dungeon or raid.
+var questOrderAsk = regexp.MustCompile(`(?i)\b(?:what|which)\b.{0,15}\bquests?\b.{0,25}\b(?:comes? after|after|follows?|following)\b|\bquests? (?:after|following)\b|\bfirst quests? (?:in|of|for)\b|\bquest ?chains?\b|\bquestlines?\b|` +
+	`\bchains?\b.{0,30}\b(?:starts?|begins?|first|next|order)\b|\b(?:start|begin|before|after|finish|complete|next|first)\b.{0,30}\b[\w']+ chain\b|` +
+	`\bquests?\b.{0,25}\b(?:give|gives|giving|grant|grants|needed|required)\b.{0,15}\b(?:access|entry|entrance)\b|\b(?:need|require\w*)\b.{0,8}\b(?:a|any|the) quests?\b.{0,25}\b(?:enter|get into|open)\b`)
+
+// chainGear is the armor or spell a word "chain" belongs to, which is no quest chain.
+var chainGear = regexp.MustCompile(`(?i)\bchain ?(?:mail|armou?r|helm|gloves|boots|legs|leggings|bracers|belt|shoulders?|coif|hauberk|vest|lightning|heal|healing|spell|breastplate|gauntlets|chestpiece|tunic|girdle|wraps?)\b|\bchains of\b`)
+
 // questLevelLoose, questGiverLoose, questTurnInLoose and questPrereqLoose are the wider forms of the same questions that carry no word "quest": the player names the quest by its title ("what is
 // the minimum level for Dusky Crab Cakes?"). They count only when the question names a quest the dataset holds.
 var (
@@ -55,7 +64,7 @@ func questLimitFacts(text string) []string {
 	if questTurnInAsk.MatchString(text) {
 		out = append(out, questTurnInFact)
 	}
-	if questPrereqAsk.MatchString(text) {
+	if questPrereqAsk.MatchString(text) || questOrderAsk.MatchString(text) && !chainGear.MatchString(text) {
 		out = append(out, questPrereqFact)
 	}
 	if questRewardsAsk.MatchString(text) && !questRewardAsk.MatchString(text) && !questXPAsk.MatchString(text) {
