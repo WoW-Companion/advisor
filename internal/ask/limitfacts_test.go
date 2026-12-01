@@ -514,3 +514,23 @@ func TestLimitFactsWhereToLevelPhrasings(t *testing.T) {
 		}
 	}
 }
+
+func TestLimitFactsFishAndBandageWordsAreNoOtherTopic(t *testing.T) {
+	for _, tc := range []struct{ q, topic string }{
+		{"how many Raw Rockscale Cod do I need for Rockscale Cod?", "Mail:"},
+		{"what reagents does Silk Bandage use?", "Class reagents, soul shards, totems and rituals:"},
+		{"what reagents does Anti-Venom use?", "Class reagents, soul shards, totems and rituals:"},
+	} {
+		if got := LimitFacts(tc.q); strings.Contains(got, tc.topic) {
+			t.Errorf("LimitFacts(%q) = %q, want no %s", tc.q, got, tc.topic)
+		}
+	}
+	for _, tc := range []struct{ q, topic string }{
+		{"how many items can I attach to a mail with a COD?", "Mail:"},
+		{"what reagents does Rebirth use?", "Class reagents, soul shards, totems and rituals:"},
+	} {
+		if got := LimitFacts(tc.q); !strings.Contains(got, tc.topic) {
+			t.Errorf("LimitFacts(%q) = %q, want %s", tc.q, got, tc.topic)
+		}
+	}
+}

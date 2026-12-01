@@ -76,8 +76,8 @@ func consumablesNamed(ds store.DataStore, t string) []string {
 		}
 		for _, r := range recs {
 			name, id := str(r["name"]), numOf(r["creates_item_id"])
-			if len(name) < 8 || id == 0 || !strings.Contains(t, strings.ToLower(name)) || !wordIn(t, strings.ToLower(name)) {
-				continue
+			if len(name) < 8 || id == 0 || !strings.Contains(t, strings.ToLower(name)) || !wordIn(t, strings.ToLower(name)) || strings.Contains(t, "raw "+strings.ToLower(name)) {
+				continue // "Raw Rockscale Cod" is the fish, not the dish
 			}
 			parts := []string{}
 			if row, err := ds.Get("items", id); err == nil {

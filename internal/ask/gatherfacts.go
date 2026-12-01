@@ -99,6 +99,9 @@ func gatherNodes(ds store.DataStore) []gatherNode {
 // darkIronOre is the ore the Iron Ore node must not answer for.
 var darkIronOre = regexp.MustCompile(`\bdark iron ore\b`)
 
+// mithrilTrout is the fish and its recipe: no question about Mithril Ore, whose short name it starts with.
+var mithrilTrout = regexp.MustCompile(`\bmithril head trout\b`)
+
 // nodeNamed is true when the question names the node: by its full name, or for a vein by its metal ("tin", "copper").
 func nodeNamed(t string, n gatherNode) bool {
 	name := strings.ToLower(n.name)
@@ -368,7 +371,7 @@ func skillUpLines(ds store.DataStore, t string, named []gatherNode, gnamed []gui
 func nodeFacts(ds store.DataStore, t string) string {
 	// Dark Iron Ore is an ore of its own, not Iron Ore with a word before it: the data holds no node, skill or zone for it, so the Iron Ore row must not answer for it.
 	darkIron := darkIronOre.MatchString(t)
-	t = darkIronOre.ReplaceAllString(t, " dark-iron ")
+	t = mithrilTrout.ReplaceAllString(darkIronOre.ReplaceAllString(t, " dark-iron "), " mithrilheadtrout ")
 	nodes := gatherNodes(ds)
 	var named []gatherNode
 	for _, n := range nodes {

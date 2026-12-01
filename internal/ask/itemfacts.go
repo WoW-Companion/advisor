@@ -297,6 +297,9 @@ const reagentSpellNames = `rebirth|gift of the wild|prayer of (?:fortitude|spiri
 // or the rules of a summoning ritual. A question that only names a totem to equip, or asks where to buy a reagent, is none.
 var reagentAsk = regexp.MustCompile(`(?i)\bsoul shards?\b|\breagents?\b.{0,30}\bfor\b.{0,30}\b(?:` + reagentSpellNames + `)\b|\b(?:needs?|requires?|uses?|use up|consumes?|costs?)\b.{0,40}\b(?:` + reagentSpellNames + `)\b|\b(?:` + reagentSpellNames + `)\b.{0,30}\b(?:needs?|requires?|uses?|costs? in|consumes?)\b|\b(?:needs?|requires?|carry|bring)\b.{0,30}\b(?:` + classReagentNames + `)\b|\b(?:class |spell )?reagents?\b.{0,60}\b(?:needs?|needed|requires?|required|uses?|used|cast\w*|spells?|how many|count|cost|per|last|consume\w*|run out|rank)\b|\b(?:spells?|rebirth|gift of the wild|portals?|teleport\w*|vanish|levitate|inferno|divine intervention|reincarnation|ritual of \w+)\b.{0,50}\b(?:reagents?|` + classReagentNames + `)\b|\b(?:` + classReagentNames + `)\b.{0,40}\b(?:needs?|needed|requires?|used for|uses?|how many|count|per cast|consume\w*|run out|carry|for (?:rebirth|reincarnation|vanish|levitate|inferno|ritual|portals?|teleport\w*))\b|\b(?:totems?|totem spells?)\b.{0,50}\b(?:effects?|range|radius|duration|lasts?|cooldown|mana cost|how long|how many|stack\w*|ticks?|bonus|buffs?|mp5|per second|work|works|does|do)\b|\b(?:effects?|range|radius|duration|cooldown|how long|how many|stack\w*|what does)\b.{0,40}\b(?:\w+ totem|totems?)\b|\b(?:ritual of (?:summoning|doom|souls)|summoning (?:ritual|stone)|meeting stones?|portal of summoning|soulwell)\b.{0,60}\b(?:needs?|requires?|how many|people|players|clickers?|work|works|cost|reagents?|shards?|cooldown|range|duration|how|what)\b|\b(?:how many|how|what|needs?|requires?)\b.{0,50}\b(?:ritual of (?:summoning|doom|souls)|summoning (?:ritual|stone)|portal of summoning)\b`)
 
+// classReagentSubject names a class spell, reagent, totem, ritual or soul shard, which keeps the class reagent line for a question that also names a profession.
+var classReagentSubject = regexp.MustCompile(`(?i)\bsoul shards?\b|\btotems?\b|\britual\b|\b(?:` + reagentSpellNames + `|` + classReagentNames + `)\b`)
+
 // petSpells are the hunter's pet spells, which the data holds the level of: a question on one of them is no question on a pet's diet or abilities.
 var petSpells = regexp.MustCompile(`(?i)\b(call|dismiss|feed|revive|mend|improved mend) pet\b|\bbeast lore\b|\beyes of the beast\b`)
 
@@ -469,6 +472,12 @@ var valleyOfHonor = regexp.MustCompile(`(?i)\bvalley of honou?r\b`)
 // mailArmor is the armor type: a question about mail armor is no question about the post.
 var mailArmor = regexp.MustCompile(`(?i)\bmail (armou?r|gear|helms?|chest|pieces?|wearers?|proficiency|items?|boots|gloves|legs|shoulders|bracers|belts?)\b|\b(wear|wearing|wears|equip) mail\b|\bmail (and|or) (plate|leather|cloth)\b|\b(plate|leather|cloth|chain)(,)? (and|or) mail\b|\bmail at level\b`)
 
+// rockscaleCod is the fish: its name is no cash on delivery ("COD") question, which the mail line is about.
+var rockscaleCod = regexp.MustCompile(`(?i)\brockscale cod\b`)
+
+// professionCraftNames are the First Aid and Cooking items a player asks the reagents of: a bandage's or a dish's materials are the recipe rows', no class spell reagent.
+var professionCraftNames = regexp.MustCompile(`(?i)\b(?:bandages?|anti-?venoms?|tourniquets?|first aid|cooking|recipes?)\b`)
+
 // rainOfFire is the warlock spell: a question about it is no question about weather.
 var rainOfFire = regexp.MustCompile(`(?i)\brain of fire\b`)
 
@@ -481,7 +490,7 @@ var potionStack = regexp.MustCompile(`(?i)\bstack\w*\b.{0,30}\b(?:with|together|
 // LimitFacts says what the game data does not hold about bags, banks, stacks, unique items, mail, the Auction House, gold making and gold fees, the trade window,
 // holiday events, weather and time of day, quest XP rewards, elite and group quests, a quest's minimum level, escort and timed quests, quests that start from an item, race, class and faction limits on quests, zone levels, a hunter's pet diet, abilities and taming, boss abilities, raid lockouts, dungeon difficulty, group roles and threat, battlegrounds, honor ranks, travel times, riding and mounts, class trainer prices, racial traits, capital city services, faction leaders, class reagents, soul shards, totems and summoning rituals, bandage and anti-venom effects, lockpicking, cooking fires and food effects and macros, for a question that asks about one. "" for any other question.
 func LimitFacts(text string) string {
-	text = mailArmor.ReplaceAllStringFunc(rainOfFire.ReplaceAllString(valleyOfHonor.ReplaceAllString(text, " "), " "), func(m string) string { return strings.ReplaceAll(m, "mail", "chainarmor") })
+	text = mailArmor.ReplaceAllStringFunc(rainOfFire.ReplaceAllString(valleyOfHonor.ReplaceAllString(rockscaleCod.ReplaceAllString(text, " rockscale-fish "), " "), " "), func(m string) string { return strings.ReplaceAll(m, "mail", "chainarmor") })
 	var out []string
 	for _, tp := range limitTopics {
 		q := text
@@ -496,6 +505,9 @@ func LimitFacts(text string) string {
 				continue
 			}
 			q = petSpells.ReplaceAllString(q, " ")
+		}
+		if tp.about == reagentAsk && professionCraftNames.MatchString(text) && !classReagentSubject.MatchString(text) {
+			continue // the reagents of a bandage or a dish are the recipe rows', not a class spell's
 		}
 		if tp.about == rareAsk {
 			q = rareNotCreature.ReplaceAllString(q, " ")
