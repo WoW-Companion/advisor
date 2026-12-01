@@ -1,8 +1,8 @@
 PLATFORMS := windows/amd64 windows/arm64 darwin/amd64 darwin/arm64 linux/amd64 linux/arm64
 
-.PHONY: verify guide-audit release-prep dist cross-check bench integration advice-benchmark offline-benchmark
+.PHONY: verify fix guide-audit release-prep dist cross-check bench integration advice-benchmark offline-benchmark
 verify:
-	@out="$$(gofmt -l .)"; if [ -n "$$out" ]; then echo "gofmt needed on:"; echo "$$out"; exit 1; fi
+	@out="$$(gofmt -l .)"; if [ -n "$$out" ]; then echo "gofmt needed on:"; echo "$$out"; echo "run: make fix"; exit 1; fi
 	go vet ./...
 	go test ./...
 	go run ./cmd/release-prep -check
@@ -13,8 +13,16 @@ verify:
 		echo "verify: cargo not found; skipping the overlay Rust compile check"; \
 	fi
 
-# Bundles changes/*.md into a new CHANGELOG section and bumps VERSION and the overlay version fields
-# (BUMP=minor for a minor release). Run it once, as the last commit of a release.
+# Formats (gofmt -w) the Go files this branch added or changed since its merge-base with origin/main,
+# committed or not. Run it before finishing: formatting is fixed, not failed. go vet findings are not
+# auto-fixable, so they are left for a human.
+fix:
+	@base="$$(git merge-base origin/main HEAD 2>/dev/null || echo HEAD)"; \
+	files="$$( { git diff --name-only --diff-filter=ACMR "$$base" -- '*.go'; git ls-files --others --exclude-standard -- '*.go'; } | sort -u)"; \
+	if [ -z "$$files" ]; then echo "fix: no changed Go files"; else echo "$$files" | xargs gofmt -w && echo "fix: gofmt -w on $$(echo "$$files" | wc -l | tr -d ' ') file(s)"; fi
+
+# Bundles changes/*.md into a new CHANGELOG section and writes VERSION and the overlay version fields from
+# its version (BUMP=minor for a minor release). Run it once, as the last commit of a release.
 release-prep:
 	go run ./cmd/release-prep
 

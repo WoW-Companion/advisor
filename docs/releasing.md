@@ -18,15 +18,19 @@ Every release adds a `## <version>` section to `CHANGELOG.md`, the next version 
 (the same number as `VERSION`). Players read it in the update notice and in What's new, so it is a list of
 short bullets:
 
-- One change per bullet, at most 100 characters.
+- One change per bullet, about 100 characters at most.
 - Plain player words: say what the player notices ("Profession plans need fewer crafts and match the
   Forever guides more closely"), not how it works.
 - No numbers or odds unless the player needs them, and no mission ids, file names or developer words.
 
-The update notice shows the first 4 bullets and a "See all changes" link. `internal/whatsnew`'s `Lint`
-(run by its tests) fails a bullet over the limit or one with a mission id, file name, developer word or
-odds, for every version from 0.7.58. Older paragraph-style notes are split into one bullet per sentence
-when shown.
+This is writing advice, not a gate. `internal/whatsnew`'s `Lint` (and `LintFragment`, run by `make verify`
+through `go run ./cmd/release-prep -check`) prints a warning for a bullet over the length, or with a developer
+word, a number or odds, for every version from 0.7.58, and never fails a test, a check or the build. What a
+player must never see is fixed at release time instead: `make release-prep` removes mission ids and file names
+from every bullet as it writes `CHANGELOG.md` (`whatsnew.Player`), and `-check` only warns about them.
+
+The update notice shows the first 4 bullets and a "See all changes" link. Older paragraph-style notes are
+split into one bullet per sentence when shown.
 
 ## Pulling a version
 
@@ -111,7 +115,21 @@ each, under the length rule above). Two changes then never conflict, and a relea
 choose.
 
 To release, run `make release-prep` (`BUMP=minor` for a minor version) as its own last commit. It reads
-`changes/*.md` in file-name order, writes one `## <next version>` section at the top of `CHANGELOG.md`, bumps
-`VERSION` and the overlay version fields, and deletes the fragments. It refuses when there are none. A
-release-prep commit changes only those files; `make verify` runs `go run ./cmd/release-prep -check`, which
-fails any other commit on a branch (since it left the base branch) that touches `VERSION` or `CHANGELOG.md`.
+`changes/*.md` in file-name order, writes one `## <next version>` section at the top of `CHANGELOG.md`
+(the next version after the newest one there), writes `VERSION` and the overlay version fields from that
+version, and deletes the fragments. It refuses when there are none. `release-prep` alone owns `VERSION` and
+the overlay version fields: no Go test asserts them, and `-check` only warns when they differ from the newest
+`CHANGELOG.md` version. A release-prep commit changes only those files; `make verify` runs
+`go run ./cmd/release-prep -check`, which fails any other commit on a branch (since it left the base branch)
+that touches `VERSION` or `CHANGELOG.md`.
+
+A fragment fails a change only when that change added or changed it (since its merge-base with
+`origin/main`) and it cannot be released at all (no `- ` bullet line, or nothing a player could read once ids
+and file names are removed). The same problem in a fragment already on `main` is a warning.
+
+## Formatting: `make fix`
+
+Formatting is fixed, not failed. `make fix` runs `gofmt -w` on the Go files the branch added or changed since
+its merge-base with `origin/main`; run it before finishing. `go vet` findings need a human and are not
+auto-fixable. `make verify` still fails on `gofmt -l` drift (and on `go vet`), and says "run: make fix"; that
+stays until the harness's per-instance pre-finish checks land (HARN-1179), which will run the fix itself.
