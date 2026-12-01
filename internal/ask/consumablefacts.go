@@ -1,0 +1,126 @@
+package ask
+
+import (
+	"fmt"
+	"regexp"
+	"sort"
+	"strings"
+
+	"github.com/WoW-Companion/advisor/internal/gear"
+	"github.com/WoW-Companion/advisor/internal/store"
+	"github.com/WoW-Companion/advisor/internal/vendors"
+)
+
+// consumableWord names a flask, elixir, potion, scroll, oil, stone, Zanza, Juju, food or an augment item. Pet food and a hunter's food are the pet diet's, not this.
+var consumableWord = regexp.MustCompile(`(?i)\b(?:flasks?|elixirs?|potions?|scrolls?|juju|zanza|(?:sharpening|weight) ?stones?|(?:wizard|mana|shadow|frost|blessed|brilliant|lesser|minor|shadowoil|holy) oils?|armou?r kits?|augment\w*|consumables?|well fed|food|foods|drinks?|dish(?:es)?|meals?|buff food|conjured (?:food|water)|healthstones?)\b`)
+
+// consumablePetFood is a hunter's pet food, the pet diet's question.
+var consumablePetFood = regexp.MustCompile(`(?i)\bpets?(?:'s|s)?\b.{0,40}\b(?:foods?|eat|eats|feed\w*|diet)\b|\b(?:foods?|feed\w*|diet)\b.{0,40}\bpets?\b`)
+
+// consumableEffectAsk asks what a consumable gives or does, how much it restores, or which one to use or take: its stat, heal or restore amount, buff, or which flask, elixir, potion or food is best.
+var consumableEffectAsk = regexp.MustCompile(`(?i)\b(?:gives?|giving|gave|grants?|provides?|adds?|boosts?|increas\w+|improv\w+|restor\w+|heal\w*|regenerat\w+|buffs?|buffed|stats?|bonus(?:es)?|effects?|amounts?|best|better|worse|worth|recommend\w*|versus|vs\.?)\b|` +
+	`\bhow (?:much|many)\b.{0,50}\b(?:health|mana|hp|stamina|strength|agility|intellect|spirit|damage|healing|attack power|armou?r|resist\w*|crit\w*|stats?|points?|restores?|heals?|gives?|adds?|grants?|per tick|regen\w*)\b|` +
+	`\bwhat\b.{0,40}\b(?:does|do)\b.{0,40}\b(?:do|give|add|grant|provide|restore|heal|boost)\b|\bwhat (?:\w+ ){0,3}(?:should|would|can)\b.{0,15}\b(?:use|bring|take|drink|eat|pick|choose|stock)\b|\bwhat\b.{0,15}\bto (?:use|bring|take|drink|eat|pick|choose|stock)\b|` +
+	`\bwhich\b.{0,50}\b(?:to|should i|would you)\b.{0,20}\b(?:use|bring|take|drink|eat|pick|choose|stock|raid with)\b|\bshould i\b.{0,15}\b(?:use|bring|take|drink|eat|pick|choose|stock)\b|\bwhich\b.{0,40}\bshould\b.{0,20}\b(?:i|my \w+)\b.{0,12}\b(?:use|bring|take|drink|eat|pick|choose)\b|` +
+	`\bwhich (?:flasks?|elixirs?|potions?|food|foods|scrolls?|oils?|stones?|kits?|augment\w*)\b`)
+
+// consumableLevelling is a question that picks a potion or dish to make in order to raise Alchemy or Cooking: the profession planner answers it.
+var consumableLevelling = regexp.MustCompile(`(?i)\b(?:level\w*|skill(?:ing)?[- ]ups?|grind\w*|train\w*|raise|raising)\b.{0,40}\b(?:alchemy|cooking)\b|\b(?:alchemy|cooking)\b.{0,40}\b(?:level\w*|skill(?:ing)?[- ]ups?|from \d+ to \d+)\b|\bfrom \d+ to \d+\b`)
+
+const maxConsumableItems = 3
+
+// consumableFact says what the game data does not hold about a consumable.
+const consumableFact = "Consumables (flasks, elixirs, potions, scrolls, food, oils, stones, Zanza, Juju and augment items): the game data holds no effect for any of them: no stat or amount a flask, elixir, scroll or buff food gives, " +
+	"no heal or restore amount of a potion or a dish, no Well Fed or buff text, no duration, no ranking of which to use for a class, role or fight, and no augment item (an item row has a name, levels, binding, quality and prices only; " +
+	"items.stats is empty for every consumable). Say so; name no stat, amount, duration or best pick from memory. What the data does hold is each consumable's required level, binding and vendor price, which recipe makes it and the skill it needs."
+
+// ConsumableFacts is the consumables section of the facts for a question about what a flask, elixir, potion, scroll, oil, stone or food gives or does, how much it restores, or which one to use: the line that says the game data holds no
+// effect, then, for each consumable the question names, what the data does hold of it. "" for any other question, a question that is a potion cooldown or duration question (the potion line answers it), a pet-food question or without a dataset.
+func ConsumableFacts(ds store.DataStore, text string) string {
+	if !consumableEffectAsk.MatchString(text) || consumablePetFood.MatchString(text) || consumableLevelling.MatchString(text) || potionAsk.MatchString(text) {
+		return ""
+	}
+	t := strings.ToLower(text)
+	named := consumablesNamed(ds, t)
+	if !consumableWord.MatchString(text) && len(named) == 0 {
+		return ""
+	}
+	if cookingAsk.MatchString(text) && len(named) == 0 && !potionWord.MatchString(text) {
+		return "" // a dish's restore or Well Fed question: the cooking line answers it
+	}
+	out := consumableFact
+	if len(named) > 0 {
+		out += "\nWhat the data holds of the consumables named:\n" + strings.Join(named, "\n")
+	}
+	return out
+}
+
+// potionWord is a potion, elixir, flask or scroll word: a consumable that is not a dish.
+var potionWord = regexp.MustCompile(`(?i)\b(?:flasks?|elixirs?|potions?|scrolls?|juju|zanza|oils?|stones?|kits?|healthstones?)\b`)
+
+// consumablesNamed is a line for each consumable the lower-case question names (at most maxConsumableItems): an Alchemy or Cooking recipe's product, or an Enchanting recipe's oil or stone, with what the item row
+// and the recipe hold of it. A consumable no recipe makes (a vendor's water, a scroll, Zanza) is named by no line; the generic line covers it.
+func consumablesNamed(ds store.DataStore, t string) []string {
+	if ds == nil {
+		return nil
+	}
+	type hit struct {
+		name string
+		line string
+	}
+	var hits []hit
+	for _, prof := range []string{"Alchemy", "Cooking", "Enchanting"} {
+		recs, err := ds.Filter("recipes", store.Range{Column: "skill_line_name", Min: prof, Max: prof})
+		if err != nil {
+			continue
+		}
+		for _, r := range recs {
+			name, id := str(r["name"]), numOf(r["creates_item_id"])
+			if len(name) < 8 || id == 0 || !strings.Contains(t, strings.ToLower(name)) || !wordIn(t, strings.ToLower(name)) {
+				continue
+			}
+			parts := []string{}
+			if row, err := ds.Get("items", id); err == nil {
+				if prof == "Enchanting" && numOf(row["class_id"]) != 0 {
+					continue
+				}
+				if tip, ok := gear.ItemTooltip(row); ok {
+					if tip.RequiredLevel > 0 {
+						parts = append(parts, fmt.Sprintf("requires level %d", tip.RequiredLevel))
+					} else {
+						parts = append(parts, "no required level listed")
+					}
+					if tip.Binding != "" {
+						parts = append(parts, tip.Binding)
+					}
+				}
+				if p := vendors.Money(numOf(row["buy_price"])); p != "" {
+					parts = append(parts, "vendor price "+p)
+				}
+			} else if prof == "Enchanting" {
+				continue
+			}
+			if n := numOf(r["learn_skill"]); n > 1 {
+				parts = append(parts, fmt.Sprintf("made with %s at skill %d", prof, n))
+			} else {
+				parts = append(parts, "made with "+prof)
+			}
+			hits = append(hits, hit{name, "- " + name + ": " + strings.Join(parts, ", ")})
+		}
+	}
+	sort.SliceStable(hits, func(i, j int) bool { return len(hits[i].name) > len(hits[j].name) })
+	var out, kept []string
+	for _, h := range hits {
+		low := strings.ToLower(h.name)
+		inside := false
+		for _, k := range kept {
+			inside = inside || strings.Contains(k, low)
+		}
+		if inside || len(out) >= maxConsumableItems {
+			continue
+		}
+		kept = append(kept, low)
+		out = append(out, h.line)
+	}
+	return out
+}
