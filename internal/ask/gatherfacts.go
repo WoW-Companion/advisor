@@ -634,8 +634,9 @@ func GatherFacts(ds store.DataStore, text string) string {
 	return strings.Join(out, "\n")
 }
 
-// RecipeSkillFacts are the Cooking and First Aid recipes the question names (by name, or linked as [Name]) with the skill each needs
-// and where it is learned, from the recipe rows, for a question that asks what a recipe needs. A linked recipe the data lacks says so.
+// RecipeSkillFacts are the Cooking and First Aid recipes the question names (by name, by the name of the recipe item that teaches
+// them, or linked as [Name]) with the skill and rank each needs and the item each makes, from the recipe rows,
+// for a question that asks what a recipe needs. A linked recipe the data lacks says so.
 func RecipeSkillFacts(ds store.DataStore, text string) string {
 	if ds == nil || !recipeAsk.MatchString(text) {
 		return ""
@@ -645,10 +646,20 @@ func RecipeSkillFacts(ds store.DataStore, text string) string {
 	more, _ := ds.Filter("recipes", store.Range{Column: "skill_line_name", Min: "First Aid", Max: "First Aid"})
 	type hit struct{ name, prof string }
 	var hits []hit
+	itemNames := map[string]bool{} // the lower-case names of the recipe items the question names
 	for _, r := range append(rows, more...) {
 		name := str(r["name"])
 		if name != "" && wordIn(t, strings.ToLower(name)) {
 			hits = append(hits, hit{name, str(r["skill_line_name"])})
+		}
+	}
+	// a recipe item the question names ("Recipe: Mithril Head Trout", or linked) is the recipe it teaches, whatever that recipe is called
+	for _, name := range recipeItemNames(text) {
+		for _, r := range learn.RecipesOfItem(ds, name) {
+			if prof := str(r["skill_line_name"]); (prof == "Cooking" || prof == "First Aid") && str(r["name"]) != "" {
+				itemNames[strings.ToLower(name)] = true
+				hits = append(hits, hit{str(r["name"]), prof})
+			}
 		}
 	}
 	sort.SliceStable(hits, func(i, j int) bool { return len(hits[i].name) > len(hits[j].name) })
@@ -668,11 +679,11 @@ func RecipeSkillFacts(ds store.DataStore, text string) string {
 		if err != nil {
 			continue
 		}
-		lines = append(lines, fmt.Sprintf("- %s (%s): %s", h.name, h.prof, strings.Join(strings.Fields(res.Gate.Line+" "+rankSentence(res.Text)), " ")))
+		lines = append(lines, fmt.Sprintf("- %s (%s): %s", h.name, h.prof, strings.Join(strings.Fields(res.Gate.Line+" "+rankSentence(res.Text)+" "+learn.MakesLine(res)), " ")))
 	}
 	for _, m := range itemInBrackets.FindAllStringSubmatch(text, maxLootItems) {
 		name := strings.TrimSpace(m[1])
-		known := false
+		known := itemNames[strings.ToLower(name)]
 		for _, h := range kept {
 			known = known || strings.EqualFold(h.name, name)
 		}
@@ -684,6 +695,21 @@ func RecipeSkillFacts(ds store.DataStore, text string) string {
 		return ""
 	}
 	return "Recipe skills (what each needs, from the recipe rows; answer from these, not from memory; \"about\" marks the data's own estimate):\n" + strings.Join(lines, "\n")
+}
+
+// recipeItemPrefixed finds a recipe item named with its kind ("Recipe: Mithril Head Trout", "Manual: Silk Bandage") in a question's text.
+var recipeItemPrefixed = regexp.MustCompile(`(?i)\b(recipe|manual): *([^?.!,;\[\]\n]+)`)
+
+// recipeItemNames are the names a question gives a recipe item: each linked name and each name written with its kind.
+func recipeItemNames(text string) []string {
+	var out []string
+	for _, m := range itemInBrackets.FindAllStringSubmatch(text, maxLootItems) {
+		out = append(out, strings.TrimSpace(m[1]))
+	}
+	for _, m := range recipeItemPrefixed.FindAllStringSubmatch(text, maxLootItems) {
+		out = append(out, strings.TrimSpace(m[1])+": "+strings.TrimSpace(m[2]))
+	}
+	return out
 }
 
 // recipeTalk makes a question's linked name one about a Cooking or First Aid recipe.

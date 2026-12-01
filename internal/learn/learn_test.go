@@ -325,13 +325,49 @@ func TestItemRecipeWithNoNamedPlace(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "It is learned from the recipe item Plans: Synthetic Plates, but the game data you have names no place that sells or drops it."
-	if len(res.Ways) != 0 || res.Text != want {
+	want := "It is learned from the recipe item Plans: Synthetic Plates, but the game data you have names no place that sells or drops it.\nIt makes item 92, which the game data does not name."
+	if len(res.Ways) != 0 || res.Text != want || res.Makes != "" || res.MakesID != 92 {
 		t.Errorf("text %q, %d ways", res.Text, len(res.Ways))
+	}
+	// the recipe item's own name finds the recipe, though the recipe is called otherwise
+	if it, err := Find(char("Horde", ""), ds, nil, "plans: synthetic plates"); err != nil || it.Recipe != "Synthetic Plates" {
+		t.Errorf("recipe item name: %v %+v", err, it)
 	}
 	res, err = Find(char("Horde", ""), ds, nil, "Synthetic Bar")
 	if err != nil || !strings.HasPrefix(res.Text, "Ask a Blacksmithing trainer") {
 		t.Errorf("a trainer recipe still points to the trainers: %v %q", err, res.Text)
+	}
+}
+
+// A recipe item found by its exact name is the recipe it teaches, even when the recipe is named differently; the answer says what the recipe makes.
+func TestFindByRecipeItemName(t *testing.T) {
+	ds := store.New(store.ReaderSource{
+		"recipes":      table(t, []recipeRow{{502, "Alchemy", "Transmute: Synthetic Plates", 92, 225, "item"}}),
+		"items":        table(t, []itemRow{{70, "Recipe: Transmute Synthetic Plates"}, {92, "Synthetic Plates"}}),
+		"recipe_items": table(t, []recipeItem{{70, 502, 225}}),
+		"trainers":     table(t, []trainerRow{}),
+	})
+	res, err := Find(char("Horde", ""), ds, nil, "Recipe: Transmute Synthetic Plates")
+	if err != nil || res.Recipe != "Transmute: Synthetic Plates" || res.Makes != "Synthetic Plates" || !strings.HasSuffix(res.Text, "\nIt makes Synthetic Plates.") {
+		t.Errorf("%v %+v", err, res)
+	}
+	if res, err = Find(char("Horde", ""), ds, nil, "Synthetic Plates"); err != nil || res.Recipe != "Transmute: Synthetic Plates" {
+		t.Errorf("by the item it makes: %v %+v", err, res)
+	}
+}
+
+func TestMakesLine(t *testing.T) {
+	for _, tc := range []struct {
+		r    Result
+		want string
+	}{
+		{Result{Makes: "Steel Bar", MakesID: 3860}, "It makes Steel Bar."},
+		{Result{MakesID: 7}, "It makes item 7, which the game data does not name."},
+		{Result{}, "The game data lists no item this recipe makes."},
+	} {
+		if got := MakesLine(tc.r); got != tc.want {
+			t.Errorf("%+v: %q, want %q", tc.r, got, tc.want)
+		}
 	}
 }
 
