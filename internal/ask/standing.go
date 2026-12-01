@@ -8,7 +8,7 @@ import (
 )
 
 // standingWords make a question one about reputation: a faction's standing, what a standing unlocks, or how to earn it.
-var standingWords = regexp.MustCompile(`(?i)\b(reputations?|reps?|standings?|friendly|honou?red|revered|exalted|unfriendly|hostile|hated|grind(?:ing)? reps?|renown)\b|` + factionUnlockAsk)
+var standingWords = regexp.MustCompile(`(?i)\b(reputations?|reps?|standings?|friendly|honou?red|revered|exalted|unfriendly|hostile|hated|grind(?:ing)? reps?|renown)\b|` + factionUnlockAsk + `|` + pvpRepRewardAsk)
 
 // factionUnlockAsk is a question about what a faction gives or asks without the word reputation: a faction named beside unlocking its quartermaster,
 // buying its goods, or being liked by it ("how do I unlock the Timbermaw Hold quartermaster", "can I buy the Thorium Brotherhood plans", "how do I get
@@ -18,6 +18,9 @@ const factionUnlockAsk = `\b(?:argent dawn|timbermaw|cenarion circle|thorium bro
 	`\b(?:quartermasters?|unlock\w*|discounts?|buy|sells?|vendors?|lik(?:e|ed) by)\b[^.?!]{0,50}\b(?:argent dawn|timbermaw|cenarion circle|thorium brotherhood|hydraxian waterlords|zandalar tribe|brood of nozdormu|bloodsail buccaneers|steamwheedle cartel|ravenholdt)\b|` +
 	`\b(?:stormwind|ironforge|darnassus|gnomeregan(?: exiles)?|orgrimmar|thunder bluff|undercity|darkspear(?: trolls)?)\b[^.?!]{0,40}\b(?:lik(?:e|ed|es) me|liked by|discounts?|guards?|quartermasters?|unlock\w*)\b|` +
 	`\b(?:lik(?:e|ed) by|discounts?|unlock\w*)\b[^.?!]{0,30}\b(?:stormwind|ironforge|darnassus|gnomeregan|orgrimmar|thunder bluff|undercity|darkspear)\b`
+
+// pvpRepRewardAsk names a battleground faction's reputation reward without the faction: the Alterac Valley mounts and the battleground battle tabards (Exalted or Honored rewards).
+const pvpRepRewardAsk = `\b(?:stormpike battle charger|horn of the frostwolf howler|frostwolf howler|(?:\w+ )?battle tabards?(?: of the \w+)?)\b`
 
 // NoStandingGrindFacts is said for a reputation question: the game data holds no faction, no standing a vendor or an item asks for and
 // no reputation grind route, so the advisor names none.
