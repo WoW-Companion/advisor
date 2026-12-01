@@ -17,6 +17,8 @@ type Tooltip struct {
 	Binding       string
 	Trade         string // what the binding allows between players
 	SellPrice     *int64
+	BuyPrice      *int64
+	VendorRows    int // vendor rows listing the item; -1 when not looked up
 }
 
 // Tradeable reports whether the dataset's bonding lets an item pass between players (trade window, mail, Auction House): a piece bound on
@@ -30,8 +32,12 @@ func ItemTooltip(row store.Row) (Tooltip, bool) {
 	}
 	t := Tooltip{ItemLevel: int(i64(row["item_level"])), RequiredLevel: int(i64(row["required_level"]))}
 	t.Name, _ = row["name"].(string)
+	t.VendorRows = -1
 	if p, ok := row["sell_price"].(int64); ok {
 		t.SellPrice = &p
+	}
+	if p, ok := row["buy_price"].(int64); ok {
+		t.BuyPrice = &p
 	}
 	b := i64(row["bonding"])
 	t.Binding = bindingNames[b]
@@ -72,7 +78,27 @@ func (t Tooltip) Text() string {
 	if t.SellPrice != nil {
 		parts = append(parts, sellText(*t.SellPrice))
 	}
+	if t.BuyPrice != nil {
+		parts = append(parts, t.buyText())
+	}
 	return strings.Join(parts, "; ") + "; stack size and any unique limit: not in the game data"
+}
+
+// buyText is the price a vendor charges for one, from the item's buy price, and whether any vendor row lists the item: the buy price is on the item row whether or not a
+// vendor sells it, so the line says which.
+func (t Tooltip) buyText() string {
+	m := vendors.Money(*t.BuyPrice)
+	if m == "" {
+		return "no vendor buy price is listed in the data"
+	}
+	s := fmt.Sprintf("a vendor that sells it charges %s (%d copper) for one", m, *t.BuyPrice)
+	switch {
+	case t.VendorRows == 0:
+		s += "; the data lists no vendor that sells it, so the buy price does not mean a vendor stocks it"
+	case t.VendorRows > 0:
+		s += fmt.Sprintf("; the data lists %d vendor row(s) selling it", t.VendorRows)
+	}
+	return s
 }
 
 // sellText is the vendor's price in the game's money units, with the copper it is made of: a bare copper count is easy to misread as
