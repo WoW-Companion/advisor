@@ -99,6 +99,27 @@ const specChoiceFact = "Profession specializations: the game data holds no speci
 	"teaches or gives up, the skill or quest that opens one, where its trainer stands or what it costs. Say so; name no branch's benefit, recipe list or requirement from memory. " +
 	"What it does hold is each recipe's learn skill and where it is learned; a plan leaves a branch's recipes out unless the character knows them."
 
+// enchantGemWord names an enchant or a gem. Enchanting the profession ("Enchanting") and Enchanted items are neither, and disenchant has no word boundary before "enchant".
+var enchantGemWord = regexp.MustCompile(`(?i)\b(?:enchants?|enchantments?|gems?|gemstones?|sockets?|socketed)\b`)
+
+// enchantGemContext is wording that asks for a choice or an effect, so a bare mention does not match.
+var enchantGemContext = regexp.MustCompile(`(?i)\b(?:best|better|good|great|which|what|worth|should|recommend\w*|put|putting|use|using|slot|work|works|fit|fits|give|gives|giving|stats?|bonus(?:es)?|effects?|rating|hit|crit|how much|how many|has|have)\b`)
+
+// enchantGemAsk is a question that asks which enchant or gem to use, what one gives or what it fits: "best enchant for my chest", "does Enchant Weapon - Crusader work on a dagger",
+// "which gem for my helm", "does my chest have a socket". A gem bag is a bag question.
+func enchantGemAsk(text string) bool {
+	text = gemBag.ReplaceAllString(text, " ")
+	return enchantGemWord.MatchString(text) && enchantGemContext.MatchString(text)
+}
+
+// gemBag is a gem bag, a bag question and no gem question.
+var gemBag = regexp.MustCompile(`(?i)\bgem bags?\b`)
+
+// enchantGemFact says the data holds no enchant effect and no gem.
+const enchantGemFact = "Enchants and gems: the game data holds no enchant effect (no stat or amount an enchant gives), no list of the slots or weapon types an enchant fits and no ranking of enchants, " +
+	"and no gem item, gem color, socket or socket bonus. Say so; name no enchant as best, no enchant stat or amount and no gem from memory, and rate none against another. " +
+	"What it does hold is each Enchanting formula as a recipe (its learn skill, where it is learned and its materials); an enchant on a worn item is left out of that item's stats."
+
 var limitTopics = []struct {
 	about *regexp.Regexp
 	fact  string
@@ -419,6 +440,9 @@ func LimitFacts(text string) string {
 		}
 	}
 	out = append(out, questLimitFacts(text)...)
+	if enchantGemAsk(text) {
+		out = append(out, enchantGemFact)
+	}
 	if zoneLevelAsk.MatchString(text) && (zoneWord.MatchString(text) || learn.ZoneIn(text)) || zoneWhereAsk.MatchString(text) || zoneWhereLooseAsk(text) {
 		out = append(out, zoneLevelFact)
 	}

@@ -189,6 +189,8 @@ A reputation question ("reputation", "reputations", "rep", "standing", or a stan
 
 A question about choosing a profession specialization (Armorsmith or Weaponsmith, Dragonscale, Elemental or Tribal Leatherworking, Gnomish or Goblin Engineering) is answered with a line that says the game data holds no specialization, branch or trainer, so no branch's benefit is stated from memory; an Engineering specialization question with Gnomish or Goblin in it is no racial-trait question. A craft the character is short of skill for, or far short of, still lists the craft's own materials and counts.
 
+A question about which enchant or gem to use, what one gives or what it fits ("best enchant for my chest", "does Enchant Weapon - Crusader work on a dagger", "which gem for my helm", "does my chest have a socket") is answered with a line that says the game data holds no enchant effect, no slot or weapon type an enchant fits, no ranking of enchants and no gem, socket or socket bonus, so none is named from memory; the Enchanting formulas are still recipes with a learn skill and materials. Such a question that only names a weapon is no weapon-skill question. Enchanting the profession, disenchanting and gem bags are not affected.
+
 A question about a token, coin, mark or card (Scourgestones, Zul'Gurub coins, bijous), a gold, silver or copper cap, or what a single quest pays or gives (gold, an item, reputation) is answered with a line that says the game data holds none of these: it holds a gold price only, and a quest's title, level, side and zone. What a quest gave in the player's own game is listed first, with the count of each item.
 
 ## Session plans and quest triage

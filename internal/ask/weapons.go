@@ -24,9 +24,15 @@ var dualWieldWords = regexp.MustCompile(`(?i)\bdual[- ]?wield`)
 // "when do I get an offhand". Which off-hand item is best is a gear question, not this one.
 var offHandAsk = regexp.MustCompile(`(?i)\b(?:can|could|may|able|allowed|when|what level|how do|where)\b.{0,50}\boff[- ]?hands?\b|\boff[- ]?hands?\b.{0,40}\b(?:allowed|able|unlock\w*|learn\w*|at what level|from what level)\b`)
 
+// weaponUseWords make a question that also names an enchant one about weapon skills after all.
+var weaponUseWords = regexp.MustCompile(`(?i)\b(?:wield\w*|dual|weapon (?:skills?|masters?)|train\w*|learn\w*|proficien\w*|can (?:a|an|my|the|i|we)\b.{0,40}\buse)\b`)
+
 // WeaponQuestion reports whether a question is about which weapons a class can use or where to train a
 // weapon skill.
 func WeaponQuestion(text string) bool {
+	if enchantGemAsk(text) && !weaponUseWords.MatchString(text) {
+		return false // "which enchant for my weapon" names a weapon and asks about no weapon skill
+	}
 	return weaponWords.MatchString(text) || offHandAsk.MatchString(text)
 }
 
