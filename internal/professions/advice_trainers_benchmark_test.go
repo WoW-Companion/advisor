@@ -218,7 +218,7 @@ func TestTrainerAdviceBenchmark(t *testing.T) {
 	}
 	// a character in a zone is sent to that zone's trainer first
 	for _, tc := range []struct{ side, zone, prof string }{
-		{"Horde", "Orgrimmar", "Alchemy"}, {"Horde", "Undercity", "Alchemy"}, {"Horde", "Orgrimmar", "Mining"}, {"Horde", "Undercity", "Mining"},
+		{"Horde", "Orgrimmar", "Alchemy"}, {"Horde", "Undercity", "Alchemy"}, {"Horde", "Orgrimmar", "Mining"}, {"Horde", "Orgrimmar", "Skinning"}, {"Horde", "Undercity", "Mining"},
 		{"Horde", "Undercity", "Blacksmithing"}, {"Horde", "Tirisfal Glades", "Fishing"}, {"Horde", "Thunder Bluff", "Skinning"},
 		{"Horde", "Orgrimmar", "Tailoring"}, {"Horde", "Undercity", "Tailoring"}, {"Alliance", "Elwynn Forest", "Blacksmithing"},
 		{"Alliance", "Stormwind City", "Tailoring"}, {"Alliance", "Dun Morogh", "Fishing"}, {"Alliance", "Ironforge", "Herbalism"},

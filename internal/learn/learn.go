@@ -221,6 +221,7 @@ func (f *finder) trainers(prof string, spell int64, from string, need int64) []W
 	}
 	all, _ := f.ds.Filter("trainers", store.Range{Column: "profession", Min: prof, Max: prof})
 	var out []Way
+	seen := map[int64]bool{}
 	for _, r := range all {
 		id := i64(r["npc_id"])
 		if len(teach) > 0 && !teach[id] {
@@ -228,8 +229,15 @@ func (f *finder) trainers(prof string, spell int64, from string, need int64) []W
 		}
 		w := Way{Kind: Trainer, Name: str(r["name"]), rank: i64(r["recipes"]), id: id}
 		if w.Name == "" {
+			// the dataset row is nameless: the player's QuestieDB names it, else it is dropped
+			if e, ok := f.qx.NpcEntity(int(id)); ok {
+				w.Name = e.Name
+			}
+		}
+		if w.Name == "" {
 			continue
 		}
+		seen[id] = true
 		cont, qf := f.place(&w, r, id)
 		gSide, gZone := GuideTrainer(f.ds, prof, id)
 		if w.Zone == "" && gZone != "" {
@@ -253,10 +261,24 @@ func (f *finder) trainers(prof string, spell int64, from string, need int64) []W
 		f.rank(&w, cont)
 		out = append(out, w)
 	}
-	if len(out) == 0 {
-		out = f.questieTrainers(prof, need)
+	if len(out) == 0 || len(teach) == 0 {
+		// QuestieDB trainers the dataset lacks join the list (a recipe's own trainer list is the dataset's alone)
+		for _, w := range f.questieTrainers(prof, need) {
+			if !seen[w.id] {
+				out = append(out, w)
+			}
+		}
 	}
 	return out
+}
+
+// gathering reports whether the profession's every trainer teaches every rank.
+func gathering(prof string) bool {
+	switch strings.ToLower(prof) {
+	case "skinning", "herbalism", "mining":
+		return true
+	}
+	return false
 }
 
 // GuideTrainer is what the dataset's profession_tiers (the guide trainers) say about a profession trainer by id: the
@@ -382,7 +404,7 @@ func (f *finder) questieTrainers(prof string, need int64) []Way {
 		}
 		w := Way{Kind: Trainer, Name: t.Name, Title: t.Sub, Zone: p.Zone, X: p.X, Y: p.Y, HasXY: true,
 			Questie: true, id: int64(t.ID), ttier: t.Tier}
-		if t.Tier < want {
+		if t.Tier < want && !gathering(prof) {
 			w.miss = 1
 		}
 		f.rank(&w, continentOf(p.Zone))
