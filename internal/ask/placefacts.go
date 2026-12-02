@@ -169,7 +169,7 @@ func ProficiencyFacts(c character.Character, ds store.DataStore, text string) st
 		if !armor && !relic && k == own {
 			continue // WeaponFacts holds the character's own weapon rules
 		}
-		out = append(out, classRules(k, ds, armor, weapon, relic))
+		out = append(out, classRules(k, ds, armor, weapon, relic, dualWieldWords.MatchString(text) || offHandAsk.MatchString(text)))
 	}
 	if len(out) == 0 {
 		return ""
@@ -178,7 +178,7 @@ func ProficiencyFacts(c character.Character, ds store.DataStore, text string) st
 }
 
 // classRules is the one class's lines: the weapons it can learn (from weapon_skills) and its armor ladder (the advisor's own class rules).
-func classRules(class string, ds store.DataStore, armor, weapon, relic bool) string {
+func classRules(class string, ds store.DataStore, armor, weapon, relic, dual bool) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "- %s:", titleWord(class))
 	if weapon || armor {
@@ -207,6 +207,9 @@ func classRules(class string, ds store.DataStore, armor, weapon, relic bool) str
 		}
 		b.WriteString(" The class may also be able to wear lighter armor than its own type, but recommend only its own type.")
 		b.WriteString(" Rings, necklaces, cloaks and trinkets have no armor type, so any class may wear them (an item's own class limit and required level still apply).")
+	}
+	if dual {
+		b.WriteString(" " + strings.TrimPrefix(strings.TrimSpace(dualWieldFact(character.Character{Class: strings.ToUpper(class)}, ds)), "- "))
 	}
 	if relic {
 		b.WriteString(relicRule(class))
