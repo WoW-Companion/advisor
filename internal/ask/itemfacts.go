@@ -219,7 +219,9 @@ var limitTopics = []struct {
 	{goldMaking,
 		"Gold making: the game data holds vendor prices only (an item's sell price to a vendor and a vendor's asking price): no Auction House price, no demand or how fast an item sells, and no profit, margin or gold per hour for a craft, a farm, a profession or a route. Say so; give no market price, profit or gold-per-hour figure from memory and do not rank professions or items by gold. What the data does hold is each item's vendor sell price, a recipe's materials and a drop's chance, which give the vendor value of what is made or farmed."},
 	{goldFees,
-		"Gold and fees: the game data holds no gold cap, no repair cost or rate, no talent respec cost and no guild bank rule. Say so; give no figure from memory."},
+		"Gold and fees: the game data holds no gold cap, no repair cost or rate, no talent respec cost (what it costs to reset talents, whether it rises with each reset) and no guild bank rule. Say so; give no figure from memory."},
+	{restedAsk,
+		"Rested XP: the game data holds no rested XP rule: no rate it builds at, no bonus it gives, no cap on the pool and no list of where it builds (inn, city, elsewhere). Say so; give no rate, percentage, cap or hours from memory. The one figure to quote is the character's own rested XP, in points, in the Progress line of its facts (never a percentage); when that line says it was not captured, say so."},
 	{levelMilestoneAsk,
 		"Level milestones: the game data holds no list of what a character should have done, learned or bought by a level: no riding, mount, bag, profession rank or quest-unlock row tied to a level, and no checklist. Say so; give no milestone list or level from memory. What it does hold: the spells and ranks a class learns at each level (ask what is new at a level), the character level each profession rank needs, a dungeon's level range and an item's required level."},
 	{goldTargetAsk,
@@ -408,8 +410,14 @@ var cookingAsk = regexp.MustCompile(`(?i)\b(?:cooking ?fires?|camp ?fires?|well 
 // goldMaking is a question about making gold: a profession, a farm, a craft or an item for profit, or what sells well.
 var goldMaking = regexp.MustCompile(`(?i)\b(make|making|makes|earn|earning|earns|farm|farming)\b.{0,25}\b(gold|money)\b|\bgold[- ]?(making|per hour|an hour|farm\w*|guide|tips)\b|\b(profit|profits|profitable|profiting|margins?|money[- ]?making|flip|flipping|undercut\w*)\b|\b(best|most)\b.{0,30}\b(gold|money)\b|\b(gold|money)\b.{0,30}\b(per hour|an hour|each hour|hourly)\b|\bwhat sells (best|well|fast)\b|\bworth (crafting|making|selling|farming|gathering)\b`)
 
+// respecCostAsk is a question about what it costs to reset talents, in the words other than "respec": "how much does it cost to reset my talents the 5th time", "price to unlearn talents".
+const respecCostAsk = `\b(?:reset\w*|unlearn\w*|retrain\w*|refund\w*|reallocat\w*|re-allocat\w*|wip\w*)\b.{0,25}\b(?:talents?|talent points?|specs?|build)\b.{0,60}\b(?:costs?|price|how much|gold|silver|expensive|fees?|pay)\b|\b(?:costs?|price|how much|gold|silver|expensive|fees?|pay)\b.{0,60}\b(?:reset\w*|unlearn\w*|retrain\w*|refund\w*|reallocat\w*|re-allocat\w*|wip\w*)\b.{0,25}\b(?:talents?|talent points?|specs?|build)\b|\b(?:talents?|talent points?)\b.{0,15}\b(?:reset|respec)\w*\b.{0,20}\b(?:costs?|price|fees?|gold)\b`
+
+// restedAsk is a question about rested XP: how it builds, what it gives, its cap, where it builds.
+var restedAsk = regexp.MustCompile(`(?i)\brested\b|\brest(?:ing)? (?:xp|exp|experience|bonus|state|bar|area|zone|pool)\b|\b(?:inns?|innkeepers?)\b.{0,40}\b(?:xp|exp|experience|bonus)\b|\b(?:xp|exp|experience)\b.{0,30}\b(?:inns?|innkeepers?)\b|\bdouble (?:xp|exp|experience)\b|\bbonus (?:xp|exp|experience)\b`)
+
 // goldFees is a question about the gold cap, a repair bill, a respec or a guild bank.
-var goldFees = regexp.MustCompile(`(?i)\b(?:gold|silver|copper|money) (?:cap|limit)\b|\bgold cap\b|\b(max|maximum|most|limit)\b.{0,15}\b(gold|money)\b.{0,15}\b(carry|hold|have)\b|\bhow much (gold|money)\b.{0,20}\b(carry|hold)\b|\brepair\w*\b.{0,30}\b(costs?|price|fees?|bills?|how much)\b|\b(costs?|price|how much)\b.{0,30}\brepair\w*\b|\brespec\w*\b.{0,30}\b(costs?|price|how much|gold)\b|\b(costs?|price|how much)\b.{0,30}\brespec\w*\b|\bguild bank\b`)
+var goldFees = regexp.MustCompile(`(?i)\b(?:gold|silver|copper|money) (?:cap|limit)\b|\bgold cap\b|\b(max|maximum|most|limit)\b.{0,15}\b(gold|money)\b.{0,15}\b(carry|hold|have)\b|\bhow much (gold|money)\b.{0,20}\b(carry|hold)\b|\brepair\w*\b.{0,30}\b(costs?|price|fees?|bills?|how much)\b|\b(costs?|price|how much)\b.{0,30}\brepair\w*\b|\brespec\w*\b.{0,30}\b(costs?|price|how much|gold)\b|\b(costs?|price|how much)\b.{0,30}\brespec\w*\b|` + respecCostAsk + `|\bguild bank\b`)
 
 // holidayAsk is a question about a holiday or world event: one the advisor lists by name, a Darkmoon Faire, or "holiday" or "world event" words.
 var holidayAsk = regexp.MustCompile(`(?i)\b(holidays?|world events?|seasonal events?|darkmoon faire|midsummer|fire festival|hallow'?s end|winter'?s? veil|lunar festival|love is in the air|noblegarden|children'?s week|harvest festival|brewfest|(?:stranglethorn )?fishing extravaganza|extravaganza)\b`)

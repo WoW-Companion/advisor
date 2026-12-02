@@ -1,0 +1,156 @@
+package ask
+
+import (
+	"fmt"
+	"regexp"
+	"sort"
+	"strconv"
+	"strings"
+
+	"github.com/WoW-Companion/advisor/internal/learn"
+	"github.com/WoW-Companion/advisor/internal/store"
+)
+
+// skillColorWord is a recipe difficulty colour as a player writes it.
+const skillColorWord = `(?:orange|yellow|green|gr[ae]y)`
+
+// skillColorAsk is a question about the colour of a profession recipe or when it changes: "when does Linen Bandage turn grey", "what does a yellow recipe mean",
+// "which colour gives guaranteed skill-ups", "when does it stop giving skill points". A colour beside a quest, an item or a mob is no such question.
+var skillColorAsk = regexp.MustCompile(`(?i)\b(?:turn|turns|turned|turning|go|goes|going|become|becomes|change|changes|fade|fades)\b.{0,20}\b` + skillColorWord + `\b|` +
+	`\b` + skillColorWord + `\b.{0,40}\b(?:recipes?|skill-?ups?|skill points?|skill gains?|crafts?|crafting|patterns?|schematics?|formulas?|trade ?skills?|professions?|difficulty)\b|` +
+	`\b(?:recipes?|skill-?ups?|skill points?|crafts?|crafting|patterns?|schematics?|formulas?|trade ?skills?|professions?)\b.{0,40}\b` + skillColorWord + `\b|` +
+	`\b(?:colou?rs?|difficulty|trivial)\b.{0,30}\b(?:recipes?|skill-?ups?|crafts?|patterns?|professions?|trade ?skills?)\b|\b(?:recipes?|skill-?ups?|crafts?|patterns?)\b.{0,30}\b(?:colou?rs?|difficulty|trivial)\b|` +
+	`\b(?:stops?|stopped|no longer|quits?)\b.{0,20}\b(?:giv\w+|grant\w*|earn\w*)\b.{0,15}\b(?:skill|skill-?ups?|points?)\b|\bguaranteed\b.{0,20}\bskill`)
+
+// skillColorBare is a colour word or "colour" with no recipe word beside it: a question about a recipe it names ("what colour is Linen Bandage at skill 40") is a colour question,
+// but with no recipe named it is not.
+var skillColorBare = regexp.MustCompile(`(?i)\b(?:colou?rs?|` + skillColorWord + `)\b`)
+
+// skillColorQuestWord marks a colour question about quests, mobs or items, which is not a recipe question.
+var skillColorQuestWord = regexp.MustCompile(`(?i)\b(?:quests?|mobs?|creatures?|enemies|enemy|loot|drops?|gear|items?|armou?r|weapons?|nameplates?|con)\b`)
+
+// skillAtNumber reads the skill a question gives: "at skill 100", "with 150 skill", "at 60".
+var skillAtNumber = regexp.MustCompile(`(?i)\b(?:skill(?: level| of| is| at)?|at|with|have|having|reach(?:ed)?|hit)\s*(\d{1,3})\b|\b(\d{1,3})\s*skill\b`)
+
+// skillColorRule is the game's own rule for the colours, from the recipe rows' two thresholds.
+const skillColorRule = "Recipe colours (from the recipe rows: each holds the skill a recipe turns yellow and the skill it turns grey, and the skill it is learned at): orange from the skill the recipe is learned at up to its yellow skill, " +
+	"yellow from its yellow skill, green from halfway between the yellow and grey skill, grey from its grey skill. Orange always gives a skill point, yellow usually, green seldom and grey never; " +
+	"the data holds no skill-up chance for a colour, so name no percentage as the game's (the advisor plans with 1, 0.75 and 0.25 points a craft: its own estimate). " +
+	"A recipe is a different colour at a different skill, so a colour answer names the recipe and the skill."
+
+// SkillColorFacts is the colour thresholds of the recipes a question about a recipe colour names (by name, by the name of the recipe item, or linked as [Name]),
+// from the recipe rows, with the colour at a skill the question gives, and the rule for the colours. "" for any other question.
+func SkillColorFacts(ds store.DataStore, text string) string {
+	asked := skillColorAsk.MatchString(text)
+	if ds == nil || !asked && !skillColorBare.MatchString(text) {
+		return ""
+	}
+	t := strings.ToLower(text)
+	rows, _ := ds.Filter("recipes", store.Range{Column: "spell_id"})
+	type hit struct {
+		row  store.Row
+		name string
+	}
+	var hits []hit
+	seen := map[string]bool{}
+	add := func(r store.Row) {
+		key := fmt.Sprint(r["spell_id"])
+		if name := str(r["name"]); name != "" && !seen[key] {
+			seen[key] = true
+			hits = append(hits, hit{r, name})
+		}
+	}
+	for _, r := range rows {
+		name := strings.ToLower(str(r["name"]))
+		if len(name) >= 5 && strings.Contains(t, name) && wordIn(t, name) {
+			add(r)
+		}
+	}
+	for _, name := range recipeItemNames(text) {
+		for _, r := range learn.RecipesOfItem(ds, name) {
+			add(r)
+		}
+	}
+	if len(hits) == 0 && !asked {
+		return "" // a colour word with no recipe named
+	}
+	if len(hits) == 0 && skillColorQuestWord.MatchString(text) && !recipeTalk.MatchString(text) {
+		return "" // a colour of a quest, a mob or an item
+	}
+	sort.SliceStable(hits, func(i, j int) bool { return len(hits[i].name) > len(hits[j].name) })
+	var kept []hit
+	for _, h := range hits {
+		inside := false
+		for _, k := range kept {
+			inside = inside || strings.Contains(strings.ToLower(k.name), strings.ToLower(h.name)) && str(k.row["skill_line_name"]) == str(h.row["skill_line_name"])
+		}
+		if !inside && len(kept) < maxRecipeSkills {
+			kept = append(kept, h)
+		}
+	}
+	skill := -1
+	if m := skillAtNumber.FindAllStringSubmatch(text, -1); len(m) == 1 {
+		for _, g := range m[0][1:] {
+			if n, err := strconv.Atoi(g); err == nil && g != "" {
+				skill = n
+			}
+		}
+	}
+	var lines []string
+	for _, h := range kept {
+		lines = append(lines, "- "+skillColorLine(h.row, h.name, skill))
+	}
+	if len(lines) == 0 {
+		return skillColorRule
+	}
+	return skillColorRule + "\nRecipes named:\n" + strings.Join(lines, "\n")
+}
+
+// skillColorLine is one recipe's colour bands from its row, and its colour at skill (-1: none given).
+func skillColorLine(r store.Row, name string, skill int) string {
+	prof := str(r["skill_line_name"])
+	if prof == "" {
+		prof = "no profession in the data"
+	}
+	if r["yellow_skill"] == nil || r["grey_skill"] == nil {
+		return fmt.Sprintf("%s (%s): the recipe row holds no yellow or grey skill, so its colours are not known; say so and name none.", name, prof)
+	}
+	learnAt, yellow, grey := int(i64(r["learn_skill"])), int(i64(r["yellow_skill"])), int(i64(r["grey_skill"]))
+	green := (yellow + grey) / 2
+	about := ""
+	if str(r["learn_skill_source"]) == "estimate" {
+		about = "about "
+	}
+	if yellow >= grey {
+		return fmt.Sprintf("%s (%s): the row gives yellow at %d and grey at %d, so it has no yellow or green band; its orange runs from %s%d to %d, grey from %d.", name, prof, yellow, grey, about, learnAt, yellow-1, grey)
+	}
+	var b strings.Builder
+	orange := fmt.Sprintf("orange %s%d to %d", about, learnAt, yellow-1)
+	if learnAt >= yellow {
+		orange = fmt.Sprintf("no orange band (the row's learn skill %s%d is not below its yellow skill)", about, learnAt)
+	}
+	fmt.Fprintf(&b, "%s (%s): %s, yellow %d to %d, green %d to %d, grey from %d", name, prof, orange, yellow, green-1, green, grey-1, grey)
+	if about != "" {
+		b.WriteString(" (the learn skill is the data's own estimate)")
+	}
+	b.WriteString(".")
+	if skill >= 0 {
+		fmt.Fprintf(&b, " At skill %d it is %s.", skill, colourAtSkill(skill, learnAt, yellow, green, grey))
+	}
+	return b.String()
+}
+
+// colourAtSkill is the colour of a recipe at a skill; a skill under the recipe's learn skill is one the recipe cannot be learned at.
+func colourAtSkill(skill, learnAt, yellow, green, grey int) string {
+	switch {
+	case skill >= grey:
+		return "grey (no skill-up)"
+	case skill >= green:
+		return "green"
+	case skill >= yellow:
+		return "yellow"
+	case skill >= learnAt || learnAt >= yellow:
+		return "orange"
+	}
+	return fmt.Sprintf("below the skill the recipe is learned at (%d)", learnAt)
+}
