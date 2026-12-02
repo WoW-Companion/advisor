@@ -476,3 +476,75 @@ func TestZoneIn(t *testing.T) {
 		}
 	}
 }
+
+func skinData(t *testing.T) store.DataStore {
+	return store.New(store.ReaderSource{
+		"trainers": table(t, []trainerRow{
+			{7088, "", "Skinning", 0, "", nil, nil, "", 1, 1},
+			{9001, "Barrens Skinner", "Skinning", 17, "The Barrens", fp(50), fp(50), "Horde", 3, 2},
+			{9002, "", "Skinning", 0, "", nil, nil, "", 1, 1},
+			{9003, "Cook Teacher", "Cooking", 17, "The Barrens", fp(10), fp(10), "Horde", 3, 2},
+		}),
+	})
+}
+
+func skinIndex() *questie.Index {
+	return &questie.Index{
+		Areas: map[int]questie.Area{1: {UIMap: 85, Zone: "Orgrimmar"}, 2: {UIMap: 88, Zone: "Thunder Bluff"}},
+		Npcs: map[int]questie.Entity{
+			7088: npc("Orgrim Skinner", "Skinning Trainer", "H", 0, 1, 63, 21),
+			9001: npc("Barrens Skinner", "Skinning Trainer", "H", 0, 2, 1, 1),
+			9004: npc("Bluff Skinner", "Skinning Trainer", "H", 0, 2, 40, 40),
+		},
+	}
+}
+
+func wayNames(ws []Way) []string {
+	var n []string
+	for _, w := range ws {
+		n = append(n, w.Name)
+	}
+	return n
+}
+
+func TestNamelessTrainerIsFilledAndMergedWithQuestieOnes(t *testing.T) {
+	c := char("Horde", "Orgrimmar")
+	ws := ProfessionTrainers(c, skinData(t), skinIndex(), "Skinning")
+	got := strings.Join(wayNames(ws), ",")
+	// 7088 is named and placed from Questie and listed first; 9002 has no name anywhere and is dropped;
+	// 9004 comes from Questie alone; 9001 is in both and appears once.
+	if got != "Orgrim Skinner,Bluff Skinner,Barrens Skinner" && got != "Orgrim Skinner,Barrens Skinner,Bluff Skinner" {
+		t.Fatalf("got %s", got)
+	}
+	if ws[0].Zone != "Orgrimmar" || !ws[0].HasXY || ws[0].X != 63 {
+		t.Errorf("not placed: %+v", ws[0])
+	}
+}
+
+func TestGatheringTrainerTeachesEveryRank(t *testing.T) {
+	c := char("Horde", "Orgrimmar")
+	c.Professions = []character.Skill{{Name: "Skinning", Rank: &[]int{225}[0]}}
+	f := &finder{c: c, ds: skinData(t), qx: skinIndex(), skill: 225}
+	for _, w := range f.questieTrainers("Skinning", 300) {
+		if w.miss != 0 {
+			t.Errorf("%s cannot teach Artisan", w.Name)
+		}
+	}
+	lf := &finder{c: c, ds: skinData(t), qx: leatherIndex(), skill: 225}
+	for _, w := range lf.questieTrainers("Leatherworking", 300) {
+		if w.Name == "Orc Leatherer" && w.miss != 1 {
+			t.Errorf("a non-gathering trainer keeps its tier rule: %+v", w)
+		}
+	}
+}
+
+func TestPlayerInCapitalGetsThatCapitalsTrainerFirst(t *testing.T) {
+	ws := ProfessionTrainers(char("Horde", "Thunder Bluff"), skinData(t), skinIndex(), "Skinning")
+	if len(ws) == 0 || ws[0].Zone != "Thunder Bluff" {
+		t.Errorf("%v", wayNames(ws))
+	}
+	ws = ProfessionTrainers(char("Horde", "Orgrimmar"), skinData(t), skinIndex(), "Skinning")
+	if len(ws) == 0 || ws[0].Name != "Orgrim Skinner" {
+		t.Errorf("%v", wayNames(ws))
+	}
+}
