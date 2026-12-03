@@ -84,7 +84,7 @@ func WeaponFacts(c character.Character, ds store.DataStore, text string) string 
 	}
 	lacking := f.Lacking(c)
 	if len(lacking) == 0 {
-		return strings.TrimRight(b.String(), "\n")
+		return strings.TrimRight(b.String(), "\n") + namedMasterFacts(f, text, nil)
 	}
 	if !WeaponQuestion(text) {
 		var names []string
@@ -105,32 +105,85 @@ func WeaponFacts(c character.Character, ds store.DataStore, text string) string 
 			fmt.Fprintf(&b, "  - %s: no master in the data\n", f.Names[id])
 			continue
 		}
-		// One group per city and price, so "Hanashi, Sayoc in Orgrimmar, Valley of Honor" is one clause.
-		type key struct {
-			where string
-			cost  int64
-			lvl   int
-		}
-		var order []key
-		names := map[key][]string{}
-		for _, t := range ms {
-			k := key{t.Master.Where(), t.Cost, t.MinLevel}
-			if _, ok := names[k]; !ok {
-				order = append(order, k)
-			}
-			names[k] = append(names[k], t.Master.Name)
-		}
-		var parts []string
-		for _, k := range order {
-			s := strings.Join(names[k], " or ") + " in " + k.where + " for " + gear.CostText(k.cost)
-			if k.lvl > 1 {
-				s += fmt.Sprintf(" (level %d)", k.lvl)
-			}
-			parts = append(parts, s)
-		}
+		parts := masterClauses(ms)
 		fmt.Fprintf(&b, "  - %s: %s\n", f.Names[id], strings.Join(parts, "; "))
 	}
-	return strings.TrimRight(b.String(), "\n")
+	return strings.TrimRight(b.String(), "\n") + namedMasterFacts(f, text, lacking)
+}
+
+// masterClauses words the masters of one skill, one clause per city and price, so "Hanashi, Sayoc in Orgrimmar, Valley of Honor" is one clause.
+func masterClauses(ms []gear.Taught) []string {
+	type key struct {
+		where string
+		cost  int64
+		lvl   int
+	}
+	var order []key
+	names := map[key][]string{}
+	for _, t := range ms {
+		k := key{t.Master.Where(), t.Cost, t.MinLevel}
+		if _, ok := names[k]; !ok {
+			order = append(order, k)
+		}
+		names[k] = append(names[k], t.Master.Name)
+	}
+	var parts []string
+	for _, k := range order {
+		s := strings.Join(names[k], " or ") + " in " + k.where + " for " + gear.CostText(k.cost)
+		if k.lvl > 1 {
+			s += fmt.Sprintf(" (level %d)", k.lvl)
+		}
+		parts = append(parts, s)
+	}
+	return parts
+}
+
+// skillWords are how a player names each weapon skill, by the dataset's skill name.
+var skillWords = map[string]*regexp.Regexp{
+	"Bows":              regexp.MustCompile(`(?i)\bbows?\b`),
+	"Crossbows":         regexp.MustCompile(`(?i)\bcrossbows?\b`),
+	"Guns":              regexp.MustCompile(`(?i)\b(?:guns?|rifles?)\b`),
+	"Daggers":           regexp.MustCompile(`(?i)\bdaggers?\b`),
+	"Fist Weapons":      regexp.MustCompile(`(?i)\bfist\b`),
+	"Polearms":          regexp.MustCompile(`(?i)\bpolearms?\b`),
+	"Staves":            regexp.MustCompile(`(?i)\b(?:staff|staffs|staves)\b`),
+	"Thrown":            regexp.MustCompile(`(?i)\b(?:thrown|throwing)\b`),
+	"One-Handed Axes":   regexp.MustCompile(`(?i)\b(?:one|1)[- ]?h(?:and(?:ed)?)?\s+axes?\b`),
+	"One-Handed Maces":  regexp.MustCompile(`(?i)\b(?:one|1)[- ]?h(?:and(?:ed)?)?\s+maces?\b`),
+	"One-Handed Swords": regexp.MustCompile(`(?i)\b(?:one|1)[- ]?h(?:and(?:ed)?)?\s+swords?\b`),
+	"Two-Handed Axes":   regexp.MustCompile(`(?i)\b(?:two|2)[- ]?h(?:and(?:ed)?)?\s+axes?\b`),
+	"Two-Handed Maces":  regexp.MustCompile(`(?i)\b(?:two|2)[- ]?h(?:and(?:ed)?)?\s+maces?\b`),
+	"Two-Handed Swords": regexp.MustCompile(`(?i)\b(?:two|2)[- ]?h(?:and(?:ed)?)?\s+swords?\b`),
+}
+
+// namedMasterFacts is the Weapon Masters of the faction for each weapon skill the question names that the list above does not already give: a skill the character already has, or one
+// its class cannot learn (a question about another class's weapon, or "who teaches bows"). The masters are the dataset's, not the class's: any class that may learn the skill trains
+// there. "" when the question names no such skill or the data has no master for it.
+func namedMasterFacts(f gear.WeaponSkillFacts, text string, listed []int64) string {
+	done := map[int64]bool{}
+	for _, id := range listed {
+		done[id] = true
+	}
+	var ids []int64
+	for id, name := range f.Names {
+		if re := skillWords[name]; re != nil && !done[id] && re.MatchString(text) {
+			ids = append(ids, id)
+		}
+	}
+	sort.Slice(ids, func(i, j int) bool { return f.Names[ids[i]] < f.Names[ids[j]] })
+	var b strings.Builder
+	for _, id := range ids {
+		parts := masterClauses(f.MastersFor(id))
+		if len(parts) == 0 {
+			continue
+		}
+		who := "the character's class can learn it"
+		if !f.Learnable[id] {
+			who = "the character's class cannot learn it, but a class that can trains there"
+		}
+		fmt.Fprintf(&b, "\n- Weapon Masters of the character's faction who teach %s (%s; never the class trainer): %s", f.Names[id], who, strings.Join(parts, "; "))
+	}
+	return b.String()
 }
 
 // dualWieldFact is the line for a question about dual wielding: Dual Wield is a class spell, not a weapon skill, so the Weapon Masters
