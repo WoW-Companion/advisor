@@ -72,7 +72,7 @@ func TrainerWhereFacts(c character.Character, text string) string {
 var summonAsk = regexp.MustCompile(`(?i)\b(?:summoning|meeting) (?:stones?|rituals?)\b|\bsummon\w*\b.{0,30}\b(?:friends?|guild\w*|party|group|members?|team|raid)\b.{0,30}\b(?:to|into|at|in|inside)\b.{0,40}\b(?:dungeons?|raids?|instances?|entrances?)\b|\bsummon\w*\b.{0,40}\b(?:party|group|friends?|members?|guild\w*|everyone|them|the rest)\b.{0,40}\b(?:dungeon|raid|instance|entrance|outside|stone)\b|\b(?:party|group|friends?|members?|everyone|them)\b.{0,30}\b(?:summon\w*)\b.{0,30}\b(?:dungeon|raid|instance|entrance|outside|stone)\b`)
 
 // summonPeopleAsk is a question about summoning the party, a guild or friends; with a dungeon named it asks how to get them to the entrance.
-var summonPeopleAsk = regexp.MustCompile(`(?i)\bsummon\w*\b.{0,40}\b(?:friends?|guild\w*|party|group|members?|team|raid|everyone|them)\b`)
+var summonPeopleAsk = regexp.MustCompile(`(?i)\bsummon\w*\b.{0,40}\b(?:friends?|guild\w*|party|group|members?|team|raid|everyone|them|someone|somebody|anyone|a player|other players|people|players)\b`)
 
 // SummonStoneFacts is the line for a question about a summoning stone: the dataset holds the dungeon and its entrance zone, level range and group size, and no stone row or position.
 func SummonStoneFacts(ds store.DataStore, text string) string {
