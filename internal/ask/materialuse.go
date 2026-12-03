@@ -174,7 +174,8 @@ const materialListAsk = `\b(?:reagents?|ingredients?|materials?|mats|components?
 	`\b(?:what|which|how (?:many|much))\b.{0,40}\b(?:reagents?|ingredients?|materials?|mats|components?)\b|` +
 	`\b(?:made|crafted|created|built|brewed|sewn)\s+(?:of|from|out of|with)\b|` +
 	`\b(?:does|do|did|will|can)\b.{0,50}\b(?:need|require|take|use)s?\b|` +
-	`\bhow (?:many|much)\b.{0,40}\b(?:for|to (?:make|craft))\b`
+	`\bhow (?:many|much)\b.{0,40}\b(?:for|from|to (?:make|craft))\b|` +
+	`\b(?:what|which)\s+(?:thread|cloth|leather|dyes?|bolts?|bars?|powders?)\b.{0,12}\b(?:for|in|into)\b`
 
 // maxUseItems is how many materials a question gets a line for; maxUseExamples is how many recipes a profession's line names.
 const (

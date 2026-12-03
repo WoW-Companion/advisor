@@ -7,6 +7,9 @@ import (
 
 const lookupClassRE = `(warriors?|paladins?|hunters?|rogues?|priests?|shamans?|mages?|warlocks?|druids?|death knights?)`
 
+// craftMaterialWord is a cloth, leather or thread, a crafting material whose sellers and droppers the data names few of (a vendor row with no name, a few creature reports) and a guide page lists.
+const craftMaterialWord = `\b(?:wool|linen|silk|mageweave|runecloth|felcloth|cloth|leather|hides?|scraps|(?:coarse |fine |silken |heavy silken |rune )?thread|(?:rough |coarse |heavy |solid |dense )?blasting powder|flux|dyes?)\b`
+
 // guideLookupRE are the kinds of question, beyond the dataset gaps of GuideGap, where the facts often lack the
 // answer and a guide page may have it: where an item comes from, where to farm a material, what a dungeon
 // drops for a class, where a recipe is learned, the steps of a class quest. They only let the model read
@@ -15,6 +18,8 @@ var guideLookupRE = []*regexp.Regexp{
 	regexp.MustCompile(`(?i)\bwhere\b.*\b(come|comes|drop|drops|dropped)\b`),
 	regexp.MustCompile(`(?i)\bwhere\b.*\b(get|obtain|learn|loot)\b`),
 	regexp.MustCompile(`(?i)\bfarm(ing)?\b`),
+	regexp.MustCompile(`(?i)\bwhere\b[^.?!]{0,40}\b(?:buy|purchase|sold|sells?)\b[^.?!]{0,40}` + craftMaterialWord),
+	regexp.MustCompile(`(?i)\b(?:drops?|dropped|carr(?:y|ies))\b[^.?!]{0,30}` + craftMaterialWord + `|` + craftMaterialWord + `[^.?!]{0,30}\b(?:drops?|dropped|drop from)\b`),
 	regexp.MustCompile(`(?i)\b(loot|drops?)\b.*\b` + lookupClassRE + `\b`),
 	regexp.MustCompile(`(?i)\b` + lookupClassRE + `\b.*\b(loot|drops?)\b`),
 	regexp.MustCompile(`(?i)\b(dungeons?|instances?)\b.*\b(loot|drops?)\b`),

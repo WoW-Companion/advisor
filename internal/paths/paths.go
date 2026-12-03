@@ -333,6 +333,9 @@ func (f *finder) why(crs []creature, ways []Path) string {
 	case f.soldByVendors():
 		// the dataset lists vendors for it but names none for the player (advice never points at a bare vendor id)
 		return f.vendorGap()
+	case hasCraftWay(ways) && gatherer(str(f.item["name"])) != "":
+		// a leather, hide or ore a profession converts from a lesser one is still skinned or gathered: the data lists no creature or node for it, which is no verdict that it is not dropped
+		return "it is " + map[string]string{"Skinning": "skinned from creatures", "Mining": "mined", "Herbalism": "picked"}[gatherer(str(f.item["name"]))] + " as well as made by a profession, though the game data lists no creature or node for it, and you can't make it right now: the craft below says what is missing"
 	case hasCraftWay(ways):
 		// a crafted bag, tool or piece the character cannot make yet: the craft line says what is missing, so it is no drop and not a dead end
 		return "it is made by a profession, not dropped or sold, and you can't make it right now: the craft below says what is missing"

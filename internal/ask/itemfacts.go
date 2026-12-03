@@ -229,7 +229,12 @@ var specChoiceAsk = regexp.MustCompile(`(?i)\b(?:armou?rsmith\w*|weaponsmith\w*|
 	`\bwhich engineer\w* special(?:iz|is)\w+\b.{0,25}\b(?:should|pick|choose|best|better)|engineer\w* special(?:iz|is)\w+\b.{0,30}\b(?:pick|choose|choice|go for)|` +
 	`special(?:iz|is)\w+\b.{0,30}\b(?:artisan|expert|journeyman)|\b(?:artisan|expert|journeyman)\b.{0,30}\bspecial(?:iz|is)\w+|` +
 	`\b(?:profession|crafting|trade ?skill)s?\b.{0,30}\bspecial(?:iz|is)\w+|\bspecial(?:iz|is)\w+\b.{0,30}\b(?:professions?|crafting|trade ?skills?)|` +
-	`\b(?:unlearn\w*|forget\w*|abandon\w*|drop\w*|lose|give up)\b.{0,30}\bspecial(?:iz|is)ations?)\b`)
+	`\b(?:unlearn\w*|forget\w*|abandon\w*|drop\w*|lose|give up)\b.{0,30}\bspecial(?:iz|is)ations?|` + craftSpecAsk + `)\b`)
+
+// craftSpecAsk is a specialization asked beside a recipe, a craft or a made thing, with no branch named: "is Mooncloth Bag a specialization recipe", "can I make it without a specialization",
+// "does Soul Pouch need a specialization", "do I need a specialization for Wolfshead Helm", "which recipes need a specialization".
+const craftSpecAsk = `special(?:iz|is)ations?\b.{0,40}\b(?:recipes?|patterns?|schematics?|formulas?|craft\w*|bags?|pouch\w*|packs?|kits?|bombs?|grenades?|goggles|helm\w*|gadgets?|devices?|explosives?)|` +
+	`(?:recipes?|patterns?|schematics?|formulas?|craft\w*|make|making|made|bags?|pouch\w*|packs?|kits?|bombs?|grenades?|goggles|helm\w*|gadgets?|devices?|explosives?)\b.{0,50}\bspecial(?:iz|is)ations?`
 
 var engineeringSpec = regexp.MustCompile(`(?i)\bengineering specializations?\b`)
 
