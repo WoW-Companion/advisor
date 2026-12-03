@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.7.121
+
+- Spell rank and level questions get every rank's level for the class asked about.
+- Class trainer level questions get the levels a class learns at; a trainer's own level has no data.
+- Boss and raid loot questions now say the data holds no boss loot, and name the boss's dungeon.
+- Vendor offers, what a material is used for and Dark Iron Ore now answer from the data's own rows.
+- Profession rank quests answer from the guide's rows; daily and weekly quests are said to be absent.
+- Cooking and First Aid questions on what an item is made of now list its recipe materials.
+- PvP rank pieces, honor farming and world boss questions now say the data holds none.
+- Quest chain, race and class, faction access and fly-from-to questions say the data holds none.
+- Questions on phases, releases, expansions and removed content now say the data holds none.
+- Pet, warlock minion, class quest and racial questions now say what the game data does not hold.
+- Item questions now give a vendor's buy price; stack and vendor-rule questions get the no-data note.
+- Zone level, mount price and trainer location questions in more wordings now get the game data.
+- Trainer answers keep trainers the data lacks a name for and list the one in your zone first.
+- Skinning, Herbalism and Mining trainers are offered for every rank, not just the first.
+- Recipe colour questions now give the recipe's own skill levels and its colour at your skill.
+- Talent reset price and rested XP questions now say the game data has no figure.
+- Asking if another class can dual wield now gives the level it learns it, or says it can't.
+- A whole-number spot in your save (like y = 45) no longer drops where you stand.
+- A save with a zone but no exact spot now plans from that zone, not an older place.
+- Asking how many points a reputation standing takes, or what the standings are, now gives the ladder.
+- Asking if your hearthstone is ready now answers from your own character, not a guess.
+- Questions about bank access, who can get mail and what it costs now say the game data has no rule.
+- Questions about flying between continents or flight discounts now say the game data has no figure.
+- How long an oil, stone, scroll or Zanza lasts, or a flask through death, now says no data.
+- What an enchant needs now lists its materials; what a craft costs says there is no price data.
+- Gem, Jewelcrafting and two-enchants-on-one-item questions now say the game data has no answer.
+
 ## 0.7.120
 
 - Gear advice skips internal test items, and talent advice starts from each class's usual spec.
