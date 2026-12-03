@@ -36,7 +36,10 @@ var skillColorQuestWord = regexp.MustCompile(`(?i)\b(?:quests?|mobs?|creatures?|
 var skillAtNumber = regexp.MustCompile(`(?i)\b(?:skill(?: level| of| is| at)?|at|with|have|having|reach(?:ed)?|hit)\s*(\d{1,3})\b|\b(\d{1,3})\s*skill\b`)
 
 // skillUpTalk makes a colour question that names an item a question about a craft's skill-up ("will crafting a green item raise my blacksmithing"): the item is what the craft makes.
-var skillUpTalk = regexp.MustCompile(`(?i)\b(?:raise|level|improve|increase|train)\w*\b[^.?!]{0,25}\b(?:blacksmith\w*|tailor\w*|leatherwork\w*|alchem\w*|enchant\w*|engineer\w*|mining|cooking|first aid|skill|profession)\b|\bskill-?ups?\b|\bskill points?\b`)
+var skillUpTalk = regexp.MustCompile(`(?i)\b(?:raise|level|improve|increase|train)\w*\b[^.?!]{0,25}\b(?:blacksmith\w*|tailor\w*|leatherwork\w*|alchem\w*|enchant\w*|engineer\w*|mining|cooking|first aid|skill|profession)\b|\bskill-?ups?\b|\bskill points?\b|\b(?:for|to get|to gain|to raise) (?:my |some |the )?(?:skill|skilling|skill-?ups?|skill points?)\b`)
+
+// trivialSkillAsk is the grey skill asked in the trade's own word: "what is the trivial skill of Rugged Armor Kit". The words quest, mob or item beside it do not count (a kit is an item), but with no recipe named it gives nothing.
+var trivialSkillAsk = regexp.MustCompile(`(?i)\btrivial\b`)
 
 // skillColorRule is the game's own rule for the colours, from the recipe rows' two thresholds.
 const skillColorRule = "Recipe colours (from the recipe rows: each holds the skill a recipe turns yellow and the skill it turns grey, and the skill it is learned at): orange from the skill the recipe is learned at up to its yellow skill, " +
@@ -48,7 +51,7 @@ const skillColorRule = "Recipe colours (from the recipe rows: each holds the ski
 // from the recipe rows, with the colour at a skill the question gives, and the rule for the colours. "" for any other question.
 func SkillColorFacts(ds store.DataStore, text string) string {
 	asked := skillColorAsk.MatchString(text)
-	if ds == nil || !asked && !skillColorBare.MatchString(text) && !skillUpTalk.MatchString(text) && !(skillDifficultyBare.MatchString(text) && skillAtNumber.MatchString(text) && !skillColorQuestWord.MatchString(text)) {
+	if ds == nil || !asked && !skillColorBare.MatchString(text) && !skillUpTalk.MatchString(text) && !(skillDifficultyBare.MatchString(text) && skillAtNumber.MatchString(text) && !skillColorQuestWord.MatchString(text)) && !trivialSkillAsk.MatchString(text) {
 		return ""
 	}
 	t := strings.ToLower(text)

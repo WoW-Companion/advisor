@@ -714,6 +714,32 @@ func fishCaughtFacts(ds store.DataStore, t string) string {
 	return fishingFacts(ds, t)
 }
 
+// craftedProfessions are the professions whose recipes make gadgets, bags, kits and gear that carry an ore, herb, fish or skinning word in their names.
+var craftedProfessions = []string{"Engineering", "Tailoring", "Leatherworking", "Blacksmithing"}
+
+// maskCraftedNames replaces each engineering, tailoring, leatherworking or blacksmithing recipe the lower-case question names ("Big Iron Bomb", "Handful of Copper Bolts", "Cenarion Herb Bag", "Herbalist's Gloves",
+// "Goblin Mining Helmet", "Aquadynamic Fish Attractor", with an "s" for a plural) with a neutral word: the thing made is no Iron Deposit, Copper Vein, herb, mining or fishing question, and its ore, herb or fish word
+// must not bring the node or fishing line. A question that names the ore itself ("where do I mine Iron to make a Big Iron Bomb") still has it.
+func maskCraftedNames(ds store.DataStore, t string) string {
+	var names []string
+	for _, prof := range craftedProfessions {
+		rows, err := ds.Filter("recipes", store.Range{Column: "skill_line_name", Min: prof, Max: prof})
+		if err != nil {
+			continue
+		}
+		for _, r := range rows {
+			if n := strings.ToLower(str(r["name"])); len(n) >= 5 && strings.Contains(t, n) {
+				names = append(names, n)
+			}
+		}
+	}
+	sort.SliceStable(names, func(i, j int) bool { return len(names[i]) > len(names[j]) })
+	for _, n := range names {
+		t = regexp.MustCompile(`\b`+regexp.QuoteMeta(n)+`s?\b`).ReplaceAllString(t, " crafted-item ")
+	}
+	return t
+}
+
 // GatherFacts is the gathering section of the facts for a question about an ore or herb node's skill or zones, about the skill a
 // creature needs to be skinned, or about fishing: what the game data holds, and a line saying it holds nothing for the rest. "" for any
 // other question or without a dataset.
@@ -721,7 +747,7 @@ func GatherFacts(ds store.DataStore, text string) string {
 	if ds == nil {
 		return ""
 	}
-	t := strings.ToLower(text)
+	t := maskCraftedNames(ds, strings.ToLower(text))
 	var out []string
 	if s := nodeFacts(ds, t); s != "" {
 		out = append(out, s)
