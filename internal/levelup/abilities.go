@@ -19,6 +19,9 @@ type Ability struct {
 	Name  string
 	Ranks []RankLevel // by rank; the lowest level of a rank
 	Quest string      // the class quest that teaches a rank, when the dataset says one does
+	// Talent is true when the dataset's talent_nodes lists the spell as a talent: a talent point buys its first rank, so the level of that rank is the lowest the spell can be had at (its
+	// row's level), not the level a trainer teaches it; the trainer teaches the later ranks.
+	Talent bool
 }
 
 // className is the lower-case class name of a dataset class_id.
@@ -95,7 +98,7 @@ func Abilities(ds store.DataStore, class string, want map[string]bool) []Ability
 		}
 		a := byName[n]
 		if a == nil {
-			a = &Ability{Class: strings.ToLower(class), Name: strings.TrimSpace(name)}
+			a = &Ability{Class: strings.ToLower(class), Name: strings.TrimSpace(name), Talent: rk > 0 && talents[n]}
 			byName[n] = a
 			ranked[n] = map[int]int{}
 			order = append(order, n)
@@ -128,12 +131,12 @@ func Abilities(ds store.DataStore, class string, want map[string]bool) []Ability
 }
 
 // TrainerLevels are the levels at which a class has an ability or a rank to learn (class_spells, the same rows as Abilities), ascending and without a duplicate. A rank learnable
-// at level 1 is what the class starts with, not a trainer visit, and is left out.
+// at level 1 is what the class starts with, not a trainer visit, and is left out; so is the first rank of a talent, which a talent point buys.
 func TrainerLevels(ds store.DataStore, class string) []int {
 	seen := map[int]bool{}
 	for _, a := range Abilities(ds, class, nil) {
-		for _, r := range a.Ranks {
-			if r.Level > 1 {
+		for i, r := range a.Ranks {
+			if r.Level > 1 && !(a.Talent && i == 0) {
 				seen[r.Level] = true
 			}
 		}
