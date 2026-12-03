@@ -351,7 +351,7 @@ func PathStepsRule(kind string) string {
 // planRunes is the most characters of a profession plan put in the facts.
 const planRunes = 2600
 
-var levelingWords = []string{"level", "leveling", "levelling", "skill", "train", "raise", "power", "grind", "get to", "from 1", "up my", "how do i get", "how to get", "plan", "recipes", "what should i make", "what do i make"}
+var levelingWords = []string{"level", "leveling", "levelling", "skill", "train", "raise", "power", "grind", "get to", "from 1", "up my", "how do i get", "how to get", "plan", "recipes", "what should i make", "what do i make", "fastest way", "quickest way", "cheapest way", "easiest way", "best way", "stuck at", "what should i craft", "what do i craft", "what can i craft"}
 
 // ProfessionAsked is professionAsked for the benchmark: the profession of the character that a leveling question names, "" for any other question.
 func ProfessionAsked(c character.Character, text string) string { return professionAsked(c, text) }

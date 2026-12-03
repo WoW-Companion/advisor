@@ -175,7 +175,9 @@ var shirtAsk = regexp.MustCompile(`(?i)\bshirts?\b|\btabards?\b.{0,60}\b(?:stats
 var specChoiceAsk = regexp.MustCompile(`(?i)\b(?:armou?rsmith\w*|weaponsmith\w*|(?:master )?(?:swordsmith|axesmith|hammersmith)\w*|dragonscale|(?:elemental|tribal) leather\w*|` +
 	`(?:gnomish|goblin)\b.{0,40}\bengineer\w*|engineer\w*\b.{0,40}\b(?:gnomish|goblin)|(?:gnomish|goblin) or (?:gnomish|goblin)|` +
 	`special(?:iz|is)\w+\b.{0,40}\b(?:blacksmith\w*|leatherwork\w*|alchem\w*|tailor\w*|enchant\w*|transmut\w*|mooncloth)|(?:blacksmith\w*|leatherwork\w*|alchem\w*|tailor\w*|enchant\w*)\b.{0,40}\bspecial(?:iz|is)\w+|` +
-	`(?:potion|elixir|transmutation) master\w*)\b`)
+	`(?:potion|elixir|transmutation) master\w*|(?:mooncloth|shadoweave|spellfire) tailor\w*|` +
+	`\bwhich\b.{0,15}\bengineer\w* special(?:iz|is)\w+|engineer\w* special(?:iz|is)\w+\b.{0,30}\b(?:pick|choose|choice|go for)|` +
+	`special(?:iz|is)\w+\b.{0,30}\b(?:artisan|expert|journeyman)|\b(?:artisan|expert|journeyman)\b.{0,30}\bspecial(?:iz|is)\w+)\b`)
 
 var engineeringSpec = regexp.MustCompile(`(?i)\bengineering specializations?\b`)
 
@@ -683,7 +685,13 @@ var mailArmor = regexp.MustCompile(`(?i)\bmail (armou?r|gear|helms?|chest|pieces
 var rockscaleCod = regexp.MustCompile(`(?i)\brockscale cod\b`)
 
 // professionCraftNames are the First Aid and Cooking items a player asks the reagents of: a bandage's or a dish's materials are the recipe rows', no class spell reagent.
-var professionCraftNames = regexp.MustCompile(`(?i)\b(?:bandages?|anti-?venoms?|tourniquets?|first aid|cooking|recipes?|poisons?)\b`)
+var professionCraftNames = regexp.MustCompile(`(?i)\b(?:bandages?|anti-?venoms?|tourniquets?|first aid|cooking|recipes?|poisons?|mooncloth|transmut\w*|smelt\w*|elixirs?|potions?|flasks?|schematics?|patterns?|formulas?|plans?|crafts?|crafting|alchemy|alchemists?|blacksmith\w*|tailor\w*|leatherwork\w*|engineer\w*|enchanting|bolts? of \w+|armou?r kits?)\b`)
+
+// clothBag is a bag the tailor makes, named by its cloth; clothBagCraftAsk is a question about what such a bag is made of or from, which is the recipe's materials and no bag size question.
+var (
+	clothBag         = regexp.MustCompile(`(?i)\b(?:linen|woolen|silk|mageweave|runecloth|netherweave) bags?\b`)
+	clothBagCraftAsk = regexp.MustCompile(`(?i)\b(?:reagents?|ingredients?|materials?|mats|components?|thread|bolts?|cloth)\b|\b(?:made|crafted|created|sewn)\s+(?:of|from|out of|with)\b|\bhow (?:many|much)\b.{0,40}\b(?:for|to (?:make|craft))\b|\b(?:what|which)\b.{0,30}\b(?:needs?|takes?|requires?)\b`)
+)
 
 // rainOfFire is the warlock spell: a question about it is no question about weather.
 var rainOfFire = regexp.MustCompile(`(?i)\brain of fire\b`)
@@ -699,6 +707,9 @@ var potionStack = regexp.MustCompile(`(?i)\bstack\w*\b.{0,30}\b(?:with|together|
 func LimitFacts(text string) string {
 	text = mailArmor.ReplaceAllStringFunc(rainOfFire.ReplaceAllString(valleyOfHonor.ReplaceAllString(rockscaleCod.ReplaceAllString(text, " rockscale-fish "), " "), " "), func(m string) string { return strings.ReplaceAll(m, "mail", "chainarmor") })
 	text = heroicAbility.ReplaceAllString(text, " ")
+	if clothBagCraftAsk.MatchString(text) {
+		text = clothBag.ReplaceAllString(text, " ") // the thread of a Runecloth Bag is the recipe rows', no bag size question
+	}
 	var out []string
 	for _, tp := range limitTopics {
 		q := text
