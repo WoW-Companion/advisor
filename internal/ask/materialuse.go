@@ -17,44 +17,72 @@ var materialUseAsk = regexp.MustCompile(`(?i)\b(?:used|use|uses|using)\b.{0,12}\
 // transmute Arcanite", "can I transmute Iron to Gold", "how do I make an Arcanite Bar". It only adds a line when the question names a recipe or an item a recipe makes.
 var recipeSkillAsk = regexp.MustCompile(`(?i)\b(?:what|which)\b.{0,30}\b(?:skill|level)\b|\bskill\b.{0,25}\b(?:needed|required|to (?:make|craft|learn|transmute))\b|` +
 	`\bhow (?:much|high)\b.{0,30}\b(?:alchemy|blacksmithing|enchanting|engineering|leatherworking|tailoring|cooking|first aid|smithing)\b|` +
-	`\b(?:how (?:do|can|would) (?:i|you)|can i|could i|am i able to)\b.{0,15}\b(?:make|craft|create|transmute|learn|brew|sew)\b`)
+	`\b(?:how (?:do|can|would) (?:i|you)|can i|could i|am i able to)\b.{0,15}\b(?:make|craft|create|transmute|learn|brew|sew|smelt|forge)\b`)
 
 // transmuteName turns "transmute Arcanite" and "transmuting an Iron to Gold" into the recipe's own spelling "transmute: arcanite", so the recipe is found by its name.
 var transmuteName = regexp.MustCompile(`transmut(?:e|ing)\s+(?:an?\s+|the\s+)?`)
 
-// transmuteListAsk and bagListAsk are the questions that ask for the transmutes there are, or the bags a profession makes, rather than one recipe.
+// transmuteListAsk, bagListAsk and the asks after them are the questions that ask for the transmutes there are, the bags a profession makes, the bars mining smelts, the goggles, helmets or bombs
+// an engineer makes, or the rogue poisons and their ranks, rather than one recipe.
 var (
 	transmuteListAsk = regexp.MustCompile(`(?i)\btransmut(?:es|ations)\b`)
 	bagListAsk       = regexp.MustCompile(`(?i)\b(?:bags|bag|quivers?|ammo pouch(?:es)?|pouches|satchels?)\b.{0,60}\b(?:which|what|list|biggest|bigger|largest|best|can|could|make|craft\w*)\b|\b(?:which|what|list|biggest|bigger|largest|best|can|could)\b.{0,60}\b(?:bags|bag|quivers?|ammo pouch(?:es)?|pouches|satchels?)\b`)
 	bagRecipeName    = regexp.MustCompile(`(?i)\b(?:bag|quiver|pouch|satchel)\b`)
 	bombName         = regexp.MustCompile(`(?i)bomb`)
+	smeltListAsk     = regexp.MustCompile(`(?i)\bsmelt(?:s|ing)?\b.{0,40}\b(?:recipes?|list)\b|\b(?:which|what|list|all)\b.{0,40}\bsmelt(?:s|ing)?\b|\b(?:which|what|list|all)\b.{0,30}\bbars\b.{0,30}\bsmelt\w*\b`)
+	gearListAsk      = regexp.MustCompile(`(?i)\b(?:which|what|list|all|can|could|best)\b.{0,50}\b(?:goggles|helm(?:et)?s|bombs)\b|\b(?:goggles|helm(?:et)?s|bombs)\b.{0,50}\b(?:are there|can|could|make|craft\w*|list)\b`)
+	gogglesName      = regexp.MustCompile(`(?i)goggles|helmet|\bhelm\b`)
+	engineerWord     = regexp.MustCompile(`(?i)\bengineer\w*`)
+	poisonListAsk    = regexp.MustCompile(`(?i)\bpoisons\b.{0,50}\b(?:which|what|list|all|can|could|make|craft\w*|learn|know|available)\b|\b(?:which|what|list|all)\b.{0,50}\bpoisons\b`)
+	poisonRankAsk    = regexp.MustCompile(`(?i)\branks?\b|\bversions?\b`)
+	poisonFamilyName = regexp.MustCompile(`(?i)\b(instant|deadly|wound|crippling|mind[- ]?numbing|anesthetic)\s+poisons?\b`)
+	poisonCureWord   = regexp.MustCompile(`(?i)\b(?:anti-?venoms?|bandages?|bandaging|cures?|cleanse|antidote)\b`)
 )
 
-// craftListAsk is true for a question that asks for the transmutes there are, or the bags a profession makes (a profession named).
+// poisonRanksFamily is the family a question about a poison's ranks names, in the recipe rows' spelling lower-cased ("deadly poison", "mind-numbing poison"), or "".
+func poisonRanksFamily(t string) string {
+	if !poisonRankAsk.MatchString(t) || poisonCureWord.MatchString(t) {
+		return ""
+	}
+	m := poisonFamilyName.FindStringSubmatch(t)
+	if m == nil {
+		return ""
+	}
+	return strings.ToLower(strings.Join(strings.Fields(strings.ReplaceAll(m[1], " ", "-")), "-")) + " poison"
+}
+
+// craftListAsk is true for a question that asks for the transmutes there are, the bags a profession makes, the bars mining smelts, the goggles, helmets or bombs an engineer makes, or the rogue
+// poisons and their ranks (a profession named for the bags).
 func craftListAsk(text string) bool {
-	return transmuteListAsk.MatchString(text) || bagListAsk.MatchString(text) && len(professionsNamed(" "+spokenForm(text)+" ")) > 0
+	if poisonCureWord.MatchString(text) {
+		return false
+	}
+	return transmuteListAsk.MatchString(text) || bagListAsk.MatchString(text) && len(professionsNamed(" "+spokenForm(text)+" ")) > 0 ||
+		smeltListAsk.MatchString(text) || gearListAsk.MatchString(text) && engineerWord.MatchString(text) || poisonListAsk.MatchString(text) || poisonRanksFamily(strings.ToLower(text)) != ""
 }
 
 // maxListed is how many recipes a list line names.
 const maxListed = 40
 
-// craftListLines are the lists a question asks for with no recipe named: every Alchemy transmute with its learn skill, and the bag, quiver, ammo pouch and satchel recipes of the profession the question names
-// with their learn skill, from the recipe rows. The rows hold no bag size, so a list gives none.
+// craftListLines are the lists a question asks for with no recipe named: every Alchemy transmute with its learn skill, the bag, quiver, ammo pouch and satchel recipes of the profession the question
+// names, every Mining smelt, an engineer's goggles and helmets or bombs, and the Poisons recipes (a poison's ranks when the question names one), each with its learn skill, from the recipe rows. A
+// learn skill the data calls an estimate is starred and the line says so. The rows hold no bag size, so a list gives none.
 func craftListLines(ds store.DataStore, t string) []string {
 	var lines []string
-	list := func(prof, label string, match func(string) bool) {
+	list := func(title, prof string, match func(string) bool) {
 		recs, err := ds.Filter("recipes", store.Range{Column: "skill_line_name", Min: prof, Max: prof})
 		if err != nil {
 			return
 		}
 		type rec struct {
-			name  string
-			skill int64
+			name     string
+			skill    int64
+			estimate bool
 		}
 		var rs []rec
 		for _, r := range recs {
 			if n := str(r["name"]); match(n) {
-				rs = append(rs, rec{n, numOf(r["learn_skill"])})
+				rs = append(rs, rec{n, numOf(r["learn_skill"]), str(r["learn_skill_source"]) == "estimate"})
 			}
 		}
 		if len(rs) == 0 {
@@ -67,22 +95,60 @@ func craftListLines(ds store.DataStore, t string) []string {
 			return rs[i].name < rs[j].name
 		})
 		var parts []string
+		estimates := false
 		for i, r := range rs {
 			if i == maxListed {
 				parts = append(parts, fmt.Sprintf("and %d more", len(rs)-maxListed))
 				break
 			}
-			parts = append(parts, fmt.Sprintf("%s (skill %d)", r.name, r.skill))
+			star := ""
+			if r.estimate {
+				star, estimates = "*", true
+			}
+			parts = append(parts, fmt.Sprintf("%s (skill %d)%s", r.name, r.skill, star))
 		}
-		lines = append(lines, fmt.Sprintf("- %s %s: %s; the recipe rows hold each one's skill and materials only", prof, label, strings.Join(parts, ", ")))
+		note := ""
+		if estimates {
+			note = "; a * marks a learn skill that is the data's own estimate, not a game value: say so"
+		}
+		lines = append(lines, fmt.Sprintf("- %s: %s; the recipe rows hold each one's skill and materials only%s", title, strings.Join(parts, ", "), note))
 	}
 	if transmuteListAsk.MatchString(t) {
-		list("Alchemy", "transmutes", func(n string) bool { return strings.HasPrefix(n, "Transmute: ") })
+		list("Alchemy transmutes", "Alchemy", func(n string) bool { return strings.HasPrefix(n, "Transmute: ") })
 	}
 	if bagListAsk.MatchString(t) {
 		for _, prof := range professionsNamed(" " + spokenForm(t) + " ") {
-			list(prof, "bags", func(n string) bool { return bagRecipeName.MatchString(n) && !bombName.MatchString(n) })
+			list(prof+" bags", prof, func(n string) bool { return bagRecipeName.MatchString(n) && !bombName.MatchString(n) })
 		}
+	}
+	if smeltListAsk.MatchString(t) {
+		list("Mining smelts", "Mining", func(n string) bool { return strings.HasPrefix(n, "Smelt ") })
+	}
+	if gearListAsk.MatchString(t) && engineerWord.MatchString(t) {
+		if regexp.MustCompile(`\bbombs\b`).MatchString(t) {
+			list("Engineering bombs", "Engineering", bombName.MatchString)
+		}
+		if regexp.MustCompile(`\b(?:goggles|helm(?:et)?s)\b`).MatchString(t) {
+			list("Engineering goggles and helmets", "Engineering", gogglesName.MatchString)
+		}
+	}
+	if poisonCureWord.MatchString(t) {
+		return lines
+	}
+	if family := poisonRanksFamily(t); family != "" {
+		base := ""
+		if recs, err := ds.Filter("recipes", store.Range{Column: "skill_line_name", Min: "Poisons", Max: "Poisons"}); err == nil {
+			for _, r := range recs {
+				if n := str(r["name"]); strings.HasPrefix(strings.ToLower(n), family) && (base == "" || len(n) < len(base)) {
+					base = n
+				}
+			}
+		}
+		if base != "" {
+			list(base+" ranks", "Poisons", func(n string) bool { return strings.HasPrefix(strings.ToLower(n), family) })
+		}
+	} else if poisonListAsk.MatchString(t) {
+		list("Poisons (every rank)", "Poisons", func(string) bool { return true })
 	}
 	return lines
 }
@@ -135,8 +201,8 @@ func MaterialUseFacts(ds store.DataStore, text string) string {
 			lines = append(lines, line)
 		}
 	}
-	if len(lines) == 0 {
-		lines = craftListLines(ds, t)
+	if len(lines) == 0 || poisonRanksFamily(t) != "" {
+		lines = append(lines, craftListLines(ds, t)...) // a poison's ranks are a list beside the recipe line of its first rank
 	}
 	if len(lines) == 0 {
 		return ""
@@ -160,7 +226,7 @@ const craftCostFact = "Cost to make: the game data holds no Auction House or mar
 func itemsNamed(ds store.DataStore, text string) []int64 {
 	var ids []int64
 	seen := map[int64]bool{}
-	add := func(name string) bool {
+	addOne := func(name string) bool {
 		hits, _, err := names.Find(ds, names.Items, name, 1)
 		if err != nil || len(hits) != 1 || names.Normalize(hits[0].Name) != names.Normalize(name) || seen[hits[0].ID] {
 			return false
@@ -168,6 +234,14 @@ func itemsNamed(ds store.DataStore, text string) []int64 {
 		seen[hits[0].ID] = true
 		ids = append(ids, hits[0].ID)
 		return true
+	}
+	// add takes a name as written, or a plural of one ("Bronze Bars" is the Bronze Bar): the item's own name is the only match either way
+	add := func(name string) bool {
+		if addOne(name) {
+			return true
+		}
+		n := len(name)
+		return n > 4 && (name[n-1] == 's' || name[n-1] == 'S') && !strings.HasSuffix(strings.ToLower(name), "ss") && addOne(name[:n-1])
 	}
 	for _, m := range itemInBrackets.FindAllStringSubmatch(text, maxLootItems) {
 		add(strings.TrimSpace(m[1]))
@@ -303,11 +377,7 @@ func madeByLine(ds store.DataStore, id int64) string {
 		if prof == "" {
 			prof = "a"
 		}
-		skill := ""
-		if n := numOf(rec["learn_skill"]); n > 1 {
-			skill = fmt.Sprintf(" (skill %d)", n)
-		}
-		parts = append(parts, fmt.Sprintf("%s recipe %s%s%s", prof, str(rec["name"]), skill, reagentClause(ds, numOf(rec["spell_id"]))))
+		parts = append(parts, fmt.Sprintf("%s recipe %s%s%s", prof, str(rec["name"]), skillClause(rec), reagentClause(ds, numOf(rec["spell_id"]))))
 	}
 	if len(parts) == 0 {
 		return ""
@@ -315,24 +385,50 @@ func madeByLine(ds store.DataStore, id int64) string {
 	return "it is made by " + strings.Join(parts, "; and by ")
 }
 
-// reagentClause is " from 2 Strange Dust, 4 Large Brilliant Shard" for a recipe's spell, from the reagent rows, or " (the data lists no reagents for it)".
+// skillClause is " (skill 175)" for a recipe row that holds a learn skill above 1, and " (skill 175, the data's own estimate)" when the row's learn_skill_source says the skill is an estimate: the
+// answer must call an estimate one, as the colour and recipe-skill facts do. "" for a row with no learn skill.
+func skillClause(r store.Row) string {
+	n := numOf(r["learn_skill"])
+	switch {
+	case n <= 1:
+		return ""
+	case str(r["learn_skill_source"]) == "estimate":
+		return fmt.Sprintf(" (skill %d, the data's own estimate)", n)
+	}
+	return fmt.Sprintf(" (skill %d)", n)
+}
+
+// reagentClause is " from 2 Strange Dust, 4 Large Brilliant Shard" for a recipe's spell, from the reagent rows, or " (the data lists no reagents for it)". A reagent row whose item the items table does not
+// name is counted and said ("and 3 more materials the data holds no item name for"), so a partial list is never taken for the whole recipe.
 func reagentClause(ds store.DataStore, spell int64) string {
 	rows, err := ds.Filter("recipe_reagents", store.Range{Column: "spell_id", Min: spell, Max: spell})
 	if err != nil {
 		return " (the data lists no reagents for it)"
 	}
 	var mats []string
+	unnamed := 0
 	for _, r := range rows {
 		it, err := ds.Get("items", numOf(r["reagent_item_id"]))
 		if err != nil || str(it["name"]) == "" {
+			unnamed++
 			continue
 		}
 		mats = append(mats, fmt.Sprintf("%d %s", max(numOf(r["count"]), 1), str(it["name"])))
 	}
-	if len(mats) == 0 {
+	if len(mats) == 0 && unnamed == 0 {
 		return " (the data lists no reagents for it)"
 	}
 	sort.Strings(mats)
+	more := ""
+	if unnamed > 0 {
+		more = fmt.Sprintf("%d more material%s the data holds no item name for", unnamed, map[bool]string{true: "", false: "s"}[unnamed == 1])
+	}
+	switch {
+	case len(mats) == 0:
+		return " (the data lists " + more + ", and names none of them: name no material from memory)"
+	case more != "":
+		return " from " + strings.Join(mats, ", ") + " (and " + more + ": name none from memory)"
+	}
 	return " from " + strings.Join(mats, ", ")
 }
 
@@ -365,11 +461,7 @@ func enchantRecipeLines(ds store.DataStore, t string) (lines []string, covered m
 		}
 		kept = append(kept, low)
 		covered[low] = true
-		skill := ""
-		if n := numOf(r["learn_skill"]); n > 1 {
-			skill = fmt.Sprintf(" (skill %d)", n)
-		}
-		lines = append(lines, fmt.Sprintf("- %s: an Enchanting recipe%s%s; it makes no item, the enchant goes on the gear", name, skill, reagentClause(ds, numOf(r["spell_id"]))))
+		lines = append(lines, fmt.Sprintf("- %s: an Enchanting recipe%s%s; it makes no item, the enchant goes on the gear", name, skillClause(r), reagentClause(ds, numOf(r["spell_id"]))))
 	}
 	return lines, covered
 }
@@ -419,10 +511,7 @@ func craftRecipeLines(ds store.DataStore, t string, covered map[string]bool) []s
 		if n := sameName(recs, name, str(r["skill_line_name"])); n > 1 {
 			rows = fmt.Sprintf(" (one of the %d rows the data holds for this name; they may differ)", n)
 		}
-		skill := ""
-		if n := numOf(r["learn_skill"]); n > 1 {
-			skill = fmt.Sprintf(" (skill %d)", n)
-		}
+		skill := skillClause(r)
 		makes := ""
 		if id := numOf(r["creates_item_id"]); id > 0 {
 			if it, err := ds.Get("items", id); err == nil && str(it["name"]) != "" {
