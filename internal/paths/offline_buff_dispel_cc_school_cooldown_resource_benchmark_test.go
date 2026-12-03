@@ -69,6 +69,16 @@ func TestOfflineBenchmarkBuffDurations(t *testing.T) {
 		d("How long does Polymorph last?", "the duration its tooltip gives for the rank, shorter on a player", true),
 		d("How long does Hammer of Justice stun?", "the stun its tooltip gives for the rank", true),
 		d("How long does Fear last on a player?", "the duration its tooltip gives for the rank, shorter on a player", true),
+	})
+}
+
+// TestOfflineBenchmarkWorldBuffsAndLimits: the world buffs, how many buffs and debuffs a character carries, whether a buff survives death, and the questions that keep other lines.
+func TestOfflineBenchmarkWorldBuffsAndLimits(t *testing.T) {
+	const mark = "Buff and debuff durations:"
+	d := func(q, game string, before bool) egCase {
+		return egCase{q: q, want: []string{mark, "give no duration, stack count or limit from memory"}, not: []string{"Stack size:", "Faction leaders:"}, guide: 1, game: game, src: efDurSrc, before: before}
+	}
+	efRun(t, "buff-limits", "Offline world buffs, buff limits and buffs after death", []egCase{
 		d("How long does Rallying Cry of the Dragonslayer last?", "2 hours", true),
 		d("How long does Spirit of Zandalar last?", "2 hours", true),
 		d("How long does Warchief's Blessing last?", "1 hour; a world buff, no paladin blessing and no faction leader", true),
@@ -102,6 +112,16 @@ func TestOfflineBenchmarkDispels(t *testing.T) {
 		d("What can a shaman dispel?", "", []string{"shaman: Cure Disease (level 22, removes Disease), Cure Poison (level 16, removes Poison), Purge (level 12, removes Magic, from an enemy)"}, "a shaman cures Disease and Poison and purges Magic from an enemy"),
 		d("What can a mage dispel?", "", []string{"mage: Remove Lesser Curse (level 18, removes Curse)"}, "a mage removes a Curse"),
 		d("What can a druid dispel?", "", []string{"druid: Remove Curse (level 24, removes Curse), Cure Poison (level 14, removes Poison), Abolish Poison (level 26, removes Poison)"}, "a druid removes a Curse and a Poison"),
+	})
+}
+
+// TestOfflineBenchmarkDispelTypes: whether a named effect can be removed and of what type: the dataset holds no dispel type, so the line says so, gives the four types and names no effect's type from memory.
+func TestOfflineBenchmarkDispelTypes(t *testing.T) {
+	const head = "Dispels:"
+	d := func(q, class string, want []string, game string) egCase {
+		return egCase{q: q, class: class, want: append([]string{head, "call no effect dispellable or not from memory"}, want...), not: []string{"Race, class and faction access:"}, guide: 1, game: game, src: efDispelSrc, before: true}
+	}
+	efRun(t, "dispel-types", "Offline dispels: the type of an effect", []egCase{
 		d("Can Polymorph be dispelled?", "", []string{"four types an ability can remove: Magic, Curse, Disease and Poison"}, "Polymorph is a Magic effect, so Dispel Magic removes it"),
 		d("Can Fear be dispelled?", "", []string{"it cannot say whether a named effect"}, "Fear is a Magic effect"),
 		d("What are the dispel types?", "", []string{"Magic, Curse, Disease and Poison"}, "four dispel types: Magic, Curse, Disease and Poison"),
@@ -126,6 +146,16 @@ func TestOfflineBenchmarkCrowdControl(t *testing.T) {
 		c("What crowd control do warlocks have?", "", []string{"warlock: Fear", "Death Coil", "Howl of Terror", "Banish"}, "a warlock has Fear, Howl of Terror, Death Coil and Banish"),
 		c("What crowd control do warriors and paladins have?", "", []string{"warrior: Intimidating Shout (level 22)", "paladin: Hammer of Justice (level 8), Turn Undead (level 24)"}, "a warrior has Intimidating Shout, a paladin Hammer of Justice and Turn Undead"),
 		c("Which spells are crowd control?", "", []string{"mage: Polymorph (level 8)", "rogue: Sap (level 10)", "druid: Entangling Roots"}, "each class has its own crowd control"),
+	})
+}
+
+// TestOfflineBenchmarkDiminishingReturns: diminishing returns, shared categories, immunity of a boss and the questions that keep other lines: the dataset holds no category, so the line says so and names none.
+func TestOfflineBenchmarkDiminishingReturns(t *testing.T) {
+	const head = "Crowd control and diminishing returns:"
+	c := func(q, class string, want []string, game string) egCase {
+		return egCase{q: q, class: class, want: append([]string{head, "put no spell in a category"}, want...), guide: 1, game: game, src: efCCSrc, before: true}
+	}
+	efRun(t, "diminishing-returns", "Offline diminishing returns, immunity and the questions that are no crowd control", []egCase{
 		c("What is diminishing returns?", "", []string{"no diminishing returns category or reset time"}, "repeated crowd control on a player is shortened; the Forever PvP guides give the categories"),
 		c("Do stuns share diminishing returns?", "", []string{"no diminishing returns category or reset time"}, "stuns share a diminishing returns category"),
 		c("Do Fear and Death Coil share diminishing returns?", "", []string{"no diminishing returns category or reset time"}, "the categories are on the Forever PvP guides"),
@@ -182,6 +212,13 @@ func TestOfflineBenchmarkCooldownsCosts(t *testing.T) {
 		k("How much rage does Heroic Strike cost?", "the rage its tooltip gives"),
 		k("What is the cast time of Fireball?", "the cast time its tooltip gives for the rank"),
 		k("How long is the cooldown on Sprint?", "5 minutes"),
+	})
+}
+
+// TestOfflineBenchmarkCooldownControls: a hearthstone's cooldown, a potion's, a crafting cooldown and a flight's price keep their own lines or none, and get no spell cooldown line.
+func TestOfflineBenchmarkCooldownControls(t *testing.T) {
+	const head = "Spell cooldowns, costs and cast times:"
+	efRun(t, "cooldown-controls", "Offline cooldowns: the questions that keep other lines", []egCase{
 		{q: "What is the Hearthstone cooldown?", want: []string{"Travel times:"}, not: []string{head}, guide: 1, game: "the hearthstone line's question", src: efQuietSrc},
 		{q: "What is the cooldown on a Major Healing Potion?", want: []string{"Potions, elixirs and flasks:"}, not: []string{head}, game: "the potion line's question", src: efQuietSrc},
 		{q: "How long is the Transmute Iron to Gold cooldown?", want: []string{"Crafting cooldowns:"}, not: []string{head}, game: "the crafting cooldown line's question", src: efQuietSrc},
@@ -205,6 +242,16 @@ func TestOfflineBenchmarkClassResources(t *testing.T) {
 		r("What is the five second rule?", "", "mana regeneration by spirit pauses for five seconds after a cast", "druids use mana"),
 		r("How does mana regeneration work?", "", "mana comes back by spirit, out of the five second rule", "hunters, mages, paladins, priests, shamans and warlocks use mana"),
 		r("What does spirit do for mana regen?", "", "spirit sets mana regeneration", "hunters, mages, paladins, priests, shamans and warlocks use mana"),
+	})
+}
+
+// TestOfflineBenchmarkClassResourceChoice: which resource a class uses and how mana comes back, and the questions that keep other lines.
+func TestOfflineBenchmarkClassResourceChoice(t *testing.T) {
+	const head = "Class resources:"
+	r := func(q, class string, game string, want ...string) egCase {
+		return egCase{q: q, class: class, want: append([]string{head, "give no maximum, rate, decay or timing figure from memory"}, want...), guide: 1, game: game, src: efResSrc, before: true}
+	}
+	efRun(t, "class-resource-choice", "Offline class resources: which class uses which", []egCase{
 		r("What resource does a druid use in cat form?", "", "energy in cat form", "to energy in cat form", "druid: mana (rage in bear form, energy in cat form)"),
 		r("What resource does a rogue use?", "", "a rogue uses energy", "rogue: energy"),
 		r("What resource does a paladin use?", "", "a paladin uses mana", "paladin: mana"),
@@ -256,6 +303,7 @@ func TestOfflineBenchmarkEffectSpellLevels(t *testing.T) {
 		dispel      bool
 	}
 	c := ieChar(60)
+	lines := map[string]string{} // each question's line, built once
 	var out []benchRow
 	for _, s := range []sp{
 		{"priest", "Dispel Magic", 18, true}, {"priest", "Cure Disease", 14, true}, {"priest", "Abolish Disease", 32, true},
@@ -274,7 +322,11 @@ func TestOfflineBenchmarkEffectSpellLevels(t *testing.T) {
 		if s.dispel {
 			q = "What can a " + s.class + " dispel?"
 		}
-		line := ask.EffectFacts(c, usabStore(), q)
+		line, seen := lines[q]
+		if !seen {
+			line = ask.EffectFacts(c, usabStore(), q)
+			lines[q] = line
+		}
 		said, ok := efLevel(line, s.name)
 		data := efDatasetLevel(t, usabStore(), ids[s.class], s.name)
 		res := "match"

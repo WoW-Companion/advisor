@@ -189,18 +189,32 @@ var personalAsk = regexp.MustCompile(`(?i)\b(?:i|my|me|mine|myself|i'm|i've|i'd)
 // effectSpellLines is "class: Spell (level N, what it removes)" for each spell of names the classes list in class_spells; "" when none lists one.
 func effectSpellLines(ds store.DataStore, classes []string, names []string, note map[string]string) string {
 	known := levelup.SpellClasses(ds)
+	want := map[string]bool{}
+	for _, n := range names {
+		want[n] = true
+	}
 	var parts []string
 	for _, cl := range classes {
+		has := false
+		for _, n := range names {
+			has = has || hasClass(known[n], cl)
+		}
+		if !has {
+			continue
+		}
+		level := map[string]int{}
+		for _, a := range levelup.Abilities(ds, cl, want) {
+			if len(a.Ranks) > 0 {
+				level[strings.ToLower(a.Name)] = a.Ranks[0].Level
+			}
+		}
 		var s []string
 		for _, n := range names {
-			if !hasClass(known[n], cl) {
+			lv, ok := level[n]
+			if !ok {
 				continue
 			}
-			ab := levelup.Abilities(ds, cl, map[string]bool{n: true})
-			if len(ab) == 0 || len(ab[0].Ranks) == 0 {
-				continue
-			}
-			item := fmt.Sprintf("%s (level %d", titleSpell(n), ab[0].Ranks[0].Level)
+			item := fmt.Sprintf("%s (level %d", titleSpell(n), lv)
 			if note[n] != "" {
 				item += ", removes " + note[n]
 			}
