@@ -34,7 +34,7 @@ func GuideLookup(text string) bool {
 		return true
 	}
 	text = currentText(text)
-	if levelRouteQuestion(text) || limitGuideQuestion(text) || DisenchantSkillAsked(text) || ResistanceGearAsked(text) || ammoVendorAsk(text) || gatherGuideQuestion(text) || summonAsk.MatchString(text) || summonPeopleAsk.MatchString(text) || worldBossAsk.MatchString(text) || resurrectWhoAsk.MatchString(text) || effectGuideAsk(text) || xpGuideAsk(text) || statGuideAsk(text) {
+	if levelRouteQuestion(text) || limitGuideQuestion(text) || DisenchantSkillAsked(text) || ResistanceGearAsked(text) || ammoVendorAsk(text) || gatherGuideQuestion(text) || summonAsk.MatchString(text) || summonPeopleAsk.MatchString(text) || worldBossAsk.MatchString(text) || resurrectWhoAsk.MatchString(text) || effectGuideAsk(text) || xpGuideAsk(text) || statGuideAsk(text) || tabardGuideAsk.MatchString(text) {
 		return true
 	}
 	for _, re := range guideLookupRE {
@@ -45,6 +45,9 @@ func GuideLookup(text string) bool {
 	return false
 }
 
+// tabardGuideAsk is a question about what a tabard does for reputation, where one is sold or what it is worth: the data holds the tabard's item row (its price and binding) and no effect, no reputation it gives and no list of the factions that have one, so a guide page may be read.
+var tabardGuideAsk = regexp.MustCompile(`(?i)\btabards?\b[^.?!]{0,60}\b(?:reputations?|reps?|standing|dungeons?|instances?|raids?|factions?|vendors?|sold|sells?|buy|buying|purchase|worth|effects?|proc|glow|dye|dyed|dyes|obtain|get|source|quartermasters?|requirements?|exalted|honou?red|revered|friendly)\b|\b(?:reputations?|reps?|standing|vendors?|sold|buy|buying|purchase|worth|requirements?|obtain|get)\b[^.?!]{0,40}\btabards?\b`)
+
 // limitGuideMarks start the limit facts whose answer a guide holds where the data holds none: the size of a bag and the price of a bank slot, the key or attunement of a dungeon or raid, the
 // way into a heroic dungeon, what riding and a mount cost, the class quests that teach a spell, a pet or a mount, the skill a lock needs and when a rogue learns Pick Lock, a rogue's poisons, what a
 // bandage heals, what a food restores, what a profession tool adds, the flight paths, the hearthstone's rules, a holiday event's dates and rewards, a raid's lockout and reset, the roles a group needs, the experience a level needs, how rested XP builds, what a repair, the Auction House, the post, the bank, a guild, the trade window and a vendor's buyback cost and allow, which side holds a zone, a quest's XP, its group size and the level it takes, where a rare or an elite stands, what an item set gives and where it drops, a drop's chance and the rules of group loot, how long a craft's cooldown is, how a profession specialization is chosen, a totem's effect or a ritual's rules, a warlock minion's abilities or quest, what Jewelcrafting, prospecting and gem cutting hold, a race's traits, and a hunter pet's diet, skills and training.
@@ -54,7 +57,7 @@ var limitGuideMarks = []string{"Bag and bank size:", "Dungeon keys and attunemen
 	"Experience per level:", "Rested XP:", "Repair and durability:", "Gold and fees:", "Auction House:", "Mail:", "Zone territory:",
 	"Quest XP rewards:", "Elite and group quests:", "Quest minimum level:", "Rare spawns and named elites:", "Item set bonuses:", "Drop chances and world drops:", "Group loot rules:", "Where a mount can be used:", "Unique items:", "Crafting cooldowns:", "Profession specializations:",
 	"Class reagents, soul shards, totems and rituals:", "Armor kits:", "Warlock minions:", "Stances, auras, blessings and shapeshift forms:", "Jewelcrafting and prospecting:", "Racial traits:", "Hunter pets, diet, abilities and taming:",
-	"Weapon skill levels:", "Combat ratings and caps:", "Mitigation and avoidance:", "Capital city services:", "Escort quests:", "Starting areas:", "Faction leaders:", "Bank rules:", "Trade window:", "Vendor rules:", "Guild:"}
+	"Weapon skill levels:", "Combat ratings and caps:", "Mitigation and avoidance:", "Capital city services:", "Escort quests:", "Starting areas:", "Faction leaders:", "Bank rules:", "Trade window:", "Vendor rules:", "Guild:", "Duels:", "PvP flagging and sanctuaries:", "World PvP objectives:"}
 
 // fishingGuideAsk is a question about fishing the data holds nothing on beyond a few zones' catches: the skill a zone or a catch needs, the best place, a pool, a lure or bait, a bite.
 var fishingGuideAsk = regexp.MustCompile(`(?i)\b(?:skill|levels?|pools?|spots?|where|zones?|best|bites?|bite time|lures?|baits?|bobbers?|baubles?|nightcrawlers?|catch\w*|casts?|poles?|rods?|worms?|attractors?|rare|bonus|minimum|required?|needs?)\b|\bfish(?:ing)? (?:in|at|from|near|around)\b|\bcan i fish\b|\bfish\b.{0,15}\b(?:live|lives|found|swim|swims|available)\b`)
