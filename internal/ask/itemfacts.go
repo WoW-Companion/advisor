@@ -388,6 +388,9 @@ var limitTopics = []struct {
 	{vendorRulesAsk, vendorRulesFact},
 	{uniqueAsk,
 		"Unique items: the game data holds no unique or unique-equipped flag and no per-character limit on an item. Say so; call no item unique. The advisor's own gear advice offers one copy of a ring or trinket for one slot only, never the same item for both."},
+	{equipSlotAsk, equipSlotFact},
+	{bindingMeaningAsk, bindingFact},
+	{mountUseAsk, mountUseFact},
 	{mailAsk,
 		"Mail: the game data holds no mail rules (items per mail, postage, cash on delivery, how long a mail is kept). Say so; give no figure from memory. What the data does hold is an item's binding, which decides whether it can be mailed at all."},
 	{bankRulesAsk, bankRulesFact},
@@ -910,6 +913,15 @@ func LimitFacts(text string) string {
 		if tp.about == tradeWindowAsk {
 			q = tradeNotWindow.ReplaceAllString(q, " ")
 		}
+		if tp.about == stackSizeAsk && groupSizeAsk.MatchString(text) {
+			continue // how many players a party or raid takes is the group size line's, no stack
+		}
+		if tp.about == equipSlotAsk && bestInSlotAsk.MatchString(text) {
+			continue // the best piece for a slot is the best-in-slot line's question, no question where a piece goes
+		}
+		if tp.about == mountUseAsk && mountUseNot.MatchString(text) {
+			continue // a mount's price, its training or a boat ride is no question where a mount works
+		}
 		if tp.about == lootRuleAsk && guildRulesAsk.MatchString(text) {
 			continue // a guild charter's signatures are no roll
 		}
@@ -991,11 +1003,15 @@ var lootRuleAsk = regexp.MustCompile(`(?i)\bneed (?:before|or|vs\.?|versus|and) 
 	`\b(?:can|could|may|should|must|does|do|did|am|is|are)\b[^.?!]{0,30}\b(?:need|greed|pass)(?:ing)? on\b|\b(?:need|greed|pass) on (?:a |an |the |this |that |any |every |all )?(?:items?|loot|drops?|gear|armou?r|cloth|leather|mail|plate|weapons?|bind)|` +
 	`\b(?:can|could|may|must) (?:a |an |the |my |our |any )?(?:\w+ )?(?:\w+ )?(?:need|greed) (?:a|an|the|on|this|that|those|these)\b|\bif (?:everyone|everybody|nobody|no ?one|all) (?:passes|pass|rolls|rolled|greeds|needs)\b|` +
 	`\b(?:rolls?|rolling)\b[^.?!]{0,25}\b(?:same|tie|tied|highest|range|timer|time limit|seconds)\b|\b(?:bind on pickup|bop|soulbound|bound)\b[^.?!]{0,50}\b(?:trade[ds]?|trading|tradeable|tradable|trade window|groupmates?|party members?)\b|` +
-	`\b(?:trade|trading|give|hand)\b[^.?!]{0,40}\b(?:bind on pickup|bop|soulbound)\b|\btrade\b[^.?!]{0,30}\b(?:loot|drops?)\b[^.?!]{0,30}\b(?:after|boss|dungeon|raid)\b|\b(?:loot|drops?)\b[^.?!]{0,30}\b(?:trade|trading|tradeable|tradable)\b`)
+	`\b(?:trade|trading|give|hand)\b[^.?!]{0,40}\b(?:bind on pickup|bop|soulbound)\b|\btrade\b[^.?!]{0,30}\b(?:loot|drops?)\b[^.?!]{0,30}\b(?:after|boss|dungeon|raid)\b|\b(?:loot|drops?)\b[^.?!]{0,30}\b(?:trade|trading|tradeable|tradable)\b|` +
+	`\b(?:who|which player|what player)\b[^.?!]{0,15}\b(?:gets?|receives?|wins?|takes?|keeps?)\b[^.?!]{0,20}\b(?:the |a |that |this )?(?:loot|drops?|items?|gear)\b|\bhow (?:does|do|is|are)\b[^.?!]{0,20}\bloot\b[^.?!]{0,20}\b(?:work|works|shared|split|divided|distributed|handled|decided|awarded)\b|` +
+	`\bis (?:the )?loot\b[^.?!]{0,15}\b(?:shared|split|divided|distributed)\b|\b(?:need|greed|roll|pass)\b[^.?!]{0,12}\bbuttons?\b|\bbuttons?\b[^.?!]{0,20}\b(?:need|greed|roll|pass)\b|\b(?:highest|lowest) roll\b|\bwins? the roll\b|` +
+	`\b(?:bind on pickup|bop|soulbound)\b[^.?!]{0,60}\b(?:leave|leaves|left|leaving|quit)\b[^.?!]{0,20}\b(?:group|party|raid)\b|\b(?:bind on pickup|bop|soulbound)\b[^.?!]{0,40}\b(?:given|gave|give|handed|passed)\b|` +
+	`\b(?:in range|within range|out of range|too far|nearby|close enough)\b[^.?!]{0,30}\b(?:loot|roll|rolls|rolling)\b|\b(?:loot|rolls?|rolling)\b[^.?!]{0,30}\b(?:in range|within range|out of range|too far)\b`)
 
 // lootRuleFact says the data holds no group loot rule.
 const lootRuleFact = "Group loot rules: the game data holds no loot method (group loot, need before greed, master looter, round robin, free for all), no loot threshold, roll timer, roll range or tie rule, no rule for which class may roll Need on which armor or weapon type " +
-	"and no rule on trading a Bind on Pickup drop to a groupmate or on any trade window after a drop; an item row holds its binding (Bind on Pickup, Bind on Equip), its type and the classes that can use it only. Say so; give no roll rule, timer, range or trade window from memory. " +
+	"and no rule on trading a Bind on Pickup drop to a groupmate or on any trade window after a drop, no rule on who receives a drop that nobody rolls for and none on a bound drop when its owner leaves the group; an item row holds its binding (Bind on Pickup, Bind on Equip), its type and the classes that can use it only. Say so; give no roll rule, timer, range or trade window from memory. " +
 	"What the data does hold is a linked [item]'s binding and whether the character's class can use it, which the loot roll facts give."
 
 // currencyFact is said for a question about a token, coin, mark or card a reward costs, or how many one can hold.
