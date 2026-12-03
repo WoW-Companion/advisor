@@ -21,6 +21,7 @@ var placeStop = map[string]bool{
 	"horde": true, "alliance": true, "wow": true, "forever": true, "classic": true, "azeroth": true, "kalimdor": true,
 	"warrior": true, "paladin": true, "hunter": true, "rogue": true, "priest": true, "shaman": true, "mage": true, "warlock": true, "druid": true,
 	"human": true, "dwarf": true, "gnome": true, "orc": true, "troll": true, "tauren": true, "undead": true, "night": true, "elf": true,
+	"pvp": true, "pve": true, "bg": true, "bgs": true, "wsg": true, "av": true, "ab": true, // PvP and the battleground short names are no place the data lacks: the battleground line answers them
 	"blood": true, "draenei": true, "also": true, "and": true, "or": true, "please": true, "tell": true, "show": true, "take": true,
 }
 

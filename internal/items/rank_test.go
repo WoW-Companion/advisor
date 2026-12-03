@@ -24,3 +24,21 @@ func TestRankFaction(t *testing.T) {
 		}
 	}
 }
+
+func TestRankSetFaction(t *testing.T) {
+	for _, tc := range []struct {
+		set    string
+		pieces []string
+		want   string
+	}{
+		{"Lieutenant Commander's Aegis", []string{"Premier Luminous Breastplate"}, "Alliance"},
+		{"Champion's Battlegear", []string{"Premier Mortarplate Armor"}, "Horde"},
+		{"Champion's Regalia", []string{"Blood Guard's Silk Footwraps", "Champion's Silk Hood"}, "Horde"},
+		{"Dreadmist Raiment", []string{"Dreadmist Robe"}, ""},
+		{"Imperial Plate", []string{"Imperial Plate Belt"}, ""},
+	} {
+		if got := RankSetFaction(tc.set, tc.pieces); got != tc.want {
+			t.Errorf("RankSetFaction(%q) = %q, want %q", tc.set, got, tc.want)
+		}
+	}
+}

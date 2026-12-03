@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/WoW-Companion/advisor/internal/gear"
+	itemdata "github.com/WoW-Companion/advisor/internal/items"
 	"github.com/WoW-Companion/advisor/internal/learn"
 	"github.com/WoW-Companion/advisor/internal/names"
 	"github.com/WoW-Companion/advisor/internal/store"
@@ -37,7 +38,11 @@ func ItemTooltipFacts(ds store.DataStore, text string) string {
 			lines = append(lines, "- "+name+": the dataset has no row for this item, so its levels, binding and whether it can be traded are not known")
 			continue
 		}
-		lines = append(lines, "- "+name+": "+tip.Text())
+		line := "- " + name + ": " + tip.Text()
+		if note := itemdata.RankGearNote(itemdata.RankFaction(hits[0].Name)); note != "" {
+			line += "; " + note
+		}
+		lines = append(lines, line)
 	}
 	if len(lines) == 0 {
 		return ""
@@ -314,6 +319,9 @@ const honorRankMoreAsk = `\b(?:horde|alliance)\b.{0,20}\b(?:ranks?|titles?)\b|\b
 	`\brewards?\b.{0,15}\brank\s*\d{1,2}\b|\b(?:ranks?|titles?)\b.{0,15}\b(?:gives?|grants?)\b.{0,15}\btitles?\b|\b(?:become|reach|attain|promoted to)\b.{0,12}\b(?:private|scout|corporal|grunt|(?:senior |first )?sergeant|sergeant major|knight|stone guard|blood guard|legionnaire|centurion|champion|lieutenant|commander|general|marshal|warlord)\b|` +
 	`\bhonou?r\b.{0,20}\b(?:buy|buys|purchase|sells?)\b|\bhonou?r\b.{0,25}\b(?:titles?|ranks?)\b|\btitles?\b.{0,25}\bhonou?r\b|\bwhat is an? (?:private|scout|corporal|grunt|sergeant|knight|stone guard|blood guard|legionnaire|centurion|champion)\b`
 
+// pvpVendorAsk is a question about the vendor of PvP gear named without the word "honor" or "rank": the Horde or Alliance PvP quartermaster, the battleground quartermaster, a rank vendor.
+const pvpVendorAsk = `\b(?:pvp|honou?r|battleground|bg|rank(?:ed)?|alliance|horde)\b[^.?!]{0,15}\b(?:quartermasters?|armorers?|weaponsmiths?|weapons? vendors?|armou?r vendors?|gear vendors?|rewards? vendors?)\b|\bquartermasters?\b[^.?!]{0,20}\b(?:pvp|honou?r|battleground|ranks?|marks?)\b`
+
 // honorMechanicsAsk is a question about earning, losing or counting honor: farming it, its decay, honorable kills, rank points.
 const honorMechanicsAsk = `\b(?:farm\w*|grind\w*|lose|losing|decay\w*|gain\w*)\b.{0,25}\bhonou?r\b|\bhonou?r\b.{0,30}\b(?:decay\w*|farm\w*|per (?:hour|week|day)|each (?:week|day))\b|\bhonou?rable kills?\b`
 
@@ -479,11 +487,11 @@ var limitTopics = []struct {
 	{tradeWindowAsk,
 		"Trade window: the game data holds no trade window rules (items or gold per trade, range). Say so; give no figure from memory. What the data does hold is an item's binding, which decides whether it can be traded."},
 	{lootRuleAsk, lootRuleFact},
-	{regexp.MustCompile(`(?i)\b(battlegrounds?|bgs?|wsg|av|ab|warsong gulch|arathi basin|alterac valley)\b|\b[1-6]0 ?(?:-|to) ?[1-6]9 brackets?\b`),
+	{regexp.MustCompile(`(?i)\b(battlegrounds?|bgs?|wsg|av|ab|warsong gulch|arathi basin|alterac valley|battlemasters?|deserter)\b|\b[1-6]0 ?(?:-|to) ?[1-6]9 brackets?\b`),
 		"Battlegrounds: the game data holds no battleground row (no entry level, level bracket, team size, queue or objective rule, map or reward). Say so; give no level or bracket from memory. What the data does hold is the level, class and binding of a battleground's consumable or rank item."},
 	{worldBossAsk,
 		"World bosses: the game data holds a world boss only as a raid encounter (an instance_bosses row under a raid instance, such as The Tainted Scar, Storm Cliffs or Nightmare Grove): a name, an order and, for some instances, a player cap, with no creature linked to it. It holds no entrance, zone, spawn point, respawn timer, level, group size for the boss or loot table. Say so; name no zone, level, respawn time, group size or drop from memory beyond those rows."},
-	{regexp.MustCompile(`(?i)\bhonou?r (ranks?|points?|system|vendors?|rewards?|kills?|decay|standing|costs?|tokens?)\b|\b(how much|how many|earn|earns|gain|gains|gives?|gets?)\b.{0,30}\bhonou?r\b|\b(ranks?|points?)\b.{0,20}\bhonou?r\b|\bmarks? of honou?r\b|\bpvp\b.{0,20}\b(ranks?|titles?|vendors?|rewards?|sets?|gear)\b|` + pvpRankWordAsk + `|` + honorRankMoreAsk + `|\b(grand marshal|field marshal|high warlord|lieutenant (commander|general)|knight-(captain|lieutenant|champion)|stone guard|blood guard|legionnaire|centurion)\b|` + rankPieceAsk + `|` + honorMechanicsAsk),
+	{regexp.MustCompile(`(?i)\bhonou?r (ranks?|points?|system|vendors?|rewards?|kills?|decay|standing|costs?|tokens?)\b|\b(how much|how many|earn|earns|gain|gains|gives?|gets?)\b.{0,30}\bhonou?r\b|\b(ranks?|points?)\b.{0,20}\bhonou?r\b|\bmarks? of honou?r\b|\bpvp\b.{0,20}\b(ranks?|titles?|vendors?|rewards?|sets?|gear)\b|` + pvpRankWordAsk + `|` + honorRankMoreAsk + `|\b(grand marshal|field marshal|high warlord|lieutenant (commander|general)|knight-(captain|lieutenant|champion)|stone guard|blood guard|legionnaire|centurion)\b|` + rankPieceAsk + `|` + honorMechanicsAsk + `|` + pvpVendorAsk),
 		"Honor and PvP ranks: the game data holds no honor points, rank, rank requirement or title, and no honor vendor or its prices. Say so; give no honor cost, rank number or title from memory. What the data does hold is a rank piece's required level, class and binding, and which items only one faction can wear."},
 	{travelTimesAsk,
 		"Travel times: the game data holds no hearthstone cooldown, no boat, zeppelin or tram schedule or ride time, and no flight path fare or flight time. Say so; give no cooldown, schedule, fare or duration from memory. The routes and minute estimates a plan shows come from the advisor's own hand-written travel list, not from the game data."},
@@ -512,6 +520,7 @@ var limitTopics = []struct {
 	{duelAsk, duelFact},
 	{pvpFlagAsk, pvpFlagFact},
 	{worldPvPAsk, worldPvPFact},
+	{arenaAsk, arenaFact},
 	{holidayAsk,
 		"Holiday and world events: the game data holds no event table: no event dates or calendar, no event vendor, reward, currency or item source (an event item's row names no event), and no Darkmoon Faire row. Say so; give no date, vendor, price or reward from memory. State when an event runs only from the 'Running today' lines or the seasonal_events tool; the advisor's own table gives the usual windows of its holiday events, which the game moves by a few days some years."},
 	{weatherAsk,
@@ -995,6 +1004,9 @@ func LimitFacts(text string) string {
 		}
 		if tp.about == languageAsk && languageNot.MatchString(text) {
 			continue // the client's language, a translation or a programming language is no language of the game
+		}
+		if tp.about == arenaAsk && arenaNot.MatchString(text) {
+			continue // the Gurubashi Arena, the arena of Blackrock Spire and the Ring of Blood are places and fights of the open world and its dungeons, no PvP arena
 		}
 		if tp.about == petAsk {
 			if petCompanion.MatchString(text) {

@@ -77,7 +77,7 @@ var limitGuideMarks = []string{"Bag and bank size:", "Dungeon keys and attunemen
 	"Quest givers and where a quest starts:", "Quest turn-in:", "Quest prerequisites, follow-ups and breadcrumbs:", "Quest rewards:", "Quest items and what a quest asks for:", "Race, class and faction limits on quests:",
 	"Quest XP rewards:", "Elite and group quests:", "Quest minimum level:", "Rare spawns and named elites:", "Item set bonuses:", "Drop chances and world drops:", "Group loot rules:", "Where a mount can be used:", "Unique items:", "Crafting cooldowns:", "Profession specializations:",
 	"Class reagents, soul shards, totems and rituals:", "Armor kits:", "Warlock minions:", "Stances, auras, blessings and shapeshift forms:", "Jewelcrafting and prospecting:", "Racial traits:", "Languages:", "Hunter pets, diet, abilities and taming:",
-	"Weapon skill levels:", "Combat ratings and caps:", "Mitigation and avoidance:", "Capital city services:", "Escort quests:", "Starting areas:", "Faction leaders:", "Bank rules:", "Trade window:", "Vendor rules:", "Guild:", "Duels:", "PvP flagging and sanctuaries:", "World PvP objectives:", "Shaman weapon imbues:", "Trinkets and on-use item cooldowns:", "Tracking abilities:", "Movement speed effects:", "Potions, elixirs and flasks:", "Engraving runes:"}
+	"Weapon skill levels:", "Combat ratings and caps:", "Mitigation and avoidance:", "Capital city services:", "Escort quests:", "Starting areas:", "Faction leaders:", "Bank rules:", "Trade window:", "Vendor rules:", "Guild:", "Duels:", "PvP flagging and sanctuaries:", "World PvP objectives:", "Battlegrounds:", "Honor and PvP ranks:", "Arenas:", "Shaman weapon imbues:", "Trinkets and on-use item cooldowns:", "Tracking abilities:", "Movement speed effects:", "Potions, elixirs and flasks:", "Engraving runes:"}
 
 // fishingGuideAsk is a question about fishing the data holds nothing on beyond a few zones' catches: the skill a zone or a catch needs, the best place, a pool, a lure or bait, a bite.
 var fishingGuideAsk = regexp.MustCompile(`(?i)\b(?:skill|levels?|pools?|spots?|where|zones?|best|bites?|bite time|lures?|baits?|bobbers?|baubles?|nightcrawlers?|catch\w*|casts?|poles?|rods?|worms?|attractors?|rare|bonus|minimum|required?|needs?)\b|\bfish(?:ing)? (?:in|at|from|near|around)\b|\bcan i fish\b|\bfish\b.{0,15}\b(?:live|lives|found|swim|swims|available)\b`)
@@ -89,12 +89,15 @@ func limitGuideQuestion(text string) bool {
 	}
 	facts := LimitFacts(text)
 	for _, m := range limitGuideMarks {
-		if strings.Contains(facts, m) {
+		if strings.Contains(facts, m) && !(m == "Honor and PvP ranks:" && setPiecesAsk.MatchString(text)) {
 			return true
 		}
 	}
 	return false
 }
+
+// setPiecesAsk is a question of which pieces a set holds or how many: the item_sets rows answer it, so a rank set named in it (the Lieutenant Commander's Aegis) is no cue to read a guide page for honor ranks.
+var setPiecesAsk = regexp.MustCompile(`(?i)\b(?:which|what|how many|list)\b[^.?!]{0,25}\bpieces\b|\bpieces\b[^.?!]{0,20}\b(?:does|has|have|are in|of the)\b`)
 
 // ammoVendorWords make a question about ammunition one about where to buy it: the data holds no ammo vendor row, a guide page lists the vendors.
 var ammoVendorWords = regexp.MustCompile(`(?i)\b(?:vendors?|merchants?|sold|sells?|suppliers?|purchase)\b|\bwhere\b[^.?!]{0,30}\b(?:buy|get|find|purchase|stock)\b`)

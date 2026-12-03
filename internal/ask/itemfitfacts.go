@@ -7,6 +7,7 @@ import (
 
 	"github.com/WoW-Companion/advisor/internal/character"
 	"github.com/WoW-Companion/advisor/internal/gear"
+	itemdata "github.com/WoW-Companion/advisor/internal/items"
 	"github.com/WoW-Companion/advisor/internal/names"
 	"github.com/WoW-Companion/advisor/internal/store"
 )
@@ -33,10 +34,16 @@ func ItemFitFacts(ds store.DataStore, text string) string {
 			continue
 		}
 		kind := itemFitKind(ds, row)
-		if kind == "" {
+		rank := itemdata.RankGearNote(itemdata.RankFaction(hits[0].Name))
+		if kind == "" && rank == "" {
 			continue
 		}
 		line := "- " + hits[0].Name + ": " + kind
+		if kind == "" {
+			line = "- " + hits[0].Name + ": " + rank
+		} else if rank != "" {
+			line += "; " + rank
+		}
 		if gear.ClassRestricted(row) {
 			line += "; its row limits it to " + gear.ClassList(row)
 		}
