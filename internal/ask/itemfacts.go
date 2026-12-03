@@ -1123,6 +1123,9 @@ func LimitFacts(text string) string {
 	if !slices.Contains(out, dungeonKeyFact) && (entryRequirementAsk.MatchString(text) || entryRequirementMore.MatchString(text) || entryQuestAsk.MatchString(text)) && !entryNotRequirement.MatchString(text) {
 		out = append(out, dungeonKeyFact) // what it takes to get into a named dungeon or raid, asked with no key or attunement word
 	}
+	if tierTokenAsked(text) {
+		out = append(out, tierTokenFact) // which boss drops a tier set token, who takes it in and what it becomes
+	}
 	out = append(out, questLimitFacts(text)...)
 	if phaseAsk(text) {
 		out = append(out, phaseFact)

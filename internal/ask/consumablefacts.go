@@ -66,7 +66,8 @@ const consumableFact = "Consumables (flasks, elixirs, potions, scrolls, food, oi
 // ConsumableFacts is the consumables section of the facts for a question about what a flask, elixir, potion, scroll, oil, stone or food gives or does, how much it restores, or which one to use: the line that says the game data holds no
 // effect, then, for each consumable the question names, what the data does hold of it. "" for any other question, a question that is a potion cooldown or duration question (the potion line answers it), a pet-food question or without a dataset.
 func ConsumableFacts(ds store.DataStore, text string) string {
-	effect := consumableEffectAsk.MatchString(text)
+	raid := raidConsumableAsked(text)
+	effect := consumableEffectAsk.MatchString(text) || raid
 	if !effect && !consumableHeldAsk.MatchString(text) || consumablePetFood.MatchString(text) || consumableLevelling.MatchString(text) || potionAsk.MatchString(text) {
 		return ""
 	}
@@ -85,6 +86,9 @@ func ConsumableFacts(ds store.DataStore, text string) string {
 		return "" // a dish's restore or Well Fed question: the cooking line answers it
 	}
 	out := consumableFact
+	if raid {
+		out += "\n" + raidConsumableFact
+	}
 	if len(named) > 0 {
 		out += "\nWhat the data holds of the consumables named:\n" + strings.Join(named, "\n")
 	}
