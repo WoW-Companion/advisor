@@ -360,9 +360,9 @@ var limitTopics = []struct {
 		"Class trainer prices: the game data holds no training cost for a class spell or ability and no class trainer's name or position. Say so; give no price from memory. What it does hold is the level a spell is learned at."},
 	{racialAsk,
 		"Racial traits: the game data holds no race table, no racial ability or passive, no weapon skill, profession skill or resistance bonus by race, and no race requirement on a spell or item; the advisor knows only the race and faction the capture reports. Say so; give no racial ability, bonus or percentage from memory. A priest's racial spells (Fear Ward, Desperate Prayer, Feedback, Chastise, Elune's Grace, Starshards, Hex of Weakness, Shadowguard, Touch of Weakness, Devouring Plague) are in class_spells as plain priest rows with a level and no race: the row does not say which race may learn it. Give no race for one and no weapon-skill, resistance or profession bonus of a race from memory; when asked which race suits a class, rest no answer on a racial figure from memory."},
-	{regexp.MustCompile(`(?i)\b(bankers?|auctioneers?|mail ?box(?:es)?|innkeepers?|stable ?masters?|battlemasters?|barbers?|portals?|teleport(?:s|ation)? trainers?)\b|\b(where|find|nearest|closest|locat\w+|which)\b.{0,40}\b(bank|auction house|ah|inn|mail ?box|stables?)\b|\b(bank|auction house|ah|inn|mail ?box)\b.{0,30}\b(in|at|of)\b.{0,15}\b(orgrimmar|undercity|thunder bluff|stormwind|ironforge|darnassus|silvermoon|exodar|capital|capitals|city|cities)\b|\b(nearest|closest)\b[^.?!]{0,20}\b(capital|major city|city|cities)\b|\b(?:which|what) (?:capital|city)\b[^.?!]{0,30}\b(?:closest|nearest|near)\b|\bneutral (auction|ah|city|cities|goblin|town)\w*\b|\bpost ?office\b`),
+	{regexp.MustCompile(`(?i)\b(bankers?|auctioneers?|mail ?box(?:es)?|innkeepers?|stable ?masters?|battlemasters?|barbers?|portals?|teleport(?:s|ation)? trainers?)\b|\b(where|find|nearest|closest|locat\w+|which)\b.{0,40}\b(bank|auction house|ah|inn|mail ?box|stables?)\b|\b(bank|auction house|ah|inn|mail ?box)\b.{0,30}\b(in|at|of)\b.{0,15}\b(orgrimmar|undercity|thunder bluff|stormwind|ironforge|darnassus|silvermoon|exodar|capital|capitals|city|cities)\b|\b(nearest|closest)\b[^.?!]{0,20}\b(capital|major city|city|cities)\b|\b(?:which|what) (?:capital|city)\b[^.?!]{0,30}\b(?:closest|nearest|near)\b|\bneutral (auction|ah|city|cities|goblin|town)\w*\b|\bpost ?office\b|\b(?:is|are) there\b[^.?!]{0,15}\b(?:inns?|innkeepers?|banks?|bankers?|auction houses?|mail ?box(?:es)?|stable ?masters?|stables)\b|\b(?:what|which) (?:inn|innkeeper)\b|\b(?:inns?|innkeepers?)\b[^.?!]{0,30}\b(?:closest|nearest|near|next to)\b`),
 		"Capital city services: the game data holds no bank, auction house, mailbox, innkeeper, stable master, battlemaster, barber or portal row, and no position for any of them in a capital. (A mage's Teleport and Portal spells are class_spells rows, named for the city they lead to, with a level: that is the mage teleport line, not a capital's service.) What it holds is the capital's map, its profession trainers and Weapon Masters (by zone, not position). Say so; name no NPC, building or position from memory."},
-	{regexp.MustCompile(`(?i)\b(warchief|faction leaders?|city leaders?|(horde|alliance) (leader|leaders|leadership|king|queen|ruler)|leaders? of (the )?(horde|alliance|orgrimmar|undercity|thunder bluff|stormwind|ironforge|darnassus)|who (leads|rules)|high king|archdruid|thrall|cairne|sylvanas|vol'?jin|bolvar|varian|magni|tyrande|anduin|garrosh|saurfang)\b`),
+	{regexp.MustCompile(`(?i)\b(warchief|faction leaders?|city leaders?|(horde|alliance) (leader|leaders|leadership|king|queen|ruler)|leaders? of (the )?(horde|alliance|orgrimmar|undercity|thunder bluff|stormwind|ironforge|darnassus|night elves|dwarves|humans|orcs|tauren|undead|forsaken|trolls|gnomes)|who (leads|rules|runs|commands|governs)|who is (?:in charge|the boss)|high king|archdruid|thrall|cairne|sylvanas|vol'?jin|bolvar|varian|magni|tyrande|anduin|garrosh|saurfang|dark lady|high priestess|(?:king|queen|chieftain|ruler|head|lord|lady|regent|overlord) of (?:the )?(?:horde|alliance|orgrimmar|undercity|thunder bluff|stormwind|ironforge|darnassus|night elves|dwarves|humans|orcs|tauren|undead|forsaken|trolls|gnomes)|(?:tauren|orc|troll|dwarf|dwarven|human|night elf|gnome|undead|forsaken) (?:chieftain|chief|king|queen|leader|ruler)|(?:which|what) (?:leader|ruler|king|queen)|(?:leader|ruler|king|queen)s? (?:in|at|of) (?:orgrimmar|undercity|thunder bluff|stormwind|ironforge|darnassus))\b`),
 		"Faction leaders: the game data marks no NPC as a faction or city leader (no title, ruler or leadership row) and holds no leader's position, level or reputation reward. Say so; name no leader, title or position from memory."},
 	{zoneTerritoryAsk,
 		zoneTerritoryFact},
@@ -410,8 +410,7 @@ var limitTopics = []struct {
 		"Macros: the game data holds no macro commands or macro text and the advisor has no macro advice. Say so; do not write a macro and present it as from the game data."},
 	{questXPAsk,
 		questXPFact},
-	{questGroupAsk,
-		"Elite and group quests: the game data holds no elite flag and no suggested group size for any quest (the group size column of quests_observed is empty); it holds only a few players' tags, \"group\" or \"dungeon\", on some quests, and nothing for a quest no player tagged. Say so; state no group size, elite status or number of players for a quest from memory, and do not call an untagged quest solo."},
+	{questGroupAsk, questGroupFact},
 	{questMinLevelAsk,
 		questMinLevelFact},
 	{escortAsk,
@@ -447,8 +446,14 @@ var questXPAsk = regexp.MustCompile(`(?i)\b(?:xp|exp|experience)\b.{0,30}\b(?:fr
 // questXPFact says the data holds no quest XP.
 const questXPFact = "Quest XP rewards: the game data holds no XP reward for any quest (quests has no XP column). A quest's XP comes only from the player's own quest XP table when the game folder has one; otherwise it is an estimate from the quest's level, and the answer must call it an estimate. Say so; name no quest's XP from memory beyond what the facts give."
 
-// questGroupAsk is a question about whether a quest is elite or needs a group, or how many players it is meant for.
-var questGroupAsk = regexp.MustCompile(`(?i)\b(?:elite|group|party) quests?\b|\bquests?\b.{0,40}\b(?:elite|needs? (?:a )?(?:group|party)|requires? (?:a )?(?:group|party)|(?:suggested|recommended) (?:group|players?)|how many (?:players|people))\b|\bhow many (?:players|people)\b.{0,30}\bquests?\b|\b(?:suggested|recommended) (?:group|players?)\b.{0,30}\bquests?\b|\bsolo(?:able|ed)?\b.{0,30}\bquests?\b|\bquests?\b.{0,30}\bsolo(?:able|ed)?\b`)
+// questGroupFact says the data holds no group size and no elite flag for a quest, only a player's tag on some.
+const questGroupFact = "Elite and group quests: the game data holds no elite flag and no suggested group size for any quest (the group size column of quests_observed is empty); it holds only a few players' tags, \"group\" or \"dungeon\", on some quests, and nothing for a quest no player tagged. Say so; state no group size, elite status or number of players for a quest from memory, and do not call an untagged quest solo."
+
+// questGroupLoose is the wider form for a quest named by its title, with no word "quest": "how many players does Arikara need", "do I need a party for Kurzen's Mystery".
+var questGroupLoose = regexp.MustCompile(`(?i)\b(?:group|party|team) (?:size|members?)\b|\bhow many (?:players|people|party members|group members|members|friends)\b|\b(?:need|needs|require\w*)\b[^.?!]{0,15}\b(?:a |an |the |some )?(?:full |whole )?(?:party|group|team|friends|helpers?|elites?)\b|\bsolo(?:able|ed|ing)?\b|\b(?:elite|group)\b`)
+
+// questGroupAsk is a question about whether a quest is elite or needs a group, a party or a team, or how many players it is meant for.
+var questGroupAsk = regexp.MustCompile(`(?i)\b(?:elite|group|party) quests?\b|\b(?:need|needs|require\w*)\b[^.?!]{0,15}\b(?:a |an |the |some )?(?:full |whole )?(?:party|group|team|friends|helpers?)\b[^.?!]{0,60}\bquests?\b|\bquests?\b[^.?!]{0,50}\b(?:need|needs|require\w*)\b[^.?!]{0,15}\b(?:a |an |the |some )?(?:full |whole )?(?:party|group|team|friends|helpers?)\b|\bhow many (?:party members|group members|members)\b[^.?!]{0,40}\bquests?\b|\bquests?\b[^.?!]{0,40}\bhow many (?:party members|group members|members)\b|\bquests?\b.{0,40}\b(?:elite|needs? (?:a )?(?:group|party)|requires? (?:a )?(?:group|party)|(?:suggested|recommended) (?:group|players?)|how many (?:players|people))\b|\bhow many (?:players|people)\b.{0,30}\bquests?\b|\b(?:suggested|recommended) (?:group|players?)\b.{0,30}\bquests?\b|\bsolo(?:able|ed)?\b.{0,30}\bquests?\b|\bquests?\b.{0,30}\bsolo(?:able|ed)?\b`)
 
 // questMinLevelAsk is a question about the level needed to pick up or start a quest.
 var questMinLevelAsk = regexp.MustCompile(`(?i)\b(?:min(?:imum)?|lowest|required|requirement)\b.{0,20}\blevels?\b.{0,30}\bquests?\b|\bquests?\b.{0,40}\b(?:min(?:imum)?|lowest|required|requirement)\b.{0,15}\blevels?\b|\bwhat level\b.{0,30}\b(?:to|do i need to|can i|must i)\b.{0,15}\b(?:pick up|accept|start|take|get)\b.{0,20}\bquests?\b|\bquests?\b.{0,30}\b(?:available|offered|open)\b.{0,20}\b(?:at|from) level\b|\bhow low\b.{0,40}\bquests?\b|` +
@@ -706,7 +711,8 @@ var (
 	raceWord      = `(?:orcs?|trolls?|tauren|undead|forsaken|humans?|dwarf|dwarves|dwarven|gnomes?|night ?elf|night ?elves|blood ?elf|blood ?elves|draenei|races?|characters?)`
 	startAreaName = `(?:northshire(?: valley| abbey)?|coldridge(?: valley)?|shadowglen|camp narache|valley of trials|deathknell|echo isles|sunstrider isle|ammen vale)`
 	startAreaAsk  = []*regexp.Regexp{
-		regexp.MustCompile(`(?i)\b(?:starting|beginning|newbie|noob|starter|first)[ -](?:zones?|areas?|villages?|valleys?|camps?|towns?|islands?|locations?)\b`),
+		regexp.MustCompile(`(?i)\b(?:starting|beginning|beginner|newbie|noob|starter|first)[ -](?:zones?|areas?|villages?|valleys?|camps?|towns?|islands?|locations?)\b`),
+		regexp.MustCompile(`(?i)\b(?:where|which|what)\b[^.?!]{0,25}\b(?:start|begin)\w*\b[^.?!]{0,25}\b(?:as|for|with)\b[^.?!]{0,15}\b` + raceWord + `\b`),
 		regexp.MustCompile(`(?i)\b(?:where|which|what)\b[^.?!]{0,40}\b` + raceWord + `\b[^.?!]{0,30}\b(?:starts?|started|starting|begins?|spawns?)\b`),
 		regexp.MustCompile(`(?i)\b(?:start\w*|begin\w*|first)\b[^.?!]{0,40}\b` + startAreaName + `\b|\b` + startAreaName + `\b[^.?!]{0,30}\b(?:start\w*|begin\w*)\b`),
 	}
@@ -718,8 +724,14 @@ const startAreaFact = "Starting areas: the game data holds no race or class tabl
 	"What it does hold is the quests players saw (quests_observed: title, level, side and the heading they were seen under), the name and continent of a zone (ui_maps) and the profession trainers a zone has. " +
 	"Say so; name no race's starting zone, starting area or first quest from memory; only a guide page that was read may."
 
+// startHubAsk is a question about the first quest hub or the first quest of a race's start: it names a quest, which startNotArea otherwise keeps out.
+var startHubAsk = regexp.MustCompile(`(?i)\b(?:first|starting|beginning|starter|newbie) (?:quest )?hubs?\b|\bquest hubs?\b[^.?!]{0,30}\b(?:for|of|in|after)\b[^.?!]{0,20}\b(?:` + raceWord + `|` + startAreaName + `)\b|\b(?:first|starting|beginning) quests?\b[^.?!]{0,30}\b(?:as|for|of|in|at)\b[^.?!]{0,20}\b(?:` + raceWord + `|` + startAreaName + `)\b`)
+
 // startAreaQuestion is a question about where a race or class starts.
 func startAreaQuestion(text string) bool {
+	if startHubAsk.MatchString(text) {
+		return true
+	}
 	if startNotArea.MatchString(text) {
 		return false
 	}
