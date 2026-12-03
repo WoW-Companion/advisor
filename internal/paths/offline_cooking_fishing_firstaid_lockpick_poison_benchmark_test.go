@@ -156,9 +156,9 @@ func TestOfflineBenchmarkSecondaryRanks(t *testing.T) {
 		cc("How high must my Fishing be for Journeyman?", "Fishing", "Journeyman", true),
 	}
 	jc := cc("How much does Journeyman Cooking cost?", "Cooking", "Journeyman", true)
-	jc.want = append(jc.want, "no price in the data")
-	jc.ref += "; Journeyman Cooking has no character level and no price in the row"
-	jc.dataNote = "the Cooking and First Aid Journeyman rows hold no character level, trainer or price (Fishing's holds level 10)"
+	jc.want = []string{"Journeyman Cooking: needs Cooking skill 50 and character level 10 (from the dataset's rank table", "no price in the data"}
+	jc.ref += "; Journeyman Cooking has no character level and no price in the row: the level is the rank table's"
+	jc.dataNote = "the Cooking and First Aid Journeyman rows hold no character level, trainer or price (Fishing's holds level 10); the level comes from the rank table"
 	cases = append(cases, jc)
 	cases = append(cases, ckCase{q: "What are the fishing ranks?", ref: "dataset: Journeyman 50, Expert 125, Artisan 225 and no Master row", src: ckTierSrc, facts: ckRank(ckHorde()), before: true,
 		want: []string{"Journeyman Fishing: needs Fishing skill 50", "Expert Fishing: needs Fishing skill 125", "Artisan Fishing: needs Fishing skill 225"}, not: []string{"Master Fishing: needs"}})
