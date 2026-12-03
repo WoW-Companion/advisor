@@ -153,13 +153,17 @@ var armorSlotAsk = regexp.MustCompile(`(?i)\b(?:wear|wearing|wears|equip\w*|put 
 
 // shieldAsk is a question about who may carry a shield: "can my paladin use a shield", "can priests use shields", "does a rogue get a shield". A
 // spell that is named for a shield (Power Word: Shield, Shield Slam) is no such question, as it names no one to carry it.
-var shieldAsk = regexp.MustCompile(`(?i)\b(?:use|carry|hold|wield|equip\w*|get|have|wear|put on|take)\s+(?:(?:a|an|the|my|any|one|their)\s+(?:\w+\s+)?shield\b|shields\b)|\bshield\b.{0,30}\b(?:or|vs\.?|versus)\b.{0,12}\b(?:two[- ]?hand\w*|2h|dual[- ]?wield\w*|weapon)\b|\b(?:which|what|who)\b.{0,30}\b(?:classes|class)\b.{0,25}\bshields\b`)
+var shieldAsk = regexp.MustCompile(`(?i)\b(?:use|carry|hold|wield|equip\w*|get|have|wear|put on|take)\s+(?:(?:a|an|the|my|any|one|their)\s+(?:\w+\s+){0,2}shield\b|shields\b)|\b(?:get|gets|learn|learns|train|unlock\w*|proficien\w*|skill in|able to (?:use|carry))\s+(?:the\s+)?shields?\b|\bshield (?:proficiency|skill)\b|\bshield\b.{0,30}\b(?:or|vs\.?|versus)\b.{0,12}\b(?:two[- ]?hand\w*|2h|dual[- ]?wield\w*|weapon)\b|\b(?:which|what|who)\b.{0,30}\b(?:classes|class)\b.{0,25}\bshields\b`)
 
 // jewelleryAsk is a question about whether a class may wear a ring, necklace, trinket or cloak: "can my warrior wear a ring", "what trinkets can a mage use".
 var jewelleryAsk = regexp.MustCompile(`(?i)\b(?:can|could|may|able|allowed|does|do|will)\b.{0,50}\b(?:wear|use|equip\w*)\b.{0,25}\b(?:rings?|necklaces?|amulets?|trinkets?|cloaks?)\b|\b(?:what|which)\b.{0,25}\b(?:rings?|necklaces?|amulets?|trinkets?|cloaks?)\b.{0,30}\b(?:can|may)\b.{0,30}\b(?:use|wear|equip)|\b(?:rings?|necklaces?|amulets?|trinkets?|cloaks?)\b.{0,30}\b(?:class(?:es)? (?:restrict\w*|limit\w*)|restricted|armou?r type)\b`)
 
 // relicAsk is a question about the relic slot, which the capture holds in the ranged slot for a paladin, druid or shaman.
-var relicAsk = regexp.MustCompile(`(?i)\b(?:can|could|may|able|allowed|use|wear|equip\w*|slot|class(?:es)?)\b.{0,40}\b(?:relics?|librams?|idols?)\b|\b(?:relics?|librams?|idols?)\b.{0,30}\b(?:slot|class(?:es)?|use|equip\w*|wear|best)\b|\branged slot\b`)
+var relicAsk = regexp.MustCompile(`(?i)\b(?:can|could|may|able|allowed|use|wear|equip\w*|slot|class(?:es)?)\b.{0,40}\b(?:relics?|librams?|idols?)\b|\b(?:relics?|librams?|idols?)\b.{0,30}\b(?:slot|class(?:es)?|use|equip\w*|wear|best)\b|\branged slot\b|` + relicMoreAsk)
+
+// relicMoreAsk is the rest of the relic questions: a totem asked about as a worn item (a totem spell is no relic), two relics at once, what a relic is, and the ranged slot named as an item ("what ranged item can a druid carry").
+const relicMoreAsk = `\b(?:equip\w*|wear\w*|carry\w*|slot\w*)\b[^.?!]{0,30}\btotems?\b|\btotems?\b[^.?!]{0,30}\b(?:slot|equip\w*|worn|wear\w*|ranged (?:slot|weapons?|items?)|relics?)\b|\b(?:can|could|may|able|allowed)\b[^.?!]{0,40}\buse\b[^.?!]{0,10}\b(?:a|an|the|any) totems?\b|` +
+	`\b(?:what|which)\b[^.?!]{0,10}\b(?:are|is)\b[^.?!]{0,20}\b(?:relics?|librams?|idols?|totems?)\b[^.?!]{0,30}\b(?:relics?|librams?|idols?|totems?)\b|\branged (?:items?|gear|pieces?)\b`
 
 // allClassesAsk is a question about every class at once: "which classes can use shields".
 var allClassesAsk = regexp.MustCompile(`(?i)\b(?:which|what|who)\b.{0,20}\bclasses\b|\ball (?:the )?classes\b|\bany class(?:es)?\b|\beach class\b`)

@@ -11,7 +11,7 @@ import (
 )
 
 // ammoBagAsk is a question that names a quiver, an ammo pouch or a class bag (a soul, herb, enchanting, mining or gem bag): who may use it, which ammo it holds, what level it needs.
-var ammoBagAsk = regexp.MustCompile(`(?i)\b(?:quivers?|ammo ?pouch(?:es)?|ammo bags?|soul (?:bags?|pouch(?:es)?)|felcloth bags?|herb(?:alism)? bags?|enchanting bags?|mining bags?|gem bags?|class bags?|special bags?)\b`)
+var ammoBagAsk = regexp.MustCompile(`(?i)\b(?:quivers?|(?:ammo|bullet|arrow|shot) ?pouch(?:es)?|ammo bags?|soul (?:bags?|pouch(?:es)?)|felcloth bags?|herb(?:alism)? bags?|enchanting bags?|mining bags?|gem bags?|class bags?|special bags?)\b`)
 
 // AmmoBagFacts says what the dataset holds for a quiver, an ammo pouch or a class bag: the class limit on each row and the ammo each holds. "" for any other question, or without a dataset.
 func AmmoBagFacts(ds store.DataStore, text string) string {

@@ -22,7 +22,10 @@ var equipSlotAsk = regexp.MustCompile(`(?i)\b(?:what|which)\b[^.?!]{0,20}\b(?:sl
 	`\bwhere\b[^.?!]{0,25}\b(?:put|wear|equip|place|slot|go|goes|fit|fits)\b[^.?!]{0,25}\b` + slotNouns + `\b|\bwhere\b[^.?!]{0,25}\b` + slotNouns + `\b[^.?!]{0,15}\b(?:go|goes|fit|fits|equip\w*|worn|wear)\b|` +
 	`\b(?:two|2|both|second|another|more than one)\b[^.?!]{0,10}\b(?:rings?|trinkets?|shields?|tabards?|shirts?|cloaks?|off[- ]?hands?)\b|` +
 	`\b(?:two[- ]?hand\w*|2h)\b[^.?!]{0,40}\b(?:and|with|plus)\b[^.?!]{0,20}\b(?:off[- ]?hands?|shields?)\b|\b(?:off[- ]?hands?|shields?)\b[^.?!]{0,20}\b(?:with|and|plus|alongside)\b[^.?!]{0,10}\b(?:a |an |the )?(?:two[- ]?hand\w*|2h)\b|` +
-	`\b(?:robes?)\b[^.?!]{0,20}\bchest\b`)
+	`\b(?:robes?)\b[^.?!]{0,20}\bchest\b|` + heldOffHandAsk)
+
+// heldOffHandAsk is an item held in the off hand asked about as a slot: what it is, who may hold one, and whether it goes with a two-hand weapon or a shield.
+const heldOffHandAsk = `\bheld[- ]in[- ](?:the |my |an? )?off[- ]?hands?\b|\bheld (?:in )?off[- ]?hands?\b`
 
 // equipSlotFact says which slots the character has and what fits each, from the item rows' slot (inventory type) and the capture's slot list.
 const equipSlotFact = "Equipment slots: an item row holds the slot it goes in (items.slot, an inventory type); the character's slots are head, neck, shoulders, back, chest, shirt, tabard, wrists, hands, waist, legs, feet, two finger slots (rings), " +
@@ -41,8 +44,14 @@ func ItemSlotFacts(ds store.DataStore, text string) string {
 		return ""
 	}
 	var lines []string
+	var linked []string
 	for _, m := range itemInBrackets.FindAllStringSubmatch(text, maxLootItems) {
-		name := strings.TrimSpace(m[1])
+		linked = append(linked, strings.TrimSpace(m[1]))
+	}
+	if len(linked) == 0 {
+		linked = toolItemsNamed(ds, text)
+	}
+	for _, name := range linked {
 		hits, _, err := names.Find(ds, names.Items, name, 1)
 		var row store.Row
 		if err == nil && len(hits) == 1 && strings.EqualFold(hits[0].Name, name) {
@@ -61,6 +70,31 @@ func ItemSlotFacts(ds store.DataStore, text string) string {
 		return ""
 	}
 	return "Item slots (from the item rows' slot; answer from these, not from memory):\n" + strings.Join(lines, "\n")
+}
+
+// toolItemWords are the profession tools a player names in plain words, with the item each is: a tool is worn like a weapon, so the question where it goes has the item row's answer.
+var toolItemWords = []struct {
+	words *regexp.Regexp
+	item  string
+}{
+	{regexp.MustCompile(`(?i)\bfishing (?:poles?|rods?)\b`), "Fishing Pole"},
+	{regexp.MustCompile(`(?i)\bmining (?:picks?|pickaxes?)\b`), "Mining Pick"},
+	{regexp.MustCompile(`(?i)\bskinning knife\b`), "Skinning Knife"},
+	{regexp.MustCompile(`(?i)\bblacksmith(?:ing)? hammers?\b`), "Blacksmith Hammer"},
+}
+
+// toolItemsNamed is the profession tool items a question names without a link, kept only when the dataset holds the item's row.
+func toolItemsNamed(ds store.DataStore, text string) []string {
+	var out []string
+	for _, t := range toolItemWords {
+		if !t.words.MatchString(text) {
+			continue
+		}
+		if hits, _, err := names.Find(ds, names.Items, t.item, 1); err == nil && len(hits) == 1 && strings.EqualFold(hits[0].Name, t.item) {
+			out = append(out, t.item)
+		}
+	}
+	return out
 }
 
 // bindingMeaningAsk is a question what a binding means or how two differ, with no item named: "what does bind on equip mean", "what is the difference between BoP and BoE", "what does soulbound mean".
