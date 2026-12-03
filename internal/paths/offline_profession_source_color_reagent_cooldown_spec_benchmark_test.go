@@ -393,7 +393,7 @@ func TestOfflineBenchmarkProfessionCooldowns(t *testing.T) {
 		default:
 			bad = "(data) the recipe row has no cooldown column: the advisor says so and names no length"
 		}
-		out = append(out, prRow(tc.q, pcCut(firstLine(f), 100), "the craft has a cooldown in the game; the dataset holds none; a guide page may be read", pcCoolSrc, true, bad))
+		out = append(out, prRow(tc.q, pcCut(firstLine(f), 100), "the craft has a cooldown in the game; the dataset holds none; a guide page may be read", pcCoolSrc, tc.recipe != "Refined Deeprock Salt", bad))
 	}
 	finish(t, "profession-cooldowns", "Offline crafting cooldowns: the data holds none, so the advisor says so", out)
 }
