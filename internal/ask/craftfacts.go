@@ -15,7 +15,14 @@ import (
 // transmutes share one, or which recipes have one. A hearthstone, potion, totem or class ability cooldown is none of these.
 var craftCooldownAsk = regexp.MustCompile(`(?i)\b(?:transmut\w*|mooncloth|salt shaker|refined deeprock salt|arcanite (?:bars?|transmut\w*))\b.{0,60}\b(?:cooldowns?|cool down|cds?|timers?|resets?|again|how (?:often|long|soon)|shared?|sharing|every|per day|daily|ready|wait\w*)\b|` +
 	`\b(?:cooldowns?|cool down|cds?|timers?|how (?:often|long|soon)|again)\b.{0,60}\b(?:transmut\w*|mooncloth|salt shaker|refined deeprock salt|arcanite bars?)\b|` +
-	`\b(?:crafting|craft|recipe|profession|trade ?skill) (?:cooldowns?|cool down|cds?)\b|\b(?:recipes?|crafts?)\b.{0,30}\b(?:cooldowns?|cool down)\b|\b(?:cooldowns?|cool down)\b.{0,30}\b(?:crafts?|crafting|recipes?|transmutes?|trade ?skills?)\b`)
+	`\b(?:crafting|craft|recipe|profession|trade ?skill) (?:cooldowns?|cool down|cds?)\b|\b(?:recipes?|crafts?)\b.{0,30}\b(?:cooldowns?|cool down)\b|\b(?:cooldowns?|cool down)\b.{0,30}\b(?:crafts?|crafting|recipes?|transmutes?|trade ?skills?)\b|` + craftCooldownMore)
+
+// craftCooldownMore are the other ways to ask it: how many times in a day a craft can be made ("can I transmute twice a day", "Mooncloth more than once a day", "how many days between Mooncloth crafts"),
+// a craft made again at once ("two Arcanite Bars back to back"), the recipes that lock a player out, a lockout on a transmute and waiting to use the Salt Shaker again.
+const craftCooldownMore = `\b(?:transmut\w*|mooncloth|salt shaker|refined deeprock salt|arcanite bars?)\b.{0,40}\b(?:twice|two times|three times|same day|a day|per day|each day|every day|days?|back to back|in a row|lock ?outs?|locked out)\b|` +
+	`\b(?:twice|two times|three times|same day|a day|days?|back to back|in a row)\b.{0,40}\b(?:transmut\w*|mooncloth|salt shaker|refined deeprock salt|arcanite bars?)\b|` +
+	`\b(?:lock(?:s|ed)? (?:me )?out|lockouts?)\b.{0,40}\b(?:crafting|crafts?|recipes?|transmut\w*)\b|\b(?:recipes?|crafts?)\b.{0,40}\block(?:s|ed)? (?:me )?out\b|` +
+	`\b(?:wait|waiting)\b.{0,30}\b(?:salt shaker|mooncloth|transmut\w*)\b|\b(?:salt shaker|mooncloth|transmut\w*)\b.{0,30}\b(?:wait|waiting)\b|\b(?:transmut\w*|mooncloth|salt shaker)\b.{0,30}\b(?:use|made|make|craft\w*)\b.{0,15}\b(?:again|another)\b`
 
 // craftCooldownFact says the data holds no crafting cooldown.
 const craftCooldownFact = "Crafting cooldowns: the game data holds no crafting cooldown: no recipe has a cooldown flag, length or shared-cooldown group (a recipe row holds a spell, skill line, name, item, learn skill and reagents only), " +
@@ -23,8 +30,13 @@ const craftCooldownFact = "Crafting cooldowns: the game data holds no crafting c
 	"The only cooldown rule the advisor applies is its own list of names, not game data: a skill-up plan leaves out transmutes, Mooncloth, the Salt Shaker, Arcanite Bars and Refined Deeprock Salt and any recipe that needs them."
 
 // toolAsk is a question about which tool a profession needs or whether it needs one: the word tool, or a need beside a tool item (pick, knife, hammer, rod, pole, spanner).
-var toolAsk = regexp.MustCompile(`(?i)\b(?:tools?|equipment|gear)\b.{0,40}\b(?:need\w*|requires?|required|carry|bring|have|use|for)\b|\b(?:need\w*|requires?|required|carry|bring|equip\w*)\b.{0,50}\b(?:tools?|picks?|pickaxes?|knife|knives|hammers?|rods?|poles?|spanners?)\b|` +
+var toolAsk = regexp.MustCompile(`(?i)\b(?:tools?|equipment|gear)\b.{0,40}\b(?:need\w*|requires?|required|carry|bring|have|use|for)\b|` + toolMore + `|\b(?:need\w*|requires?|required|carry|bring|equip\w*)\b.{0,50}\b(?:tools?|picks?|pickaxes?|knife|knives|hammers?|rods?|poles?|spanners?)\b|` +
 	`\b(?:what|which|any)\b.{0,25}\b(?:tools?|picks?|pickaxes?|knife|knives|hammers?|rods?|poles?|spanners?)\b.{0,40}\b(?:need\w*|requires?|required|for|use|does|do|to)\b|\bwhat\b.{0,15}\btools?\b`)
+
+// toolMore are the other ways to ask whether a profession needs a tool: the tool "needed" or "required", a craft done "without" it, "have to carry" and "which tool lets an engineer craft".
+const toolMore = `\b(?:tools?|picks?|pickaxes?|knife|knives|hammers?|rods?|poles?|spanners?)\b.{0,30}\b(?:needed|required|necessary|mandatory|compulsory)\b|` +
+	`\b(?:without|lack\w*|missing|no) (?:a |an |the |my |any )?(?:\w+ )?(?:tools?|picks?|pickaxes?|knife|knives|hammers?|rods?|poles?|spanners?)\b|` +
+	`\b(?:has|have|had|must|got) to (?:carry|bring|equip|own|have|use)\b|\b(?:what|which)\b.{0,15}\btools?\b.{0,30}\b(?:lets?|allows?|enables?|is|are|makes?)\b`
 
 // toolProfessions are the professions a tool question names, by the words that name each (the profession, its practitioner or its tool).
 var toolProfessions = []struct {
@@ -36,7 +48,7 @@ var toolProfessions = []struct {
 	{"Enchanting", regexp.MustCompile(`(?i)\b(?:enchanting|enchanters?|enchant|rods?)\b`)},
 	{"Engineering", regexp.MustCompile(`(?i)\b(?:engineering|engineers?|spanners?)\b`)},
 	{"Blacksmithing", regexp.MustCompile(`(?i)\b(?:blacksmith\w*|hammers?)\b`)},
-	{"Fishing", regexp.MustCompile(`(?i)\b(?:fishing|fishers?|fishermen|poles?)\b`)},
+	{"Fishing", regexp.MustCompile(`(?i)\b(?:fishing|fish|fishers?|fishermen|poles?)\b`)},
 	{"Alchemy", regexp.MustCompile(`(?i)\b(?:alchemy|alchemists?)\b`)},
 	{"Tailoring", regexp.MustCompile(`(?i)\b(?:tailoring|tailors?)\b`)},
 	{"Leatherworking", regexp.MustCompile(`(?i)\b(?:leatherworking|leatherworkers?)\b`)},
