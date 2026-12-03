@@ -243,8 +243,8 @@ var mailAsk = regexp.MustCompile(`(?i)\b(mail|mailbox|mails|postage|cod)\b.*\b(a
 
 // mailMoreAsk is the rest of the mail questions: who a mail may go to (the other faction, an alt, another realm), what it costs to send, cash on delivery, where a mailbox can be read
 // and how many mails a mailbox holds.
-const mailMoreAsk = `\b(?:mail|mails|mailbox|mailing|postage)\b[^.?!]{0,50}\b(?:other faction|opposite faction|enemy faction|horde|alliance|another realm|other realms?|alts?|own characters?|my characters?|other characters?|anywhere|any city|any town|everywhere|from anywhere|hold|holds|capacity|inbox|full|read|open|collect|free|charged?|how much|cheap|expensive)\b|` +
-	`\b(?:cost|costs|fee|fees|price|charged?|pay|free)\b[^.?!]{0,40}\b(?:mail|mailing|mailbox|send(?:ing)? (?:a )?(?:letter|mail|item|items|gold))\b|\bcash on delivery\b|\bc\.o\.d\b|\bsend(?:ing)? (?:a )?(?:mail|letters?)\b|\bhow many (?:mails|letters|messages|emails?)\b`
+const mailMoreAsk = `\b(?:mail|mails|mailbox|mailing|postage)\b[^.?!]{0,50}\b(?:other faction|opposite faction|enemy faction|horde|alliance|another realm|other realms?|alts?|own characters?|my characters?|other characters?|another characters?|a different character|an alt|a friend|someone|anywhere|any city|any town|everywhere|from anywhere|hold|holds|capacity|inbox|full|read|open|collect|free|charged?|how much|cheap|expensive)\b|` +
+	`\b(?:cost|costs|fee|fees|price|charged?|pay|free)\b[^.?!]{0,40}\b(?:mail|mailing|mailbox|send(?:ing)? (?:a )?(?:letter|mail|item|items|gold))\b|\bcash on delivery\b|\bc\.o\.d\b|\b(?:mail|mails|mailing)\b[^.?!]{0,30}\b(?:an|the|this|my) items?\b|\bsend(?:ing)? (?:a )?(?:mail|letters?)\b|\bhow many (?:mails|letters|messages|emails?)\b`
 
 // mailCapacityAsk is how many mails a mailbox holds: not the size of a stack.
 var mailCapacityAsk = regexp.MustCompile(`(?i)\b(?:mails?|letters?|mailbox|inbox)\b[^.?!]{0,40}\b(?:hold|holds|fit|fits|capacity|full|carry)\b`)
@@ -274,14 +274,16 @@ var limitTopics = []struct {
 	{mailAsk,
 		"Mail: the game data holds no mail rules (items per mail, postage, cash on delivery, how long a mail is kept). Say so; give no figure from memory. What the data does hold is an item's binding, which decides whether it can be mailed at all."},
 	{bankRulesAsk, bankRulesFact},
-	{regexp.MustCompile(`(?i)\b(auction|auctions|auction house|ah)\b.*\b(deposit|fee|fees|cut|duration|hours?|how long|listing|listings|limit|max\w*|price|prices|worth|cost|much|expire\w*|sell|sells|selling|sold|list|profit\w*|margin|undercut\w*|bid|bids|buyout)\b|\b(deposit|fee|fees|cut|duration|hours?|how long|listing|listings|limit|max\w*|price|prices|worth|cost|much|expire\w*|sell|sells|selling|sold|list|profit\w*|margin|undercut\w*|bid|bids|buyout)\b.*\b(auction|auctions|auction house|ah)\b`),
-		"Auction House: the game data holds no Auction House prices, deposit, cut, listing duration or listing limit. Say so; name no price or fee from memory. What the data does hold is an item's binding and quality, which decide whether it can be listed."},
+	{auctionAsk,
+		"Auction House: the game data holds no Auction House prices, deposit, cut, listing duration, listing limit, bid or buyout rule, or which factions share a house. Say so; name no price, fee, percentage or number of hours from memory. What the data does hold is an item's binding and quality, which decide whether it can be listed."},
 	{goldMaking,
 		"Gold making: the game data holds vendor prices only (an item's sell price to a vendor and a vendor's asking price): no Auction House price, no demand or how fast an item sells, and no profit, margin or gold per hour for a craft, a farm, a profession or a route. Say so; give no market price, profit or gold-per-hour figure from memory and do not rank professions or items by gold. What the data does hold is each item's vendor sell price, a recipe's materials and a drop's chance, which give the vendor value of what is made or farmed."},
 	{goldFees,
 		"Gold and fees: the game data holds no gold cap, no repair cost or rate, no talent respec cost (what it costs to reset talents, whether it rises with each reset) and no guild bank rule. Say so; give no figure from memory."},
 	{restedAsk,
 		"Rested XP: the game data holds no rested XP rule: no rate it builds at, no bonus it gives, no cap on the pool and no list of where it builds (inn, city, elsewhere). Say so; give no rate, percentage, cap or hours from memory. The one figure to quote is the character's own rested XP, in points, in the Progress line of its facts (never a percentage); when that line says it was not captured, say so."},
+	{xpLevelAsk, xpLevelFact},
+	{repairAsk, repairFact},
 	{levelMilestoneAsk,
 		"Level milestones: the game data holds no list of what a character should have done, learned or bought by a level: no riding, mount, bag, profession rank or quest-unlock row tied to a level, and no checklist. Say so; give no milestone list or level from memory. What it does hold: the spells and ranks a class learns at each level (ask what is new at a level), the character level each profession rank needs, a dungeon's level range and an item's required level."},
 	{goldTargetAsk,
@@ -487,6 +489,24 @@ var goldMaking = regexp.MustCompile(`(?i)\b(make|making|makes|earn|earning|earns
 // respecCostAsk is a question about what it costs to reset talents, in the words other than "respec": "how much does it cost to reset my talents the 5th time", "price to unlearn talents".
 const respecCostAsk = `\b(?:reset\w*|unlearn\w*|retrain\w*|refund\w*|reallocat\w*|re-allocat\w*|wip\w*)\b.{0,25}\b(?:talents?|talent points?|specs?|build)\b.{0,60}\b(?:costs?|price|how much|gold|silver|expensive|fees?|pay)\b|\b(?:costs?|price|how much|gold|silver|expensive|fees?|pay)\b.{0,60}\b(?:reset\w*|unlearn\w*|retrain\w*|refund\w*|reallocat\w*|re-allocat\w*|wip\w*)\b.{0,25}\b(?:talents?|talent points?|specs?|build)\b|\b(?:talents?|talent points?)\b.{0,15}\b(?:reset|respec)\w*\b.{0,20}\b(?:costs?|price|fees?|gold)\b`
 
+// auctionAsk is a question about the Auction House's rules: the deposit, the cut, how long a listing runs, how many may be posted, a bid or buyout, who shares a house, what may be listed.
+var auctionAsk = regexp.MustCompile(`(?i)\b(auction|auctions|auction house|auction houses|ah)\b.*\b(deposits?|fees?|cuts?|taxe?s?|durations?|hours?|how long|listing|listings|limits?|max\w*|price|prices|worth|cost|much|many|expire\w*|sell|sells|selling|sold|list|post\w*|refund\w*|cancel\w*|share\w*|neutral|both factions?|opposite faction|profit\w*|margin|undercut\w*|bid|bids|buyout)\b|\b(deposits?|fees?|cuts?|taxe?s?|durations?|hours?|how long|listing|listings|limits?|max\w*|price|prices|worth|cost|much|many|expire\w*|sell|sells|selling|sold|list|post\w*|refund\w*|cancel\w*|share\w*|neutral|profit\w*|margin|undercut\w*|bid|bids|buyout)\b.*\b(auction|auctions|auction house|auction houses|ah)\b|\bbuy ?outs?\b|\b(?:starting|minimum|min) bids?\b|\bdeposits?\b[^.?!]{0,40}\b(?:refund\w*|returned?|get back|forfeit\w*)\b|\b(?:refund\w*|get back)\b[^.?!]{0,30}\bdeposits?\b|\b(?:auction houses?|ah)\b[^.?!]{0,40}\b(?:booty bay|gadgetzan|everlook|ratchet|goblin|neutral|anywhere|any (?:city|town|capital)|every (?:city|town|capital)|all (?:cities|towns|capitals)|other (?:cities|towns|capitals))\b|\b(?:booty bay|gadgetzan|everlook|ratchet|goblin|neutral)\b[^.?!]{0,40}\b(?:auction houses?|ah)\b`)
+
+// xpLevelAsk is a question about the experience a level needs or a kill gives: the points to the next level or to a level, the total, the bar, how long the leveling takes. A quest's XP and rested XP have their own lines.
+var xpLevelAsk = regexp.MustCompile(`(?i)\b(?:xp|exp|experience)\b[^.?!]{0,40}\b(?:needed|required|requirements?|to (?:reach|get to|hit|ding|level|go|make)|per level|each level|every level|(?:a|the next|next|this) level|bar|totals?|table|curve|formula|takes?|from (?:level )?\d+|for (?:level )?\d+|to (?:level )?\d+|per (?:kill|mob|creature|monster|hour))\b|\b(?:how much|how many|what(?:'s| is)(?: the)?)\b[^.?!]{0,30}\b(?:xp|exp|experience)\b[^.?!]{0,40}\b(?:level|lvl|ding|\d{1,2})\b|\b(?:xp|exp|experience) (?:points? )?(?:per|until|till|for each) (?:level|kill|mob|creature|monster)\b|\b(?:xp|exp|experience) (?:needed|required)\b|\bhow long\b[^.?!]{0,30}\b(?:level|leveling|levelling)\b[^.?!]{0,30}\b(?:from|to|1 to|up to)\b[^.?!]{0,15}\b\d{1,2}\b`)
+
+// xpLevelNot is an experience question with its own answer: rested XP, a quest's XP.
+var xpLevelNot = regexp.MustCompile(`(?i)\brested\b|\bquests?\b|\bhonou?r\b|\breputation\b|\bprofession\b|\bskill\b`)
+
+const xpLevelFact = "Experience per level: the game data holds no experience table: no points a level needs, no total to reach a level, no points a kill, a gathering or a discovery gives and no time a level takes. Say so; give no XP figure, total or hours from memory. " +
+	"The one figure to quote is the character's own XP bar in the Progress line of its facts (points earned over the points its current level needs); when that line says it was not captured, say so."
+
+// repairAsk is a question about repairing gear and the durability of an item: where a repair is done, a broken item, what happens at no durability. The cost of a repair is the gold-and-fees line's.
+var repairAsk = regexp.MustCompile(`(?i)\brepair\w*\b|\bdurabilit\w+\b|\bbroken (?:items?|gear|weapons?|armou?r|pieces?|equipment)\b|\b(?:items?|gear|weapons?|armou?r|equipment) (?:is |are |gets? |got )?(?:broken|worn out|damaged)\b`)
+
+const repairFact = "Repair and durability: the game data holds no durability value for an item, no repair price or rate, no list of the vendors and trainers who repair, no repair discount and no rule for what a broken item does. Say so; give no figure or percentage from memory. " +
+	"What the addon captured is the durability of the character's worn items, where it was read; when the facts hold none, say so."
+
 // restedAsk is a question about rested XP: how it builds, what it gives, its cap, where it builds.
 var restedAsk = regexp.MustCompile(`(?i)\brested\b|\brest(?:ing)? (?:xp|exp|experience|bonus|state|bar|area|zone|pool)\b|\b(?:inns?|innkeepers?)\b.{0,40}\b(?:xp|exp|experience|bonus)\b|\b(?:xp|exp|experience)\b.{0,30}\b(?:inns?|innkeepers?)\b|\bdouble (?:xp|exp|experience)\b|\bbonus (?:xp|exp|experience)\b`)
 
@@ -646,7 +666,7 @@ func startAreaQuestion(text string) bool {
 var zoneTerritoryAsk = regexp.MustCompile(`(?i)\b(?:contested|hostile|enemy|neutral)\b[^.?!]{0,30}\b(?:zones?|areas?|territor\w+|lands?|towns?|villages?|cit(?:y|ies)|guards?)\b|\b(?:zones?|areas?|territor\w+|lands?)\b[^.?!]{0,30}\b(?:contested|hostile|enemy)\b|\b(?:horde|alliance|enemy|contested|hostile)[- ](?:controlled|held|owned|territor\w+)|\b(?:horde|alliance)(?:'s)? (?:zones?|areas?|lands?)\b|\bterritor(?:y|ies)\b|\bguards?\b[^.?!]{0,30}\b(?:attack\w*|kill\w*|hostile|aggro\w*)\b|\b(?:attack\w*|kill\w*)\b[^.?!]{0,20}\bby\b[^.?!]{0,15}\bguards?\b`)
 
 // zoneSideAsk is a question that names a zone and asks whether it is hostile, contested or one side's, or whether the character's side may quest there.
-var zoneSideAsk = regexp.MustCompile(`(?i)\b(?:contested|hostile|enemy|attacked|ganked)\b|\b(?:horde|alliance)(?:'s)? (?:zone|area|land|town|side|territory)\b|\b(?:is|are)\b[^.?!]{0,40}\b(?:an? )?(?:horde|alliance)\b[^.?!]{0,10}\b(?:zone|area|land|town)\b|\b(?:can|may|should|am i allowed)\b[^.?!]{0,30}\b(?:quest|go|enter|visit|travel|run|level)\w*\b[^.?!]{0,40}\bas (?:an? )?(?:horde|alliance)\b|\bwhose (?:zone|territory|land)\b`)
+var zoneSideAsk = regexp.MustCompile(`(?i)\b(?:contested|hostile|enemy|attacked|ganked)\b|\b(?:horde|alliance)(?:'s)? (?:zone|area|land|town|side|territory)\b|\b(?:is|are)\b[^.?!]{0,40}\b(?:an? )?(?:horde|alliance)\b[^.?!]{0,10}\b(?:zone|area|land|town)\b|\b(?:can|may|should|am i allowed)\b[^.?!]{0,30}\b(?:quest|go|enter|visit|travel|run|level)\w*\b[^.?!]{0,40}\bas (?:an? )?(?:horde|alliance)\b|\bwhose (?:zone|territory|land)\b|\b(?:alliance|horde)\b[^.?!]{0,15}\b(?:or|vs\.?|versus)\b[^.?!]{0,10}\b(?:alliance|horde)\b|\b(?:can|may|could|should|do|does|will)\b[^.?!]{0,10}\b(?:an? |the )?(?:horde|alliance)\b[^.?!]{0,25}\b(?:quest|go|enter|visit|travel|run|level|farm|grind|fly)\w*\b|\b(?:safe|dangerous|allowed|welcome|friendly)\b[^.?!]{0,20}\b(?:for|to) (?:an? |the )?(?:horde|alliance)\b`)
 
 const zoneTerritoryFact = "Zone territory: the game data holds no controlling faction, contested or hostile flag for a zone, and no town or guard hostility by side (ui_maps has no faction column; a trainer has no faction). " +
 	"What it holds is the faction of the quests players saw in a zone (quests_observed), which says what quests a side is offered there and not who holds it. Say so; do not call a zone Horde, Alliance, contested, safe or hostile from memory."
@@ -711,6 +731,12 @@ func LimitFacts(text string) string {
 		}
 		if tp.about == bankRulesAsk {
 			q = guildBankWords.ReplaceAllString(q, " ")
+		}
+		if tp.about == xpLevelAsk && xpLevelNot.MatchString(text) {
+			continue // rested XP, a quest's XP and the like have their own lines
+		}
+		if tp.about == repairAsk && (goldFees.MatchString(text) || deathQuestion(text)) {
+			continue // what a repair costs is the gold line's and the durability lost by dying is the death line's
 		}
 		if tp.about == goldTargetAsk && trainMoney.MatchString(text) { // what training costs the player is answered by the money check of the spells due, not a gold target
 			continue
