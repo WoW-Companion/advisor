@@ -56,7 +56,7 @@ var (
 	deathAsk = regexp.MustCompile(`(?i)\bcorpses?\b|\bcorpse ?runs?\b|\bgraveyards?\b|\bspirit (?:healers?|guides?)\b|\bres(?:s|urrection)? sickness\b|\bresurrect\w*|\brez(?:z\w*)?\b|` +
 		`\b(?:to|can|will|could|and|then|should|do|did|how do i|how to) (?:i |we |you |someone |anyone )?(?:res|ress)\b|\b(?:res|ress)\b (?:me|him|her|them|at|in|my|timer)\b|` +
 		`\bmy (?:body|ghost)\b|\b(?:release|releases|released|releasing)\b[^.?!]{0,12}\b(?:spirit|ghost|corpse|body)\b|\b(?:die|dies|died|dead|death|dying|ghost|corpse)\b[^.?!]{0,20}\breleas\w+\b|` +
-		`\bas a ghost\b|\bghost (?:run|form|speed)\b|\b(?:run|ran|running) back\b[^.?!]{0,25}\b(?:ghost|corpse|body|spirit|dungeon|raid)\b|` +
+		`\bas a ghost\b|\bsoulstones?\b|\bankh\b|\breincarnat\w+|\bself[- ]res\w*|\b(?:battle|combat) res\w*|\bbrez\b|\b(?:release|releases|released|releasing)\b[^.?!]{0,25}\b(?:in|inside|into|at|from)\b[^.?!]{0,10}\b(?:dungeons?|raids?|instances?)\b|\bas a ghost\b|\bghost (?:run|form|speed)\b|\b(?:run|ran|running) back\b[^.?!]{0,25}\b(?:ghost|corpse|body|spirit|dungeon|raid)\b|` +
 		`\bdurability\b[^.?!]{0,40}\b(?:die|dies|dying|died|death|dead|spirit)\b|\b(?:die|dies|dying|died|death|dead|spirit healer)\b[^.?!]{0,40}\bdurability\b|\bdeath penalt\w+|\bdurability (?:loss|penalt\w+)\b|` +
 		`\b(?:when|if|after|before) (?:i|you|we|my \w+|a player|someone) (?:die|dies|died|dead)\b|\bwhat happens (?:when|if|after)\b[^.?!]{0,25}\b(?:die|dies|died|death|dead)\b|\bi (?:just )?died\b|\bafter dying\b|\bwhen (?:i|you) die\b`)
 	ghostWolf = regexp.MustCompile(`(?i)\bghost wolf\b`)
@@ -73,9 +73,12 @@ const deathFact = "Death and resurrection: the game data holds no graveyard, spi
 // releaseSpirit is releasing the spirit after a death: no release (of content) in the sense of a phase question.
 var releaseSpirit = regexp.MustCompile(`(?i)\breleas(?:e|es|ed|ing)\b[^.?!]{0,12}\b(?:spirit|ghost|corpse|body)\b|\b(?:die|dies|died|dead|death|dying|ghost|corpse)\b[^.?!]{0,20}\breleas(?:e|es|ed|ing)\b|\b(?:after|when|before|once|if) (?:i |you |we )?releas(?:e|ed|ing)\b`)
 
+// createSoulstone is the warlock spell that makes a soulstone: a question about its level or its trainer is a spell's (deathNot), and one about its reagent or rank no death question.
+var createSoulstone = regexp.MustCompile(`(?i)\bcreate soulstones?\b|\b(?:minor|lesser|greater|major) soulstones?\b`)
+
 // deathQuestion is true for a question about dying and coming back.
 func deathQuestion(text string) bool {
-	text = ghostWolf.ReplaceAllString(text, " ")
+	text = createSoulstone.ReplaceAllString(ghostWolf.ReplaceAllString(text, " "), " ")
 	return deathAsk.MatchString(text) && !deathNot.MatchString(text)
 }
 

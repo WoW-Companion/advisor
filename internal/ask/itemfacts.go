@@ -612,13 +612,13 @@ const xpLevelFact = "Experience per level: the game data holds no experience tab
 	"The one figure to quote is the character's own XP bar in the Progress line of its facts (points earned over the points its current level needs); when that line says it was not captured, say so."
 
 // repairAsk is a question about repairing gear and the durability of an item: where a repair is done, a broken item, what happens at no durability. The cost of a repair is the gold-and-fees line's.
-var repairAsk = regexp.MustCompile(`(?i)\brepair\w*\b|\bdurabilit\w+\b|\bbroken (?:items?|gear|weapons?|armou?r|pieces?|equipment)\b|\b(?:items?|gear|weapons?|armou?r|equipment) (?:is |are |gets? |got )?(?:broken|worn out|damaged)\b`)
+var repairAsk = regexp.MustCompile(`(?i)\brepair\w*\b|\bdurabilit\w+\b|\bbroken (?:items?|gear|weapons?|armou?r|pieces?|equipment)\b|\b(?:items?|gear|weapons?|armou?r|equipment) (?:is |are |gets? |got )?(?:broken|worn out|damaged)\b|\b(?:items?|gear|weapons?|armou?r|equipment|pieces?)\b[^.?!]{0,12}\b(?:breaks?|breaking|broke|breaks down|reaches? (?:0|zero)|hits? (?:0|zero)|at (?:0|zero))\b|\b(?:breaks?|breaking|broke)\b[^.?!]{0,12}\b(?:my |the |your )?(?:items?|gear|weapons?|armou?r|equipment)\b|\b(?:0|zero|no) durability\b`)
 
 const repairFact = "Repair and durability: the game data holds no durability value for an item, no repair price or rate, no list of the vendors and trainers who repair, no repair discount and no rule for what a broken item does. Say so; give no figure or percentage from memory. " +
 	"What the addon captured is the durability of the character's worn items, where it was read; when the facts hold none, say so."
 
 // restedAsk is a question about rested XP: how it builds, what it gives, its cap, where it builds.
-var restedAsk = regexp.MustCompile(`(?i)\brested\b|\brest(?:ing)? (?:xp|exp|experience|bonus|state|bar|area|zone|pool)\b|\b(?:inns?|innkeepers?)\b.{0,40}\b(?:xp|exp|experience|bonus)\b|\b(?:xp|exp|experience)\b.{0,30}\b(?:inns?|innkeepers?)\b|\bdouble (?:xp|exp|experience)\b|\bbonus (?:xp|exp|experience)\b`)
+var restedAsk = regexp.MustCompile(`(?i)\brested\b|\brest(?:ing)? (?:xp|exp|experience|bonus|state|bar|area|zone|pool)\b|\b(?:inns?|innkeepers?)\b.{0,40}\b(?:xp|exp|experience|bonus)\b|\b(?:xp|exp|experience)\b.{0,30}\b(?:inns?|innkeepers?)\b|\bdouble (?:xp|exp|experience)\b|\bbonus (?:xp|exp|experience)\b|\b(?:sleep\w*|resting|rest up|rested up|log(?:ging|ged)? out|offline)\b[^.?!]{0,25}\b(?:inns?|innkeepers?|cit(?:y|ies)|tavern)\b|\b(?:inns?|innkeepers?|tavern)\b[^.?!]{0,25}\b(?:sleep\w*|resting|rest up|log(?:ging|ged)? out)\b|\bsleep\w*\b[^.?!]{0,20}\b(?:in|at) an? (?:inn|tavern)\b`)
 
 // goldFees is a question about the gold cap, a repair bill, a respec or a guild bank.
 var goldFees = regexp.MustCompile(`(?i)\b(?:gold|silver|copper|money) (?:cap|limit)\b|\bgold cap\b|\b(max|maximum|most|limit)\b.{0,15}\b(gold|money)\b.{0,15}\b(carry|hold|have)\b|\bhow much (gold|money)\b.{0,20}\b(carry|hold)\b|\brepair\w*\b.{0,30}\b(costs?|price|fees?|bills?|how much)\b|\b(costs?|price|how much)\b.{0,30}\brepair\w*\b|\brespec\w*\b.{0,30}\b(costs?|price|how much|gold)\b|\b(costs?|price|how much)\b.{0,30}\brespec\w*\b|` + respecCostAsk + `|\bguild bank\b`)
@@ -859,6 +859,12 @@ func LimitFacts(text string) string {
 		}
 		if tp.about == xpLevelAsk && xpLevelNot.MatchString(text) {
 			continue // rested XP, a quest's XP and the like have their own lines
+		}
+		if tp.about == raceClassAccessAsk && deathQuestion(text) {
+			continue // which classes can resurrect is the death line's and the spells', no race and class pairing
+		}
+		if tp.about == rareAsk && (deathQuestion(text) || worldBossAsk.MatchString(text)) {
+			continue // a ghost's respawn at a graveyard and a world boss's spawn have their own lines
 		}
 		if tp.about == repairAsk && (goldFees.MatchString(text) || deathQuestion(text)) {
 			continue // what a repair costs is the gold line's and the durability lost by dying is the death line's
