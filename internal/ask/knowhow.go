@@ -64,7 +64,13 @@ var stateWords = []string{"what should i do", "what do i do", "what next", "what
 	"which upgrade", "next quest", "what quest", "where do i get", "how do i get", "where can i get", "what do i need for"}
 
 // dungeonEntryAsk is a question about what a dungeon or raid needs before the group goes in: an attunement, a key, a quest, a level, a group size.
-var dungeonEntryAsk = regexp.MustCompile(`\b(?:attun\w*|keys?|lock ?pick\w*|requirements?|prerequisites?|prereqs?|get (?:in|into|inside)|enter\w*|entry|(?:min|minimum|recommended|required) level|level (?:range|requirement)|group size|how many (?:players|people)|what do i need for)\b`)
+var dungeonEntryAsk = regexp.MustCompile(`\b(?:attun\w*|keys?|lock ?pick\w*|requirements?|prerequisites?|prereqs?|get (?:in|into|inside)|enter\w*|entry|(?:min|minimum|recommended|required) level|level (?:range|requirement)|group size|how many (?:players|people)|what do i need for|entrances?|doors?|gates?|portal|go (?:in|into)|way (?:in|into))\b`)
+
+// dungeonGetTo is "how do I get to Blackrock Depths": the way to a dungeon's entrance, which the instance's entrance zone answers. Getting to a level, a standing or a rank is no such question.
+var (
+	dungeonGetTo    = regexp.MustCompile(`\bget to\b`)
+	dungeonGetToNot = regexp.MustCompile(`\bget to (?:the )?(?:level|lvl|\d|know|work|exalted|revered|honou?red|friendly|neutral|rank|max|60)`)
+)
 
 // personalWords are the phrases of a question about the character's own plan: it stays a state question whatever dungeon it names.
 var personalWords = []string{"my ", "what should i do", "what do i do", "what next", "what's next", "whats next", "what quest", "next quest", "an upgrade",
@@ -108,7 +114,7 @@ func Classify(text string, ds store.DataStore, c *character.Character) Class {
 		}
 		// "how do I get attuned to Blackwing Lair", "where do I get the key for Dire Maul" and "what do I need for Molten Core" ask what a place
 		// needs before it is entered: that is no fact of the character's, and it gets the dungeon's facts like any dungeon question
-		if cl.Kind == KindState && dungeonEntryAsk.MatchString(t) && !hasAny(t, personalWords) && !nextQuestion.MatchString(text) {
+		if cl.Kind == KindState && (dungeonEntryAsk.MatchString(t) || dungeonGetTo.MatchString(t) && !dungeonGetToNot.MatchString(t)) && !hasAny(t, personalWords) && !nextQuestion.MatchString(text) {
 			cl.Kind = KindKnowHow
 		}
 		return cl

@@ -67,12 +67,17 @@ const bagSizeFact = "Bag and bank size: the game data holds no bag slot count, n
 // or a key ring is no such question.
 var dungeonKeyAsk = regexp.MustCompile(`(?i)\b(?:dungeons?|raids?|instances?|bosses)\b[^.?!]{0,50}\b(?:keys?|attunements?)\b|\b(?:keys?|attunements?)\b[^.?!]{0,40}\b(?:dungeons?|raids?|instances?|doors?|gates?|enter|entry|entrance|open\w*|unlock\w*)\b|` +
 	`\b(?:shadowforge|skeleton|crescent|scarlet|gordok|reservoir|brazier|jail(?:er|or)'?s?|viewing room|shattered halls|flamewrought|auchenai|warpforged|master'?s|mallet|prison|workshop) keys?\b|\bkey to the city\b|\bkeys? to (?:enter|get into|open|unlock)\b|\b(?:needs?|requires?|takes?) a keys?\b|\b(?:what|which) keys?\b[^.?!]{0,30}\b(?:do|does|will|would|is|are|opens?|unlocks?|needed|required)\b|\b(?:` + instanceNames + `)\b[^.?!]{0,30}\bkeys?\b|\bkeys?\b[^.?!]{0,30}\b(?:` + instanceNames + `)\b|` +
-	`\b(?:how|where)\b[^.?!]{0,25}\b(?:attuned?|attune|attuning)\b|\battunements?\b[^.?!]{0,30}\b(?:quests?|chains?|requirements?|needed|required|raids?|dungeons?)\b|\b(?:get|got|getting|need|needs|require\w*|enter|into) (?:the |an? )?attunements?\b|\battun(?:e|ed|ing|ement|ements)\b|\b(?:drakefire amulet|seal of ascension|scepter of the shifting sands|blackhand'?s command|attunement to the core|aqual quintessence|onyxia attunement)\b|\bargent dawn\b[^.?!]{0,50}\b(?:naxx\w*|naxxramas)\b|\bnaxx\w*\b[^.?!]{0,50}\bargent dawn\b`)
+	`\b(?:opens?|unlocks?|opening|unlocking)\b[^.?!]{0,30}\b(?:doors?|gates?)\b|\bgates? (?:of|to) (?:the )?ahn'?qiraj\b|\b(?:how|where)\b[^.?!]{0,25}\b(?:attuned?|attune|attuning)\b|\battunements?\b[^.?!]{0,30}\b(?:quests?|chains?|requirements?|needed|required|raids?|dungeons?)\b|\b(?:get|got|getting|need|needs|require\w*|enter|into) (?:the |an? )?attunements?\b|\battun(?:e|ed|ing|ement|ements)\b|\b(?:drakefire amulet|seal of ascension|scepter of the shifting sands|blackhand'?s command|attunement to the core|aqual quintessence|onyxia attunement)\b|\bargent dawn\b[^.?!]{0,50}\b(?:naxx\w*|naxxramas)\b|\bnaxx\w*\b[^.?!]{0,50}\bargent dawn\b`)
 
 // entryRequirementAsk is a question what a player needs to get into a named dungeon or raid, in words that name no key or attunement ("what do I need to enter Blackwing Lair", "how do I get into Upper
 // Blackrock Spire"); a question of the level or group size it takes, or where the entrance is, is answered by the instance's own rows.
 var (
 	entryRequirementAsk = regexp.MustCompile(`(?i)\b(?:what|which|anything|something)\b[^.?!]{0,30}\b(?:need|needs|require\w*|takes?)\b[^.?!]{0,30}\b(?:to|before) (?:enter|start|unlock|get into|get in|access)\b[^.?!]{0,25}\b(?:raids?|instances?|dungeons?|` + instanceNames + `)\b|\bhow\b[^.?!]{0,20}\b(?:enter|get into|get in|gain access to|access|unlock)\b[^.?!]{0,25}\b(?:raids?|instances?|dungeons?|` + instanceNames + `)\b|\b(?:who|where)\b[^.?!]{0,20}\b(?:gives?|starts?|offers?|hands? out)\b[^.?!]{0,30}\b(?:entry|access) quests?\b`)
+	// entryRequirementMore are the other ways to ask it: "what are the entry requirements for Blackwing Lair", "requirements for Blackrock Depths", "what is needed to enter Zul'Gurub", "do I need a quest to
+	// enter the Temple of Ahn'Qiraj", "what do I need to do before I can raid Naxxramas".
+	entryRequirementMore = regexp.MustCompile(`(?i)\b(?:entry|entrance|entering|access) (?:requirements?|conditions?)\b[^.?!]{0,30}\b(?:` + instanceNames + `)\b|\brequirements?\b[^.?!]{0,10}\b(?:for|to enter|to get into|of)\b[^.?!]{0,10}\b(?:` + instanceNames + `)\b|` +
+		`\b(?:need|needs|needed|require\w*|takes?)\b[^.?!]{0,40}\b(?:to|before) (?:enter|entering|unlock|get into|get in|access|go into|raid|run)\b[^.?!]{0,25}\b(?:raids?|instances?|dungeons?|` + instanceNames + `)\b|` +
+		`\bbefore (?:i|we|you) can (?:raid|enter|run|go into|get into|start)\b[^.?!]{0,25}\b(?:raids?|instances?|dungeons?|` + instanceNames + `)\b`)
 	entryNotRequirement = regexp.MustCompile(`(?i)\blevels?\b|\bhow many\b|\bgroup size\b|\bplayers\b|\bentrances?\b|\bwhere is\b`)
 )
 
@@ -239,6 +244,13 @@ const rankPieceAsk = `\b(?:marshal|warlord|champion|commander|lieutenant command
 const pvpRankWordAsk = `\branks?\s*\d{1,2}\b.{0,30}\bpvp\b|\branks?\b.{0,20}\bpvp\b|\b(?:ranks?|titles?)\b.{0,30}\b(?:sergeant(?: major)?|corporal|grunt|stone guard|blood guard|legionnaire|centurion)\b|\b(?:sergeant(?: major)?|corporal|grunt)\b.{0,30}\b(?:ranks?|titles?)\b|` +
 	`\binsignia\b.{0,40}\b(?:ranks?|honou?r|buy|vendors?|where)\b|\b(?:ranks?|honou?r)\b.{0,40}\binsignia\b`
 
+// honorRankMoreAsk is a question about a PvP rank by its number, its faction's title or its reward, with no word "honor" or "pvp" in it: "what do I get at rank 14", "what is rank 1 in the Horde", "the Alliance
+// rank 7 title", "how do I become a Sergeant", "what does honor buy", "how many rank points do I need". A spell's rank ("rank 3 of Frostbolt") has a spell after the number and is no such question.
+const honorRankMoreAsk = `\b(?:horde|alliance)\b.{0,20}\b(?:ranks?|titles?)\b|\b(?:ranks?|titles?)\b.{0,25}\b(?:in|for|of) the (?:horde|alliance)\b|\bpvp (?:ranks?|titles?)\b|\brank points?\b|` +
+	`\b(?:reach|hit|attain|achieve|earn|get to|get|at|for|to|is|does|do|the)\s+(?:an? )?rank\s*\d{1,2}\s*(?:[?.!,]|$|gives?|rewards?|titles?|gear|unlocks?|requires?|needs?|items?|pieces?|vendors?)|\brank\s*\d{1,2}\s+(?:gives?|rewards?|titles?|gear|unlocks?|requires?|needs?)\b|` +
+	`\brewards?\b.{0,15}\brank\s*\d{1,2}\b|\b(?:ranks?|titles?)\b.{0,15}\b(?:gives?|grants?)\b.{0,15}\btitles?\b|\b(?:become|reach|attain|promoted to)\b.{0,12}\b(?:private|scout|corporal|grunt|(?:senior |first )?sergeant|sergeant major|knight|stone guard|blood guard|legionnaire|centurion|champion|lieutenant|commander|general|marshal|warlord)\b|` +
+	`\bhonou?r\b.{0,20}\b(?:buy|buys|purchase|sells?)\b|\bhonou?r\b.{0,25}\b(?:titles?|ranks?)\b|\btitles?\b.{0,25}\bhonou?r\b|\bwhat is an? (?:private|scout|corporal|grunt|sergeant|knight|stone guard|blood guard|legionnaire|centurion|champion)\b`
+
 // honorMechanicsAsk is a question about earning, losing or counting honor: farming it, its decay, honorable kills, rank points.
 const honorMechanicsAsk = `\b(?:farm\w*|grind\w*|lose|losing|decay\w*|gain\w*)\b.{0,25}\bhonou?r\b|\bhonou?r\b.{0,30}\b(?:decay\w*|farm\w*|per (?:hour|week|day)|each (?:week|day))\b|\bhonou?rable kills?\b`
 
@@ -322,11 +334,11 @@ var limitTopics = []struct {
 	{regexp.MustCompile(`(?i)\btrade (window|slots?)\b|\b(trade|trading)\b.*\b(how many|limit|max\w*|slots?|gold|distance|range)\b`),
 		"Trade window: the game data holds no trade window rules (items or gold per trade, range). Say so; give no figure from memory. What the data does hold is an item's binding, which decides whether it can be traded."},
 	{lootRuleAsk, lootRuleFact},
-	{regexp.MustCompile(`(?i)\b(battlegrounds?|bgs?|wsg|warsong gulch|arathi basin|alterac valley)\b`),
+	{regexp.MustCompile(`(?i)\b(battlegrounds?|bgs?|wsg|av|ab|warsong gulch|arathi basin|alterac valley)\b|\b[1-6]0 ?(?:-|to) ?[1-6]9 brackets?\b`),
 		"Battlegrounds: the game data holds no battleground row (no entry level, level bracket, team size, queue or objective rule, map or reward). Say so; give no level or bracket from memory. What the data does hold is the level, class and binding of a battleground's consumable or rank item."},
 	{worldBossAsk,
 		"World bosses: the game data holds a world boss only as a raid encounter (an instance_bosses row under a raid instance, such as The Tainted Scar, Storm Cliffs or Nightmare Grove): a name, an order and, for some instances, a player cap, with no creature linked to it. It holds no entrance, zone, spawn point, respawn timer, level, group size for the boss or loot table. Say so; name no zone, level, respawn time, group size or drop from memory beyond those rows."},
-	{regexp.MustCompile(`(?i)\bhonou?r (ranks?|points?|system|vendors?|rewards?|kills?|decay|standing|costs?|tokens?)\b|\b(how much|how many|earn|earns|gain|gains|gives?|gets?)\b.{0,30}\bhonou?r\b|\b(ranks?|points?)\b.{0,20}\bhonou?r\b|\bmarks? of honou?r\b|\bpvp\b.{0,20}\b(ranks?|titles?|vendors?|rewards?|sets?|gear)\b|` + pvpRankWordAsk + `|\b(grand marshal|field marshal|high warlord|lieutenant (commander|general)|knight-(captain|lieutenant|champion)|stone guard|blood guard|legionnaire|centurion)\b|` + rankPieceAsk + `|` + honorMechanicsAsk),
+	{regexp.MustCompile(`(?i)\bhonou?r (ranks?|points?|system|vendors?|rewards?|kills?|decay|standing|costs?|tokens?)\b|\b(how much|how many|earn|earns|gain|gains|gives?|gets?)\b.{0,30}\bhonou?r\b|\b(ranks?|points?)\b.{0,20}\bhonou?r\b|\bmarks? of honou?r\b|\bpvp\b.{0,20}\b(ranks?|titles?|vendors?|rewards?|sets?|gear)\b|` + pvpRankWordAsk + `|` + honorRankMoreAsk + `|\b(grand marshal|field marshal|high warlord|lieutenant (commander|general)|knight-(captain|lieutenant|champion)|stone guard|blood guard|legionnaire|centurion)\b|` + rankPieceAsk + `|` + honorMechanicsAsk),
 		"Honor and PvP ranks: the game data holds no honor points, rank, rank requirement or title, and no honor vendor or its prices. Say so; give no honor cost, rank number or title from memory. What the data does hold is a rank piece's required level, class and binding, and which items only one faction can wear."},
 	{travelTimesAsk,
 		"Travel times: the game data holds no hearthstone cooldown, no boat, zeppelin or tram schedule or ride time, and no flight path fare or flight time. Say so; give no cooldown, schedule, fare or duration from memory. The routes and minute estimates a plan shows come from the advisor's own hand-written travel list, not from the game data."},
@@ -614,7 +626,7 @@ const gearLevelPat = `\b(?:recommended|suggested|required|minimum|needed|enough|
 // gearWord is how a player names the gear level a dungeon asks for.
 const gearWord = `(?:gear ?(?:score|level)|item ?levels?|ilvl|gs)`
 
-const instanceNames = `ragefire chasm|wailing caverns|deadmines|shadowfang keep|blackfathom deeps|stockade|gnomeregan|razorfen kraul|razorfen downs|scarlet monastery|uldaman|zul'?farrak|maraudon|sunken temple|temple of atal'?hakkar|blackrock depths|brd|blackrock spire|lbrs|ubrs|dire maul|scholomance|stratholme|strat|molten core|mc|onyxia'?s lair|blackwing lair|bwl|zul'?gurub|zg|ruins of ahn'?qiraj|aq20|ahn'?qiraj temple|aq40|naxxramas|naxx`
+const instanceNames = `ragefire chasm|wailing caverns|deadmines|shadowfang keep|blackfathom deeps|stockade|gnomeregan|razorfen kraul|razorfen downs|scarlet monastery|uldaman|zul'?farrak|maraudon|sunken temple|temple of atal'?hakkar|blackrock depths|brd|blackrock spire|lbrs|ubrs|dire maul|scholomance|stratholme|strat|molten core|mc|onyxia'?s lair|blackwing lair|bwl|zul'?gurub|zg|ruins of ahn'?qiraj|aq20|ahn'?qiraj temple|temple of ahn'?qiraj|aq40|naxxramas|naxx`
 
 var (
 	bossWord = `\b(boss(?:es)?|encounters?|` + bossNames + `)\b`
@@ -808,7 +820,7 @@ func LimitFacts(text string) string {
 			out = append(out, tp.fact)
 		}
 	}
-	if !slices.Contains(out, dungeonKeyFact) && entryRequirementAsk.MatchString(text) && !entryNotRequirement.MatchString(text) {
+	if !slices.Contains(out, dungeonKeyFact) && (entryRequirementAsk.MatchString(text) || entryRequirementMore.MatchString(text)) && !entryNotRequirement.MatchString(text) {
 		out = append(out, dungeonKeyFact) // what it takes to get into a named dungeon or raid, asked with no key or attunement word
 	}
 	out = append(out, questLimitFacts(text)...)
