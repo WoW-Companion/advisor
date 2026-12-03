@@ -86,12 +86,24 @@ var minionName = regexp.MustCompile(`(?i)\b(?:summon(?:ing)? (?:a |an |the |my )
 // minionSpell puts a minion named in a question as the spell that summons it ("summon a felhunter" and "get a felhunter" both read as "summon felhunter"), so the level of the spell is found.
 // The incubus and the felguard have no summon spell in the data and are left as they are.
 func minionSpell(text string) string {
+	if minionPetSpell.MatchString(text) {
+		return text // "my Imp's Firebolt" asks about the minion's own spell, not Summon Imp
+	}
 	return minionName.ReplaceAllString(text, "summon $1")
 }
+
+// minionPetSpell is a spell of a warlock's minion named in a question (Firebolt, Torment, Spell Lock): the minion beside it is no summon spell, and class_spells holds no such pet spell.
+var minionPetSpell = regexp.MustCompile(`(?i)\b(?:firebolt|blood pact|phase shift|torment|consume shadows|lash of pain|soothing kiss|seduction|spell lock|devour magic|tainted blood|paranoia|lesser invisibility)\b`)
+
+// enslaveDemon is the name a player knows Subjugate Demon by; the dataset holds the spell under the later name.
+var enslaveDemon = regexp.MustCompile(`(?i)\benslave demon\b`)
 
 // spellsNamed are the class spell names a question names, longest first, each cut from the question once it is read so that "Flash Heal" is not also "Heal".
 func spellsNamed(known map[string][]string, text string) []string {
 	text = minionSpell(text)
+	if _, ok := known["subjugate demon"]; ok {
+		text = enslaveDemon.ReplaceAllString(text, "Subjugate Demon")
+	}
 	t := " " + normSpell(text) + " "
 	var names []string
 	for n := range known {
@@ -180,11 +192,37 @@ func SpellFacts(c character.Character, ds store.DataStore, text string) string {
 		}
 	}
 	if spellAsk {
-		if lines := spellLevelLines(c, ds, text, classes, known, names); len(lines) > 0 {
+		lines := spellLevelLines(c, ds, text, classes, known, names)
+		lines = append(lines, talentOnlyLines(c, ds, text, classes, known)...)
+		if len(lines) > 0 {
 			out = append(out, spellLevelHeader+"\n"+strings.Join(lines, "\n"))
 		}
 	}
 	return strings.Join(out, "\n")
+}
+
+// talentOnlyLines is a line for each talent the question names that class_spells holds no row for (Shadowform, a priest talent): a talent point buys it, no class trainer teaches it, and
+// the dataset holds no level for it, so a level asked for it is not one to give from memory. The class is the one the question names, else the character's.
+func talentOnlyLines(c character.Character, ds store.DataStore, text string, classes []string, known map[string][]string) []string {
+	if len(classes) == 0 && c.Class != "" {
+		classes = []string{strings.ToLower(c.Class)}
+	}
+	t := " " + normSpell(minionSpell(text)) + " "
+	var out []string
+	for _, k := range classes {
+		var found []string
+		for name := range levelup.TalentNames(ds, k) {
+			if _, ok := known[name]; ok || len(name) < 6 || !strings.Contains(t, " "+normSpell(name)+" ") {
+				continue
+			}
+			found = append(found, name)
+		}
+		sort.Strings(found)
+		for _, n := range found {
+			out = append(out, fmt.Sprintf("- %s (%s): a talent (talent_nodes) with no class_spells row, so a talent point buys it, no class trainer teaches it, and the data holds no level for it (talent_nodes has no tier, row or level). Say so; give no level for it from memory.", titleSpell(n), k))
+		}
+	}
+	return out
 }
 
 // untrainedLine is the line for a spell the dataset lists for the class that no class trainer teaches: a talent, a rune ability, or the passive or effect half of another spell.
@@ -205,6 +243,7 @@ type spellFamily struct {
 	ask    *regexp.Regexp
 	suffix string // a member's name ends with it (lower case)
 	prefix string // or begins with it
+	also   string // or begins with this one (the greater blessings)
 	label  string
 }
 
@@ -212,13 +251,16 @@ var spellFamilies = []spellFamily{
 	{class: "shaman", ask: regexp.MustCompile(`(?i)\btotems?\b`), suffix: " totem", label: "totems"},
 	{class: "druid", ask: regexp.MustCompile(`(?i)\b(?:forms?|shapeshift\w*)\b`), suffix: " form", label: "forms"},
 	{class: "warlock", ask: regexp.MustCompile(`(?i)\b(?:summons?|summoning|demons?|minions?|pets?)\b`), prefix: "summon ", label: "summon spells"},
+	{class: "warrior", ask: regexp.MustCompile(`(?i)\bstances?\b`), suffix: " stance", label: "stances"},
+	{class: "paladin", ask: regexp.MustCompile(`(?i)\bauras?\b`), suffix: " aura", label: "auras"},
+	{class: "paladin", ask: regexp.MustCompile(`(?i)\bblessings?\b`), prefix: "blessing of ", also: "greater blessing of ", label: "blessings"},
 }
 
 // spellFamilyAsk is the wording of a question about when or at what level a group of spells is learned, or which of them a level has: a level, learning, getting, listing, "all", "first".
 var spellFamilyAsk = regexp.MustCompile(`(?i)\b(?:levels?|lvl|when|learn\w*|train\w*|unlock\w*|gets?|list|all|available|first|second|next|new|which)\b`)
 
 // spellFamilyEffect is a question about what a group of spells does, which the level facts do not answer: the family list is left to the questions that ask for levels or learning.
-var spellFamilyEffect = regexp.MustCompile(`(?i)\b(?:effects?|duration|lasts?|range|cooldown|cost|mana|reagents?|works?|best|should|stack\w*|radius|tick\w*|bonus|buffs?)\b`)
+var spellFamilyEffect = regexp.MustCompile(`(?i)\b(?:effects?|duration|lasts?|range|cooldown|cost|mana|reagents?|works?|best|should|stack\w*|radius|tick\w*|bonus|buffs?|rage|lose|switch\w*|swap\w*|active)\b`)
 
 // spellFamilyLevel is the character level a question puts on the group: "which totems can a level 20 shaman use".
 var spellFamilyLevel = regexp.MustCompile(`(?i)\b(?:level|lvl)\s*(\d{1,2})\b`)
@@ -238,7 +280,7 @@ func spellFamilyNamed(text string) bool {
 
 func (f spellFamily) has(name string) bool {
 	n := strings.ToLower(strings.TrimSpace(name))
-	return f.suffix != "" && strings.HasSuffix(n, f.suffix) || f.prefix != "" && strings.HasPrefix(n, f.prefix)
+	return f.suffix != "" && strings.HasSuffix(n, f.suffix) || f.prefix != "" && strings.HasPrefix(n, f.prefix) || f.also != "" && strings.HasPrefix(n, f.also)
 }
 
 // spellFamilyLines is the lines for a question that asks for a class's group of spells by the word for it and no spell by name: every member of the group with the level of its first rank the trainer

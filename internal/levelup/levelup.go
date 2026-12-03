@@ -278,6 +278,11 @@ func talentNames(ds store.DataStore, classID int64) map[string]bool {
 	return out
 }
 
+// TalentNames is the lower-cased names of the talents of the class's trees (see talentNames); nil for a class with none or without the tables.
+func TalentNames(ds store.DataStore, class string) map[string]bool {
+	return talentNames(ds, ClassIDs[strings.ToUpper(class)])
+}
+
 // classLess adds the talents of a tree the dataset gives no class (the mage's Arcane Focus sits in a tree whose class_id is empty):
 // a talent node whose spell is one of the class's own rank-less class_spells rows is that class's talent, whatever its tree says. The
 // row's own name is added too, for a talent the node names otherwise (the node "Feral Charge", the spell "Feral Charge (Bear)").

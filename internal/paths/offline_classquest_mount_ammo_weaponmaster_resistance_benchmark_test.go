@@ -36,7 +36,7 @@ var (
 // cqStore is the class spells, ammunition, weapon skills and masters of the usability snapshot, with the places snapshot's quests and the advice snapshot.
 func cqStore() store.DataStore {
 	cqOnce.Do(func() {
-		cqCache = store.New(ptxMix{store.DirSource(usabDir), store.DirSource("../../testdata/places_snapshot"), store.DirSource("../../testdata/advice_snapshot")})
+		cqCache = store.New(ptxMix{store.DirSource(usabDir), store.DirSource("../../testdata/places_snapshot"), store.DirSource("../../testdata/advice_snapshot"), store.DirSource("../../testdata/world_snapshot")})
 	})
 	return cqCache
 }
@@ -165,7 +165,7 @@ func TestOfflineBenchmarkClassQuestUnlocks(t *testing.T) {
 		{q: "What reward do I get for the druid Moonglade class quest?", side: "Alliance", class: "DRUID", want: []string{cqClassLine, "Quest-line rewards"}, guide: true, game: "the druid class quest reward is the form or spell it teaches", src: cqQuestSrc},
 		{q: "Which class quests are there at level 10?", side: "Horde", class: "HUNTER", want: []string{cqClassLine}, guide: true, game: "Tame Beast, Summon Voidwalker, Defensive Stance, Bear Form and Call of Fire", src: cqQuestSrc},
 		{q: "What does the Shaman talent Totemic Focus do?", side: "Horde", class: "SHAMAN", not: []string{cqClassLine}, game: "a talent, no class quest line", src: cqQuietSrc},
-		{q: "Which stance is best for a tanking warrior?", side: "Horde", class: "WARRIOR", not: []string{cqClassLine}, game: "a stance choice, no class quest line", src: cqQuietSrc},
+		{q: "Which stance is best for a tanking warrior?", side: "Horde", class: "WARRIOR", not: []string{cqClassLine}, guide: true, game: "a stance choice, no class quest line; the dataset holds no stance effect, so a guide page may be read", src: cqQuietSrc, before: true},
 	})
 }
 
@@ -238,7 +238,7 @@ func TestOfflineBenchmarkResistanceGear(t *testing.T) {
 		{q: "How much fire resistance do I need for Sulfuron?", side: "Alliance", class: "WARRIOR", want: []string{line, "no resistance a boss or raid asks for, no resistance cap or per-fight target"}, guide: true, game: "the figure is in the guide; the dataset has none", src: cqResistSrc, before: true},
 		{q: "Is there arcane resistance gear for the Ruins of Ahn'Qiraj?", side: "Alliance", class: "WARLOCK", want: []string{line, "Arcane resistance: no piece in the data at or below that level"}, guide: true, game: "the dataset lists no arcane resistance armor", src: cqResistSrc, before: true},
 		{q: "Where do I get fire resistance gear for a level 55 warrior?", side: "Horde", class: "WARRIOR", level: 55, want: []string{line, "at or below level 55"}, guide: true, game: "gear the warrior can wear at level 55", src: cqResistSrc, before: true},
-		{q: "What does the Frost Resistance Aura do?", side: "Alliance", class: "PALADIN", not: []string{line}, game: "an aura of the paladin, no gear", src: cqQuietSrc},
+		{q: "What does the Frost Resistance Aura do?", side: "Alliance", class: "PALADIN", not: []string{line}, guide: true, game: "an aura of the paladin, no gear; the dataset holds no aura effect, so a guide page may be read", src: cqQuietSrc, before: true},
 		{q: "Which enchant gives fire resistance on a cloak?", side: "Alliance", class: "MAGE", not: []string{line}, game: "an enchant is no gear piece", src: cqQuietSrc},
 		{q: "Which shadow resistance potion should I use?", side: "Horde", class: "PRIEST", not: []string{line}, game: "a potion is no gear piece", src: cqQuietSrc},
 	})

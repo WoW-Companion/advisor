@@ -15,6 +15,8 @@ var (
 	portalAsk       = regexp.MustCompile(`(?i)\b(?:portals?|teleport(?:s|ing|ed|ation)?)\b`)
 	portalElsewhere = regexp.MustCompile(`(?i)\bdark portal\b|\bportal of summoning\b|\bsummoning\b`)
 	portalSpell     = regexp.MustCompile(`(?i)\b(?:teleport|portal):`)
+	// portalSpellCity is a mage spell named for a city ("Portal: Darnassus"): the city is no place asked about.
+	portalSpellCity = regexp.MustCompile(`(?i)\b(?:teleport|portal):\s*(?:the |thunder bluff|[a-z]+(?: city)?)`)
 	portalWho       = regexp.MustCompile(`(?i)\b(?:who|which class(?:es)?|what class(?:es)?|anyone|someone|create\w*|cast\w*|conjure\w*|open\w*|mak\w+)\b`)
 )
 

@@ -190,7 +190,7 @@ func allMasterFacts(f gear.WeaponSkillFacts, text string) string {
 	var b strings.Builder
 	n := 0
 	for _, m := range f.Masters {
-		if city != "" && !strings.EqualFold(m.City, city) {
+		if city != "" && !cityIs(m.City, city) {
 			continue
 		}
 		var skills []string
@@ -215,7 +215,7 @@ func masterCityGap(f gear.WeaponSkillFacts, city string) string {
 	cities := map[string]bool{}
 	var names []string
 	for _, m := range f.Masters {
-		if strings.EqualFold(m.City, city) {
+		if cityIs(m.City, city) {
 			return ""
 		}
 		if !cities[m.City] {
@@ -230,9 +230,15 @@ func masterCityGap(f gear.WeaponSkillFacts, city string) string {
 	return "\n- The game data lists no Weapon Master of the character's faction in " + city + "; its Weapon Masters stand in " + strings.Join(names, ", ") + ". Name no master or price for " + city + "."
 }
 
+// cityIs reports whether the dataset's city name is the capital a question names: the dataset spells "Stormwind City" where a player says "Stormwind".
+func cityIs(dataCity, city string) bool {
+	d, c := strings.ToLower(strings.TrimSpace(dataCity)), strings.ToLower(strings.TrimSpace(city))
+	return d == c || c != "" && d == c+" city"
+}
+
 // questionCity is the capital a question names, "" when none.
 func questionCity(text string) string {
-	t := strings.ToLower(text)
+	t := strings.ToLower(portalSpellCity.ReplaceAllString(text, " ")) // "Portal: Stormwind" is a mage spell, no city asked about
 	city := ""
 	for _, c := range capitalCities {
 		if wordIn(t, strings.ToLower(c)) {
