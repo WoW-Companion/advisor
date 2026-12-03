@@ -52,7 +52,7 @@ func GuideLookup(text string) bool {
 		return true
 	}
 	text = currentText(text)
-	if levelRouteQuestion(text) || limitGuideQuestion(text) || DisenchantSkillAsked(text) || ResistanceGearAsked(text) || resistGuideAsk(text) || ammoVendorAsk(text) || gatherGuideQuestion(text) || summonAsk.MatchString(text) || summonPeopleAsk.MatchString(text) || worldBossAsk.MatchString(text) || resurrectWhoAsk.MatchString(text) || effectGuideAsk(text) || xpGuideAsk(text) || statGuideAsk(text) || tabardGuideAsk.MatchString(text) {
+	if levelRouteQuestion(text) || limitGuideQuestion(text) || DisenchantSkillAsked(text) || ResistanceGearAsked(text) || resistGuideAsk(text) || ammoVendorAsk(text) || gatherGuideQuestion(text) || summonAsk.MatchString(text) || summonPeopleAsk.MatchString(text) || worldBossAsk.MatchString(text) || raidLootAsked(text) || tierTokenAsked(text) || raidConsumableAsked(text) || resurrectWhoAsk.MatchString(text) || effectGuideAsk(text) || xpGuideAsk(text) || statGuideAsk(text) || tabardGuideAsk.MatchString(text) {
 		return true
 	}
 	for _, re := range guideLookupRE {

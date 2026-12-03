@@ -84,7 +84,7 @@ func questLimitFacts(text string) []string {
 	if questItemAsk.MatchString(text) {
 		out = append(out, questItemFact)
 	}
-	if questTurnInAsk.MatchString(text) {
+	if questTurnInAsk.MatchString(text) && !tierTokenAsked(text) { // a tier set token's turn-in is the tier token line's
 		out = append(out, questTurnInFact)
 	}
 	if questPrereqAsk.MatchString(text) || questOrderAsk.MatchString(text) && !chainGear.MatchString(text) {
