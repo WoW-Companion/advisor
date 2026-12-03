@@ -186,6 +186,16 @@ const specChoiceFact = "Profession specializations: the game data holds no speci
 	"teaches or gives up, the skill or quest that opens one, where its trainer stands or what it costs. Say so; name no branch's benefit, recipe list or requirement from memory. " +
 	"What it does hold is each recipe's learn skill and where it is learned; a plan leaves a branch's recipes out unless the character knows them."
 
+// jewelcraftAsk is a question about Jewelcrafting, prospecting an ore or cutting a gem: "what does prospecting Tin Ore give", "who teaches jewelcrafting", "what skill do I need to cut a Star Ruby".
+// A prospector (a title or a quest giver) is none.
+var jewelcraftAsk = regexp.MustCompile(`(?i)\bjewel[- ]?craft\w*|\bjewel(?:er|ler)s?\b|\bprospect(?:s|ed|ing)?\b|\bgem[- ]?(?:cut\w*|smith\w*)|` +
+	`\b(?:cut|cuts|cutting)\b.{0,25}\b(?:gems?|gemstones?|malachite|tigerseye|shadowgem|moss agate|lesser moonstone|jade|citrine|aquamarine|star ruby|blue sapphire|large opal|azerothian diamond|huge emerald|black diamond)\b`)
+
+// jewelcraftFact says the data holds no Jewelcrafting.
+const jewelcraftFact = "Jewelcrafting and prospecting: the game data holds no Jewelcrafting skill line: no Jewelcrafting recipe, no gem cut (its skill, materials or result), no prospecting result (which gems and how many an ore gives, " +
+	"which ore can be prospected, the skill it takes), no Jewelcrafting trainer and no Jewelcrafting levelling route. Say so; name no prospecting result, gem cut, cut skill or " +
+	"Jewelcrafting trainer from memory. A gem or an ore is an item the data may hold, with the recipes of other professions that take it as a reagent (a crafting-uses line says which)."
+
 // enchantGemWord names an enchant or a gem. Enchanting the profession ("Enchanting") and Enchanted items are neither, and disenchant has no word boundary before "enchant".
 var enchantGemWord = regexp.MustCompile(`(?i)\b(?:enchants?|enchantments?|gems?|gemstones?|sockets?|socketed|jewel[- ]?craft\w*)\b`)
 
@@ -265,6 +275,7 @@ var limitTopics = []struct {
 	fact  string
 }{
 	{specChoiceAsk, specChoiceFact},
+	{jewelcraftAsk, jewelcraftFact},
 	{craftCooldownAsk, craftCooldownFact},
 	{regexp.MustCompile(`(?i)\b(?:should|shall) i\b.{0,15}\b(?:buy|get|craft|make|upgrade|replace|have)\b.{0,20}\b` + bagWord + `\b|\b(?:what|which) (?:bags?|bag sizes?|quivers?|ammo ?pouch(?:es)?)\b.{0,30}\b(?:should i|do i|is (?:better|best))\b|\b(?:best|better|good|worth)\b.{0,15}\b(?:bags?|quivers?|ammo ?pouch(?:es)?)\b|\b` + bagWord + `\b.*\b(slots?|size|sizes|space|capacity|big|bigger|biggest|large|larger|largest|many|price|cost|hold|holds|fit|fits|more)\b|\b(slots?|size|capacity|big|bigger|biggest|large|larger|largest|many|price|cost)\b.*\b` + bagWord + `\b`),
 		bagSizeFact},
