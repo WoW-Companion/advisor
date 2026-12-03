@@ -550,7 +550,7 @@ var (
 	difficultyAsk = regexp.MustCompile(`(?i)\bheroics?\b|\bmythics?\b|\bhard ?modes?\b|\bnormal (?:mode|difficulty)\b|\bdifficulty (?:levels?|settings?|ratings?)\b|\b(?:dungeons?|raids?|instances?|boss(?:es)?|` + instanceNames + `|` + bossNames + `)\b.{0,40}\b(?:difficult\w*|how hard|too hard|hard enough|how easy|easy enough)\b|\b(?:difficult\w*|how hard|too hard|hard enough|how easy|easy enough)\b.{0,40}\b(?:dungeons?|raids?|instances?|boss(?:es)?|` + instanceNames + `|` + bossNames + `)\b|` + gearLevelPat)
 
 	// rolesAsk is a question about the tanks, healers or damage dealers a group needs, or about threat.
-	rolesAsk = regexp.MustCompile(`(?i)\b(?:how many|number of|ratio of|enough|composition|comp|setup)\b.{0,50}\b(?:tanks?|healers?|dps|damage dealers?)\b|\b(?:tanks?|healers?|dps|damage dealers?)\b.{0,50}\b(?:how many|number of|composition|ratio|enough)\b|\b(?:need|needs|needed|require\w*|bring)\b.{0,30}\b(?:tanks?|healers?|dps|damage dealers?)\b.{0,40}\b(?:dungeons?|raids?|instances?|groups?|part(?:y|ies)|` + instanceNames + `)\b|\b(?:group|party|raid) (?:composition|comp|setup|makeup|roles?)\b|\b(?:threat|aggro)\b.{0,40}\b(?:how much|numbers?|table|per second|tps|multipliers?|modifiers?|generat\w*|cap|limit|\d)`)
+	rolesAsk = regexp.MustCompile(`(?i)\b(?:how many|number of|ratio of|enough|composition|comp|setup)\b.{0,50}\b(?:tanks?|healers?|dps|damage dealers?)\b|\b(?:tanks?|healers?|dps|damage dealers?)\b.{0,50}\b(?:how many|number of|composition|ratio|enough)\b|\b(?:need|needs|needed|require\w*|bring)\b.{0,30}\b(?:tanks?|healers?|dps|damage dealers?)\b.{0,40}\b(?:dungeons?|raids?|instances?|groups?|part(?:y|ies)|` + instanceNames + `)\b|\b(?:group|party|raid) (?:composition|comp|setup|makeup|roles?)\b|\b(?:threat|aggro)\b.{0,40}\b(?:how much|numbers?|table|per second|tps|multipliers?|modifiers?|generat\w*|cap|limit|\d)|` + groupMakeupRE)
 )
 
 // weatherAsk is a question about weather or the time of day in the game world.
@@ -696,6 +696,9 @@ func LimitFacts(text string) string {
 		if tp.about == rareAsk {
 			q = rareNotCreature.ReplaceAllString(q, " ")
 		}
+		if tp.about == setBonusAsk && talentTierAsk.MatchString(text) {
+			continue // a talent tree's tier is no item set's tier
+		}
 		if tp.about == stackSizeAsk && mailCapacityAsk.MatchString(text) {
 			continue // how many mails a mailbox holds is the mail line's
 		}
@@ -719,6 +722,7 @@ func LimitFacts(text string) string {
 	if zoneLevelQuestion(text) {
 		out = append(out, zoneLevelFact)
 	}
+	out = append(out, talentRuleFacts(text)...)
 	if zoneOrderQuestion(text) {
 		out = append(out, zoneOrderFact)
 	}
