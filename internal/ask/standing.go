@@ -8,7 +8,7 @@ import (
 )
 
 // standingWords make a question one about reputation: a faction's standing, what a standing unlocks, or how to earn it.
-var standingWords = regexp.MustCompile(`(?i)\b(reputations?|reps?|standings?|friendly|honou?red|revered|exalted|unfriendly|hostile|hated|grind(?:ing)? reps?|renown)\b|` + factionUnlockAsk + `|` + pvpRepRewardAsk)
+var standingWords = regexp.MustCompile(`(?i)\b(reputations?|reps?|standings?|friendly|honou?red|revered|exalted|unfriendly|hostile|hated|grind(?:ing)? reps?|renown|at war)\b|` + factionUnlockAsk + `|` + pvpRepRewardAsk)
 
 // factionUnlockAsk is a question about what a faction gives or asks without the word reputation: a faction named beside unlocking its quartermaster,
 // buying its goods, or being liked by it ("how do I unlock the Timbermaw Hold quartermaster", "can I buy the Thorium Brotherhood plans", "how do I get
@@ -21,6 +21,12 @@ const factionUnlockAsk = `\b(?:argent dawn|timbermaw|cenarion circle|thorium bro
 
 // pvpRepRewardAsk names a battleground faction's reputation reward without the faction: the Alterac Valley mounts and the battleground battle tabards (Exalted or Honored rewards).
 const pvpRepRewardAsk = `\b(?:stormpike battle charger|horn of the frostwolf howler|frostwolf howler|(?:\w+ )?battle tabards?(?: of the \w+)?)\b`
+
+// standingLadderAsk is a question about the ladder itself: the standings in order, the points a standing or the next one needs, the points between two standings, the cap.
+var standingLadderAsk = regexp.MustCompile(`(?i)\b(?:how (?:much|many)|what(?:'s| is| are)?)\b[^.?!]{0,40}\b(?:reputation|rep|points?|standing)\b[^.?!]{0,60}\b(?:neutral|friendly|honou?red|revered|exalted|next (?:standing|level|rank)|each (?:standing|level|rank)|to (?:reach|get|hit|go from|rank up)|cap|max(?:imum)?)\b|` +
+	`\b(?:reputation|rep|standing)s? (?:levels?|ranks?|tiers?|ladder|thresholds?|brackets?|steps?)\b|\b(?:levels?|ranks?|tiers?|stages?) of (?:reputation|rep|standing)\b|` +
+	`\b(?:reputation|rep|standing)s?\b[^.?!]{0,30}\b(?:cap|maximum|max|limit)\b|\b(?:neutral|friendly|honou?red|revered) (?:to|until|->) (?:friendly|honou?red|revered|exalted)\b|` +
+	`\b(?:hated|hostile|unfriendly|neutral|friendly|honou?red|revered|exalted)\b[^.?!]{0,30}\b(?:in order|order)\b|\bhow many (?:standings|reputation (?:levels|ranks))\b`)
 
 // NoStandingGrindFacts is said for a reputation question: the game data holds no faction, no standing a vendor or an item asks for and
 // no reputation grind route, so the advisor names none.
@@ -36,6 +42,9 @@ func StandingFacts(c character.Character, text string) string {
 	}
 	var b strings.Builder
 	b.WriteString(NoStandingGrindFacts + "\n")
+	if standingLadderAsk.MatchString(text) {
+		b.WriteString(character.StandingLadder() + "\n")
+	}
 	if named := c.ReputationsNamed(text); len(named) > 0 {
 		if len(named) == 1 {
 			if p := named[0].Progress(); p != "" {
