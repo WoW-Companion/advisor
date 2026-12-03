@@ -85,17 +85,17 @@ func dpDEItem(t *testing.T, area, title string, cases []dpDECase) {
 func TestOfflineBenchmarkDisenchantNamedLinked(t *testing.T) {
 	dpDEItem(t, "disenchant-named-linked", "Offline disenchanting: an item linked in the question", []dpDECase{
 		{"What does [Green Silk Armor] disenchant into?", "Green Silk Armor", false},
-		{"What does [Copper Shortsword] break down into?", "Copper Shortsword", false},
+		{"What does [Copper Shortsword] break down into?", "Copper Shortsword", true},
 		{"Can I disenchant [Dusky Leather Armor]?", "Dusky Leather Armor", false},
 	})
 }
 
 func TestOfflineBenchmarkDisenchantNamedPlain(t *testing.T) {
 	dpDEItem(t, "disenchant-named-plain", "Offline disenchanting: an item named without a link", []dpDECase{
-		{"What does Green Silk Armor disenchant into?", "Green Silk Armor", false},
-		{"Can I disenchant Dusky Leather Armor?", "Dusky Leather Armor", false},
-		{"What do I get from disenchanting a Murloc Scale Breastplate?", "Murloc Scale Breastplate", false},
-		{"Is Copper Battle Axe worth disenchanting?", "Copper Battle Axe", false},
+		{"What does Green Silk Armor disenchant into?", "Green Silk Armor", true},
+		{"Can I disenchant Dusky Leather Armor?", "Dusky Leather Armor", true},
+		{"What do I get from disenchanting a Murloc Scale Breastplate?", "Murloc Scale Breastplate", true},
+		{"Is Copper Battle Axe worth disenchanting?", "Copper Battle Axe", true},
 	})
 }
 

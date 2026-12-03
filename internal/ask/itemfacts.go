@@ -193,7 +193,7 @@ var jewelcraftAsk = regexp.MustCompile(`(?i)\bjewel[- ]?craft\w*|\bjewel(?:er|le
 
 // jewelcraftFact says the data holds no Jewelcrafting.
 const jewelcraftFact = "Jewelcrafting and prospecting: the game data holds no Jewelcrafting skill line: no Jewelcrafting recipe, no gem cut (its skill, materials or result), no prospecting result (which gems and how many an ore gives, " +
-	"which ore can be prospected, the skill it takes), no Jewelcrafting trainer and no Jewelcrafting levelling route; the Mining recipes it holds are smelts only. Say so; name no prospecting result, gem cut, cut skill or " +
+	"which ore can be prospected, the skill it takes), no Jewelcrafting trainer and no Jewelcrafting levelling route. Say so; name no prospecting result, gem cut, cut skill or " +
 	"Jewelcrafting trainer from memory. A gem or an ore is an item the data may hold, with the recipes of other professions that take it as a reagent (a crafting-uses line says which)."
 
 // enchantGemWord names an enchant or a gem. Enchanting the profession ("Enchanting") and Enchanted items are neither, and disenchant has no word boundary before "enchant".
