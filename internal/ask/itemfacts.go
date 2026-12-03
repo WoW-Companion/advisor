@@ -878,6 +878,7 @@ var potionStack = regexp.MustCompile(`(?i)\bstack\w*\b.{0,30}\b(?:with|together|
 // LimitFacts says what the game data does not hold about bags, banks, stacks, unique items, mail, the Auction House, gold making and gold fees, the trade window,
 // holiday events, weather and time of day, quest XP rewards, elite and group quests, a quest's minimum level, escort and timed quests, quests that start from an item, race, class and faction limits on quests, zone levels, a hunter's pet diet, abilities and taming, boss abilities, raid lockouts, dungeon difficulty, group roles and threat, battlegrounds, honor ranks and honor mechanics, PvP rank pieces and insignia, world bosses, travel times, race and class combinations and faction access, content phases, releases and expansion cutoffs, riding and mounts, class trainer prices, racial traits, capital city services, faction leaders, class reagents, soul shards, totems and summoning rituals, bandage and anti-venom effects, lockpicking, cooking fires and food effects and macros, for a question that asks about one. "" for any other question.
 func LimitFacts(text string) string {
+	text = warchiefBlessing.ReplaceAllString(text, " world-buff ") // a world buff is no paladin blessing and no faction leader
 	text = mailArmor.ReplaceAllStringFunc(rainOfFire.ReplaceAllString(valleyOfHonor.ReplaceAllString(rockscaleCod.ReplaceAllString(text, " rockscale-fish "), " "), " "), func(m string) string { return strings.ReplaceAll(m, "mail", "chainarmor") })
 	text = wyvernSting.ReplaceAllString(heroicAbility.ReplaceAllString(text, " "), " ")
 	if clothBagCraftAsk.MatchString(text) {
@@ -912,6 +913,9 @@ func LimitFacts(text string) string {
 		}
 		if tp.about == setBonusAsk && talentTierAsk.MatchString(text) {
 			continue // a talent tree's tier is no item set's tier
+		}
+		if (tp.about == stackSizeAsk || tp.about == raceClassAccessAsk || strings.HasPrefix(tp.fact, "Faction leaders:")) && effectGuideAsk(text) {
+			continue // a buff's stacks, who can dispel an effect, or how long Warchief's Blessing lasts are the spell effect lines' questions, no item stack, race and class pairing or faction leader
 		}
 		if tp.about == stackSizeAsk && stanceRuleAsk.MatchString(text) {
 			continue // an aura's or a blessing's stacking is the stance line's, no item stack
