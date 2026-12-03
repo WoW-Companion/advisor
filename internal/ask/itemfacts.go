@@ -950,6 +950,7 @@ var potionStack = regexp.MustCompile(`(?i)\bstack\w*\b.{0,30}\b(?:with|together|
 // LimitFacts says what the game data does not hold about bags, banks, stacks, unique items, mail, the Auction House, gold making and gold fees, the trade window,
 // holiday events, weather and time of day, quest XP rewards, elite and group quests, a quest's minimum level, escort and timed quests, quests that start from an item, race, class and faction limits on quests, zone levels, a hunter's pet diet, abilities and taming, boss abilities, raid lockouts, dungeon difficulty, group roles and threat, battlegrounds, honor ranks and honor mechanics, PvP rank pieces and insignia, world bosses, travel times, race and class combinations and faction access, content phases, releases and expansion cutoffs, riding and mounts, class trainer prices, racial traits, capital city services, faction leaders, class reagents, soul shards, totems and summoning rituals, bandage and anti-venom effects, lockpicking, cooking fires and food effects and macros, for a question that asks about one. "" for any other question.
 func LimitFacts(text string) string {
+	worldBuff := worldBuffAsked(text)
 	text = warchiefBlessing.ReplaceAllString(text, " world-buff ") // a world buff is no paladin blessing and no faction leader
 	text = mailArmor.ReplaceAllStringFunc(rainOfFire.ReplaceAllString(valleyOfHonor.ReplaceAllString(rockscaleCod.ReplaceAllString(text, " rockscale-fish "), " "), " "), func(m string) string { return strings.ReplaceAll(m, "mail", "chainarmor") })
 	text = wyvernSting.ReplaceAllString(heroicAbility.ReplaceAllString(text, " "), " ")
@@ -1100,7 +1101,10 @@ func LimitFacts(text string) string {
 	if zoneOrderQuestion(text) && !deathQuestion(text) {
 		out = append(out, zoneOrderFact)
 	}
-	if deathQuestion(text) && !corpseLootAsk.MatchString(text) { // how long a corpse can be looted is the tagging and loot rights line's, no death rule
+	if worldBuff {
+		out = append(out, worldBuffFact)
+	}
+	if deathQuestion(text) && !corpseLootAsk.MatchString(text) && !(worldBuff && !worldBuffCorpseAsk.MatchString(text)) { // how long a corpse can be looted is the tagging and loot rights line's, no death rule; a world buff's death rule is the world buff line's
 		out = append(out, deathFact)
 	}
 	if zoneSideAsk.MatchString(text) && learn.ZoneIn(text) && !zoneTerritoryAsk.MatchString(text) {
