@@ -32,7 +32,7 @@ func GuideLookup(text string) bool {
 		return true
 	}
 	text = currentText(text)
-	if levelRouteQuestion(text) || limitGuideQuestion(text) {
+	if levelRouteQuestion(text) || limitGuideQuestion(text) || ResistanceGearAsked(text) || ammoVendorAsk(text) {
 		return true
 	}
 	for _, re := range guideLookupRE {
@@ -44,8 +44,8 @@ func GuideLookup(text string) bool {
 }
 
 // limitGuideMarks start the limit facts whose answer a guide holds where the data holds none: the size of a bag and the price of a bank slot, the key or attunement of a dungeon or raid, the
-// way into a heroic dungeon, and what riding and a mount cost.
-var limitGuideMarks = []string{"Bag and bank size:", "Dungeon keys and attunements:", "Heroic dungeon access:", "Riding and mounts:"}
+// way into a heroic dungeon, what riding and a mount cost, and the class quests that teach a spell, a pet or a mount.
+var limitGuideMarks = []string{"Bag and bank size:", "Dungeon keys and attunements:", "Heroic dungeon access:", "Riding and mounts:", "Class quest chains:"}
 
 // limitGuideQuestion is true for a question that gets one of those limit facts, so the model may read a guide page for what the data does not hold.
 func limitGuideQuestion(text string) bool {
@@ -56,4 +56,12 @@ func limitGuideQuestion(text string) bool {
 		}
 	}
 	return false
+}
+
+// ammoVendorWords make a question about ammunition one about where to buy it: the data holds no ammo vendor row, a guide page lists the vendors.
+var ammoVendorWords = regexp.MustCompile(`(?i)\b(?:vendors?|merchants?|sold|sells?|suppliers?|purchase)\b|\bwhere\b[^.?!]{0,30}\b(?:buy|get|find|purchase|stock)\b`)
+
+// ammoVendorAsk is true for a question about where to buy arrows, bullets or other ammunition.
+func ammoVendorAsk(text string) bool {
+	return ammoAsk.MatchString(text) && ammoVendorWords.MatchString(text)
 }
