@@ -124,7 +124,7 @@ func TestOfflineBenchmarkAmmoAndQuiver(t *testing.T) {
 	})
 }
 
-func TestOfflineBenchmarkShieldsAndOffHand(t *testing.T) {
+func TestOfflineBenchmarkShields(t *testing.T) {
 	rsRun(t, "shields", "Offline shields: which class may carry one, and the level the data holds none for", []rsCase{
 		{q: "Which classes can use shields?", class: "WARRIOR", want: []string{"Armor: cloth at every level. Cannot use a shield.", "Armor: mail until level 40, then plate. Can carry a shield.", "Armor: leather until level 40, then mail. Can carry a shield."}, game: "warriors, paladins and shamans carry shields", src: rsShieldSrc},
 		{q: "Can a rogue use a shield?", class: "ROGUE", want: []string{"Cannot use a shield."}, game: "a rogue cannot use a shield", src: rsShieldSrc},
