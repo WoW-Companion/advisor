@@ -266,12 +266,13 @@ func TestLimitFactsQuestDifficulty(t *testing.T) {
 		{"what is the minimum level for this quest?", "Quest minimum level:"},
 		{"what level do I need to pick up the quest?", "Quest minimum level:"},
 		{"how low a level can I be to accept that quest?", "Quest minimum level:"},
+		{"how much XP do I need for level 30?", "Experience per level:"},
 	} {
 		if got := LimitFacts(tc.q); !strings.Contains(got, tc.want) || !strings.Contains(got, "Say so") {
 			t.Errorf("LimitFacts(%q) = %q, want %q", tc.q, got, tc.want)
 		}
 	}
-	for _, q := range []string{"what quest should I do next?", "which quests are grey for me?", "how much XP do I need for level 30?", "is Westfall Stew worth it?", "what color is a level 30 quest for me?", "which quests should I do for XP?", "what level is the quest Tharil'zun?", "which dungeon quests can I turn in?"} {
+	for _, q := range []string{"what quest should I do next?", "which quests are grey for me?", "is Westfall Stew worth it?", "what color is a level 30 quest for me?", "which quests should I do for XP?", "what level is the quest Tharil'zun?", "which dungeon quests can I turn in?"} {
 		if got := LimitFacts(q); got != "" {
 			t.Errorf("LimitFacts(%q) = %q, want none", q, got)
 		}
