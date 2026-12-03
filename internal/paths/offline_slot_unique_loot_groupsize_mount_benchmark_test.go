@@ -54,9 +54,15 @@ func egFacts(q, class string) string {
 
 func egRun(t *testing.T, area, title string, cases []egCase) {
 	t.Helper()
+	egRunWith(t, egFacts, area, title, cases)
+}
+
+// egRunWith is egRun for the facts of another set of lines.
+func egRunWith(t *testing.T, factsOf func(q, class string) string, area, title string, cases []egCase) {
+	t.Helper()
 	var out []benchRow
 	for _, tc := range cases {
-		facts := egFacts(tc.q, tc.class)
+		facts := factsOf(tc.q, tc.class)
 		bad, got := "", ""
 		for _, w := range tc.want {
 			if !strings.Contains(facts, w) {
