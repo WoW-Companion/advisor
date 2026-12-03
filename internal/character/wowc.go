@@ -1,6 +1,7 @@
 package character
 
 import (
+	"log"
 	"sort"
 	"strings"
 
@@ -126,6 +127,12 @@ func LoadWoWCharacter(key string, rec lua.Table) Character {
 	}
 	if loc := table(rec["location"]); len(loc) > 0 {
 		c.Location = &Location{MapID: asInt(loc["map"]), X: asFloat(loc["x"]), Y: asFloat(loc["y"])}
+		switch {
+		case c.Location.MapID == nil:
+			log.Printf("character: capture location has no readable map")
+		case c.Location.X == nil || c.Location.Y == nil:
+			log.Printf("character: capture location has a map but no readable x or y; using the zone centre")
+		}
 	}
 	if rec["bags"] != nil {
 		c.BagsCaptured = true

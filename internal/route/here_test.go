@@ -255,3 +255,20 @@ func TestEnemyFactionObjectiveIsKilledInThePlan(t *testing.T) {
 		}
 	}
 }
+
+func TestPlanStartsOnTheCapturesMapWhenOneCoordinateIsWhole(t *testing.T) {
+	src := `WoWCompanionDB = { ["characters"] = { ["Realm:Hero"] = { ["name"] = "Hero", ["realm"] = "Realm", ["capturedAt"] = 2000, ["level"] = 9,
+		["location"] = { ["map"] = 7001, ["x"] = 71.2, ["y"] = 45 } } } }`
+	v, err := lua.Parse(src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	db, _ := v["WoWCompanionDB"].(lua.Table)
+	chars, _ := db["characters"].(lua.Table)
+	rec, _ := chars["Realm:Hero"].(lua.Table)
+	c := character.LoadWoWCharacter("Realm:Hero", rec)
+	p := Build(c, constructIsle())
+	if p.Start == nil || p.Start.Map != 7001 || p.Start.Y != 45 {
+		t.Fatalf("start = %+v", p.Start)
+	}
+}
