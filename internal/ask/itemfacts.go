@@ -324,7 +324,7 @@ var racialAsk = regexp.MustCompile(`(?i)\bracials?\b|\b(race|races)\b.{0,25}\b(b
 	`|\b` + raceNames + `\b[^.?!]{0,25}\b(?:get|gets|have|has|receive\w*|resist\w*|start\w* with)\b[^.?!]{0,40}\b(?:stealth|roots?|escape|attack speed|haste|speed buff|intellect|strength|stamina|agility|spirit|mana|heals?|healing|poison|disease|frost|fire|nature|shadow|arcane|passives?|racial abilit\w+|abilit(?:y|ies))\b` +
 	`|\b(?:what|which)\b[^.?!]{0,12}\b(?:do|does|will|can)\b[^.?!]{0,12}\b` + raceNames + `\b[^.?!]{0,12}\b(?:get|gets|have|has)\b[^.?!]{0,12}\bfor (?:a |an |the )?(?:warriors?|paladins?|hunters?|rogues?|priests?|shamans?|mages?|warlocks?|druids?)\b` +
 	`|\bbonus(?:es)?\b[^.?!]{0,25}\b` + raceNames + `\b` +
-	`|\b(?:best|better|worst|optimal|top|strongest|good|right) races?\b|\bwhich races?\b.{0,30}\b(?:best|better|good|pick|choose|should|play|roll|make|suits?|is strongest)\b|\b(?:what|which) races? (?:is|are) (?:best|better|good|strongest|worst)\b`)
+	`|\b(?:best|better|worst|optimal|top|strongest|good|right) races?\b|\bwhich races?\b.{0,30}\b(?:best|better|good|pick|choose|should|play|roll|make|suits?|is strongest)\b|\b(?:what|which) races? (?:is|are) (?:best|better|good|strongest|worst)\b` + `|` + racialMore)
 
 // stackSizeAsk is a question about how many of an item fit in one stack, or how many an item holder carries.
 var stackSizeAsk = regexp.MustCompile(`(?i)\bstack(s|ed|ing|able)?\b|\bhow many\b.*\b(carry|hold|fit)\b|\bhow many\b.{0,40}\b(?:in|per|to) (?:one|a|each|every|the) (?:bag )?(?:slot|stack)\b`)
@@ -378,7 +378,7 @@ var weaponRankAsk = regexp.MustCompile(`(?i)\bweapon skills?\b[^.?!]{0,40}\b(?:c
 	`\b(?:sword|axe|mace|dagger|bow|gun|staff|polearm|crossbow|unarmed|defense)s?\b[^.?!]{0,10}\bskill\b[^.?!]{0,30}\b(?:level|cap|max|go up|raise|increase)\b|` +
 	`\bhow (?:do|does|can)\b[^.?!]{0,20}\bweapon skills?\b[^.?!]{0,20}\b(?:work|increase|improve|level|rise|go up)\b|` +
 	`\b(?:highest|best|top|how high|how far|how much)\b[^.?!]{0,25}\b(?:weapon skills?|(?:my )?(?:sword|axe|mace|dagger|bow|gun|staff|polearm|fist|unarmed|crossbow|thrown|wand|defense)s? skills?)\b|` +
-	`\bweapon skills?\b[^.?!]{0,30}\b(?:at|by|for) (?:level|lvl) ?\d+\b|\bskill points?\b[^.?!]{0,20}\b(?:per|each|every) level\b`)
+	`\bweapon skills?\b[^.?!]{0,30}\b(?:at|by|for) (?:level|lvl) ?\d+\b|\bskill points?\b[^.?!]{0,20}\b(?:per|each|every) level\b|` + weaponRankMore)
 
 // weaponRankFact says the data holds the weapon skills a class learns and their masters, and no weapon skill rank, cap or rule for how it rises.
 const weaponRankFact = "Weapon skill levels: the game data holds which weapon skills a class can learn and where a Weapon Master teaches them, and no weapon skill rank, no cap by level and no rule for how a skill rises (by character level, by use). Say so; give no cap, rank or gain rule from memory."
@@ -401,7 +401,7 @@ const combatRatingFact = "Combat ratings and caps: the game data holds the amoun
 var languageAsk = regexp.MustCompile(`(?i)\b(?:languages?|orcish|darnassian|dwarvish|taur-?ahe|darkspeak|gutterspeak|thalassian|kalimag|zandali)\b|` +
 	`\b(?:speak|speaks|speaking|spoke|learn|know|understand|understands|read)\b[^.?!]{0,15}\b(?:common|gnomish)\b|\bcommon (?:tongue|speech)\b|` +
 	`\b(?:horde|alliance|other faction|opposite faction|enemy faction)\b[^.?!]{0,40}\b(?:understand\w*|gibberish|garbled|gobbledy\w*)\b|\b(?:understand\w*|gibberish|garbled)\b[^.?!]{0,40}\b(?:horde|alliance|other faction|opposite faction|enemy faction)\b|` +
-	`\b(?:talk|speak|chat|communicate|whisper)\w*\b[^.?!]{0,25}\b(?:horde|alliance|other faction|opposite faction|enemy faction)\b[^.?!]{0,20}\b(?:players?|chat|friends?)\b`)
+	`\b(?:talk|speak|chat|communicate|whisper)\w*\b[^.?!]{0,25}\b(?:horde|alliance|other faction|opposite faction|enemy faction)\b[^.?!]{0,20}\b(?:players?|chat|friends?)\b|` + languageMore)
 
 // languageNot is a language that is no language of the game: the client's interface language, a translation, a programming or scripting language, a language model.
 var languageNot = regexp.MustCompile(`(?i)\b(?:game|client|interface|ui|display|text|voice|audio|spoken|server|programming|scripting|coding|lua|addon|locale|region|regional) languages?\b|\blocali[sz]\w+|\btranslat\w+|\blanguage model\b`)
@@ -713,7 +713,7 @@ const xpLevelFact = "Experience per level: the game data holds no experience tab
 	"The one figure to quote is the character's own XP bar in the Progress line of its facts (points earned over the points its current level needs); when that line says it was not captured, say so."
 
 // repairAsk is a question about repairing gear and the durability of an item: where a repair is done, a broken item, what happens at no durability. The cost of a repair is the gold-and-fees line's.
-var repairAsk = regexp.MustCompile(`(?i)\brepair\w*\b|\bdurabilit\w+\b|\bbroken (?:items?|gear|weapons?|armou?r|pieces?|equipment)\b|\b(?:items?|gear|weapons?|armou?r|equipment) (?:is |are |gets? |got )?(?:broken|worn out|damaged)\b|\b(?:items?|gear|weapons?|armou?r|equipment|pieces?)\b[^.?!]{0,12}\b(?:breaks?|breaking|broke|breaks down|reaches? (?:0|zero)|hits? (?:0|zero)|at (?:0|zero))\b|\b(?:breaks?|breaking|broke)\b[^.?!]{0,12}\b(?:my |the |your )?(?:items?|gear|weapons?|armou?r|equipment)\b|\b(?:0|zero|no) durability\b|\b(?:gear|armou?r|items?|equipment|weapons?)\b[^.?!]{0,15}\b(?:is|are|turned|turns|went|goes|gone|looks?) red\b|\bred (?:gear|durability|items?|armou?r|icons?)\b|\barmou?rers?\b|\bweaponsmiths?\b`)
+var repairAsk = regexp.MustCompile(`(?i)\brepair\w*\b|\bdurabilit\w+\b|\bbroken (?:items?|gear|weapons?|armou?r|pieces?|equipment)\b|\b(?:items?|gear|weapons?|armou?r|equipment) (?:is |are |gets? |got )?(?:broken|worn out|damaged)\b|\b(?:items?|gear|weapons?|armou?r|equipment|pieces?)\b[^.?!]{0,12}\b(?:breaks?|breaking|broke|breaks down|reaches? (?:0|zero)|hits? (?:0|zero)|at (?:0|zero))\b|\b(?:breaks?|breaking|broke)\b[^.?!]{0,12}\b(?:my |the |your )?(?:items?|gear|weapons?|armou?r|equipment)\b|\b(?:0|zero|no) durability\b|\b(?:gear|armou?r|items?|equipment|weapons?)\b[^.?!]{0,15}\b(?:is|are|turned|turns|went|goes|gone|looks?) red\b|\bred (?:gear|durability|items?|armou?r|icons?)\b|\barmou?rers?\b|\bweaponsmiths?\b|` + repairMore)
 
 const repairFact = "Repair and durability: the game data holds no durability value for an item, no repair price or rate, no list of the vendors and trainers who repair, no repair discount and no rule for what a broken item does. Say so; give no figure or percentage from memory. " +
 	"What the addon captured is the durability of the character's worn items, where it was read; when the facts hold none, say so."
@@ -887,6 +887,11 @@ func startAreaQuestion(text string) bool {
 			return true
 		}
 	}
+	for _, re := range startAreaMore {
+		if re.MatchString(text) {
+			return true
+		}
+	}
 	return false
 }
 
@@ -1045,7 +1050,7 @@ func LimitFacts(text string) string {
 		if tp.about == rareAsk && (deathQuestion(text) || worldBossAsk.MatchString(text)) {
 			continue // a ghost's respawn at a graveyard and a world boss's spawn have their own lines
 		}
-		if tp.about == repairAsk && (goldFees.MatchString(text) || deathQuestion(text)) {
+		if tp.about == repairAsk && (goldFees.MatchString(text) || deathQuestion(text) || repairBotAsk.MatchString(text)) {
 			continue // what a repair costs is the gold line's and the durability lost by dying is the death line's
 		}
 		if tp.about == goldTargetAsk && trainMoney.MatchString(text) { // what training costs the player is answered by the money check of the spells due, not a gold target
