@@ -461,6 +461,7 @@ var limitTopics = []struct {
 	{petAsk,
 		"Hunter pets, diet, abilities and taming: the game data holds no pet diet or food type (no item row says what a pet eats), no beast family table (npcs has a creature type and a numeric family id, with no family name, no tameable or exotic flag and no pet level range), no pet ability or pet skill row and no rank or training cost for one (class_spells holds a class's own spells; the Growl, Claw, Cower, Dash and Prowl rows in it are the druid's, not a pet's), and no pet loyalty, happiness, talent point or stable slot rule. Say so; name no food, family, tameable beast, pet ability, rank or training cost from memory. What the data does hold is the level a hunter learns Tame Beast, Call Pet, Dismiss Pet, Feed Pet, Revive Pet, Mend Pet's ranks, Beast Lore and Eyes of the Beast at, and a food item's level, binding and vendor price."},
 	{minionAsk, minionFact},
+	{stanceRuleAsk, stanceRuleFact},
 	{petSpellEffectAsk, petSpellEffectFact},
 	{classQuestAsk,
 		"Class quest chains: the game data holds no class quest line and no prerequisite, follow-up or class restriction for any quest (its three quest lines are none of them a class's), and no quest reward; players' reports name only a few class quests, by title, level and faction. Say so; name no class quest, its order, its giver or its reward from memory. The class quests the player's own Questie holds are the ones in the Next list; name none besides."},
@@ -584,11 +585,25 @@ var petAsk = regexp.MustCompile(`(?i)\b(tame|tames|taming|tamed|tameable|tamable
 var petCompanion = regexp.MustCompile(`(?i)\b(companion|vanity|non-?combat|critter|battle) pets?\b|\bpet (journal|battles?|collection|species)\b|\b(imp|voidwalker|succubus|incubus|felhunter|felguard|infernal|doomguard|warlocks?)\b`)
 
 // minionAsk is a question about a warlock's minion: one of its demons by name (the imp, an infernal or a doomguard with a word that makes it the warlock's), the word minion, Enslave Demon or Demonic Sacrifice, "my pet" of a warlock.
-var minionAsk = regexp.MustCompile(`(?i)\b(?:voidwalkers?|succubus|succubi|incubus|felhunters?|felguards?|minions?|enslave demon|demonic sacrifice|warlock'?s? (?:pets?|demons?))\b|\b(?:my|your|the|a|summon(?:ing)?|get|use|best|which) (?:\w+ )?(?:imps?|infernals?|doomguards?)\b|\bfirst (?:demon|minion)\b|\bwarlock'?s? first (?:pet|demon)\b`)
+var minionAsk = regexp.MustCompile(`(?i)\b(?:voidwalkers?|succubus|succubi|incubus|felhunters?|felguards?|minions?|enslave demon|subjugate demon|demonic sacrifice|warlock'?s? (?:pets?|demons?))\b|\b(?:my|your|the|a|an|summon(?:ing)?|get|use|best|which) (?:\w+ )?(?:imps?|infernals?|doomguards?)\b|\b(?:firebolt|blood pact|phase shift|torment|consume shadows|lash of pain|soothing kiss|seduction|spell lock|devour magic|tainted blood|paranoia|lesser invisibility)\b|\bfirst (?:demon|minion)\b|\bwarlock'?s? first (?:pet|demon)\b`)
+
+// stanceSubject names a warrior stance, a paladin or hunter aura, a paladin blessing or a druid shapeshift form, and stanceStrong is the wording of a question for what one does or how it works, not the level
+// it is learned at: its effect, rule, cost, duration, who it reaches, which ability needs it, what is lost by a switch, which is best.
+const (
+	stanceSubject = `(?:stances?|auras?|blessings?|shapeshift\w*|(?:bear|dire bear|cat|travel|aquatic|moonkin|tree of life) form|druid forms?)`
+	stanceStrong  = `(?:effects?|bonus\w*|penalt\w+|rage|stack\w*|lasts?|duration|range|radius|mana|costs?|cooldown|works?|needs?|needed|requires?|required|switch\w*|shift\w*|swap\w*|us(?:e|es|ed|ing)|cast\w*|affects?|party|raid|active|at once|same time|in combat|best|better|difference|versus|vs|tank\w*|threat|damage|heal\w*|armou?r|remove\w*|cancel\w*|keeps?|lose|share|replace\w*|override\w*|allowed|refresh\w*|which (?:stance|aura|blessing|form)|what (?:stance|aura|blessing|form)|give|gives|grant\w*|provides?)`
+)
+
+var stanceRuleAsk = regexp.MustCompile(`(?i)\b` + stanceSubject + `\b[^.?!]{0,60}\b` + stanceStrong + `\b|\b` + stanceStrong + `\b[^.?!]{0,60}\b` + stanceSubject + `\b|\bwhat does\b[^.?!]{0,40}\b` + stanceSubject + `\b|\b` + stanceSubject + `\b[^.?!]{0,30}\bdo[?.! ]*$`)
+
+// stanceRuleFact says the data holds no effect or rule of a stance, aura, blessing or form, only the level of each.
+const stanceRuleFact = "Stances, auras, blessings and shapeshift forms: the game data holds no effect or rule for any warrior stance, paladin or hunter aura, paladin blessing or druid form: no bonus or penalty a stance or form gives, no list of which ability needs which stance or form, " +
+	"no rage kept or lost on a switch, no aura or blessing effect, range, duration, mana cost or stacking rule, no limit on how many are active and no rule for who a blessing reaches (class_spells has a spell's name, rank and the level it is learnable at, and nothing else). " +
+	"Say so; give none of them from memory. What the data does hold is the level each stance, aura, blessing and form is learnable at."
 
 // minionFact says the data holds nothing of a warlock's minions but the level of each summon spell.
 const minionFact = "Warlock minions: the game data holds no minion creature, ability, stat, resistance or role for the imp, voidwalker, succubus, felhunter, felguard, infernal or doomguard (no npcs row is linked to a summon spell and no table holds a minion's abilities), " +
-	"no table that links a summon spell, the Felsteed or the Dreadsteed to the quest that teaches it (quests_observed names a few warlock quests by title, level and side, with no reward), no row for Enslave Demon or Demonic Sacrifice, no soul shard cost for a summon and no rule for which minion suits tanking, damage or leveling; class_spells holds only a summon spell's name and the level it is learned at. " +
+	"no table that links a summon spell, the Felsteed or the Dreadsteed to the quest that teaches it (quests_observed names a few warlock quests by title, level and side, with no reward), no row for Demonic Sacrifice (Enslave Demon is the Subjugate Demon row of class_spells, with its ranks), no pet spell, pet spell rank or pet spell level (class_spells lists none; a demon's spells are not in it), no soul shard cost for a summon and no rule for which minion suits tanking, damage or leveling; class_spells holds only a summon spell's name and the level it is learned at. " +
 	"Say so; name no minion ability, role, best minion, quest or soul shard cost from memory. What the data does hold is the level a warlock learns Summon Imp, Summon Voidwalker, Summon Succubus and Summon Felhunter at, and Eye of Kilrogg, Ritual of Summoning, Inferno and Ritual of Doom."
 
 // petSpellEffectAsk is a question what one of the hunter's pet spells does, costs or lasts: the data holds the level of each, nothing of its effect.
@@ -898,6 +913,9 @@ func LimitFacts(text string) string {
 		if tp.about == setBonusAsk && talentTierAsk.MatchString(text) {
 			continue // a talent tree's tier is no item set's tier
 		}
+		if tp.about == stackSizeAsk && stanceRuleAsk.MatchString(text) {
+			continue // an aura's or a blessing's stacking is the stance line's, no item stack
+		}
 		if tp.about == stackSizeAsk && mailCapacityAsk.MatchString(text) {
 			continue // how many mails a mailbox holds is the mail line's
 		}
@@ -960,7 +978,7 @@ func LimitFacts(text string) string {
 	if enchantGemAsk(text) {
 		out = append(out, enchantGemFact)
 	}
-	if zoneLevelQuestion(instanceWord.ReplaceAllString(text, " ")) { // a dungeon named is no zone: its level range is in instances
+	if zoneLevelQuestion(instanceWord.ReplaceAllString(portalSpellCity.ReplaceAllString(text, " "), " ")) { // a dungeon named is no zone: its level range is in instances
 		out = append(out, zoneLevelFact)
 	}
 	out = append(out, talentRuleFacts(text)...)

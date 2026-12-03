@@ -27,7 +27,7 @@ var placeStop = map[string]bool{
 // PlaceNames are the proper names a place question asks about: capitalised runs of words, at most
 // maxPlaceNames, after the question words are dropped. Empty for any other question.
 func placeNames(text string) []string {
-	text = currentText(text)
+	text = portalSpell.ReplaceAllString(currentText(text), " ") // "Teleport: Thunder Bluff" is a mage spell named for a city, no place called Teleport Thunder Bluff
 	if !placeAsk.MatchString(text) {
 		return nil
 	}
@@ -68,7 +68,7 @@ func placeKnown(ds store.DataStore, qx *questie.Index, name string) bool {
 	}
 	if rows, err := ds.SearchName("ui_maps", name, 5); err == nil {
 		for _, r := range rows {
-			if strings.EqualFold(rowString(r, "name"), name) {
+			if n := rowString(r, "name"); strings.EqualFold(n, name) || strings.EqualFold(n, name+" City") { // a player says "Stormwind", the map is "Stormwind City"
 				return true
 			}
 		}
