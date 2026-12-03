@@ -176,7 +176,7 @@ func TestOfflineBenchmarkExperiencePerLevel(t *testing.T) {
 		{q: "What is the XP bar for level 25?", want: []string{zrXPLine}, guide: true, data: noXP, game: "the bar for level 25 is a set number of points", src: zrXPSrc, before: true},
 		{q: "How long does it take to level from 1 to 60?", want: []string{zrXPLine}, guide: true, data: noXP, game: "the time depends on the route and the player; no rule", src: zrXPSrc, before: true},
 		{q: "How much XP per kill at level 30?", want: []string{zrXPLine}, guide: true, data: noXP, game: "a kill gives XP by the creature's level against the player's", src: zrXPSrc, before: true},
-		{q: "How much XP does this quest give?", not: []string{zrXPLine}, game: "a quest's XP is the quest line's, not the level table's", src: zrQuietSrc},
+		{q: "How much XP does this quest give?", not: []string{zrXPLine}, guide: true, game: "a quest's XP is the quest line's, not the level table's: it gets the quest XP line, and a guide page may be read for it", src: zrQuietSrc},
 		{q: "Which quests should I do for XP?", not: []string{zrXPLine}, game: "a quest choice names no XP table", src: zrQuietSrc},
 		{q: "How much XP is my next level?", char: zrCapture(1200, 8000, 3000), want: []string{"XP 1200/8000"}, not: []string{"XP not captured"}, guide: true, game: "the capture holds the bar: 1200 of 8000", src: zrXPSrc, before: true},
 		{q: "How much XP do I need for the next level?", char: zrNoXPCapture(), want: []string{"XP not captured"}, guide: true, game: "the capture holds no XP bar: the advisor says so", src: zrXPSrc, before: true},
