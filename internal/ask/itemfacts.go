@@ -127,9 +127,13 @@ var (
 		regexp.MustCompile(`(?i)\b` + mountKind + `\b[^.?!]{0,30}\b(?:costs?|prices?|how much|cost)\b`),
 		regexp.MustCompile(`(?i)\b(?:get|obtain|find|learn)\b[^.?!]{0,20}\b(?:horses?|skeletal horses?|stallions?|palominos?|mares?|mechanostriders?|striders?)\b`),
 		regexp.MustCompile(`(?i)\b(?:which|what) (?:races?|factions?)\b[^.?!]{0,30}\b` + mountKind + `\b`),
+		regexp.MustCompile(`(?i)\b` + mountProper + `\b`),
+		regexp.MustCompile(`(?i)\b(?:reputations?|reps?|standing|exalted|honou?red|revered|friendly)\b[^.?!]{0,40}\b` + mountKind + `\b|\b` + mountKind + `\b[^.?!]{0,40}\b(?:reputations?|reps?|standing|exalted|honou?red|revered)\b`),
 	}
-	mountNamed = `(?:swift\s+(?:[a-z']+\s+){0,2}` + mountKind + `|black war (?:steeds?|kodos?|rams?|wolf|wolves|raptors?|mechanostriders?|tigers?|sabers?|nightsabers?)|(?:epic|ground|basic|slow|fast) mounts?|mounts?|mounted|riding|steeds?|` + mountKind + `)`
-	mountSpeed = []*regexp.Regexp{
+	// mountProper is a mount named by its own name, with no word of a mount, a trainer or a price beside it: Swift Razzashi Raptor, Deathcharger's Reins, Qiraji Battle Tank, Whistle of the Ivory Raptor, Winterspring Frostsaber, Frostwolf Howler.
+	mountProper = `(?:swift\s+(?:[a-z']+\s+){0,2}` + mountKind + `|deathcharger(?:'s)?(?: reins)?|razzashi raptors?|(?:qiraji )?(?:battle ?tanks?|resonating crystals?)|(?:reins|whistle|horn|bridle) of (?:the )?[a-z']+(?: [a-z']+)?|winterspring frostsabers?|frostwolf howler|stormpike battle chargers?)`
+	mountNamed  = `(?:swift\s+(?:[a-z']+\s+){0,2}` + mountKind + `|black war (?:steeds?|kodos?|rams?|wolf|wolves|raptors?|mechanostriders?|tigers?|sabers?|nightsabers?)|(?:epic|ground|basic|slow|fast) mounts?|mounts?|mounted|riding|steeds?|` + mountKind + `)`
+	mountSpeed  = []*regexp.Regexp{
 		regexp.MustCompile(`(?i)\b(?:speed|fast|faster|fastest|quicker|slower|slowest)\b[^.?!]{0,40}\b` + mountNamed + `\b`),
 		regexp.MustCompile(`(?i)\b` + mountNamed + `\b[^.?!]{0,40}\b(?:speed|fast|faster|fastest|quicker|slower|slowest)\b`),
 		regexp.MustCompile(`(?i)\b\d{2,3} ?% ?(?:mounts?|faster|speed|movement|run)`),
@@ -516,8 +520,7 @@ var limitTopics = []struct {
 	{trackingAsk, trackingFact},
 	{moveSpeedAsk, moveSpeedFact},
 	{petSpellEffectAsk, petSpellEffectFact},
-	{classQuestAsk,
-		"Class quest chains: the game data holds no class quest line and no prerequisite, follow-up or class restriction for any quest (its three quest lines are none of them a class's), and no quest reward; players' reports name only a few class quests, by title, level and faction. Say so; name no class quest, its order, its giver or its reward from memory. The class quests the player's own Questie holds are the ones in the Next list; name none besides."},
+	{classQuestAsk, classQuestFact},
 	{achievementAsk,
 		"Achievements and titles: the game data holds no achievement, achievement point, criteria or achievement reward, and no character title (earned or otherwise); a quest row's title is only its name. Say so; name no achievement, point value or title and no way to earn one from memory."},
 	{shirtAsk,
@@ -669,8 +672,14 @@ const petSpellEffectFact = "Hunter pet spells (Call Pet, Dismiss Pet, Feed Pet, 
 // hunter's Tame Beast, the warlock summons and the paladin's mounts.
 const classQuestSpellNames = `(?:earth|fire|water|air) totems?|call of (?:the )?(?:earth|fire|water|air)|defensive stance|berserker stance|(?:bear|cat|aquatic|travel) form|tame beast|summon (?:voidwalker|succubus|felhunter|felsteed|dreadsteed|warhorse|charger)|redemption`
 
+// classQuestFact says the data holds no class quest line, its order, giver or reward.
+const classQuestFact = "Class quest chains: the game data holds no class quest line and no prerequisite, follow-up or class restriction for any quest (its three quest lines are none of them a class's), and no quest reward; players' reports name only a few class quests, by title, level and faction. Say so; name no class quest, its order, its giver or its reward from memory. The class quests the player's own Questie holds are the ones in the Next list; name none besides."
+
 // classQuestAsk is a question about a class's quests or quest chain: the class-only quests that teach a spell, a pet, a totem or a mount.
 var classQuestAsk = regexp.MustCompile(`(?i)\bclass[- ]quests?\b|\b(?:how|where|what|which)\b.{0,40}\b(?:get|learn|obtain|unlock|start|earn|find|train|teach\w*)\b.{0,30}\b(?:` + classQuestSpellNames + `)\b|\b(?:` + classQuestSpellNames + `)\b.{0,30}\b(?:from where|from whom|taught|teaches|quest givers?|start)\b|\b(?:pet|totem|stance|form|poisons?|mount) quests?\b|\b(?:how|where|what|which)\b[^.?!]{0,30}\b(?:get|learn|unlock|start|earn|find|obtain)\b[^.?!]{0,15}\b(?:first|starter|starting) (?:totem|totems|stance|form|pet|mount|demon|minion)\b|\bclass quest ?(chains?|lines?)\b|\b(warrior|paladin|hunter|rogue|priest|shaman|mage|warlock|druid)s?(?:'s)? (?:\w+ ){0,2}(?:quest ?chains?|quest ?lines?|quests?)\b|\b(quest ?chains?|quest ?lines?|quests?)\b.{0,25}\b(for|of|as) (?:a |an |the )?(warrior|paladin|hunter|rogue|priest|shaman|mage|warlock|druid)s?\b|\b(?:which|what) class(?:es)?\b.{0,40}\bquests?\b|\b(?:voidwalker|succubus|felhunter|felsteed|dreadsteed|warhorse|charger) quests?\b|\b(?:voidwalker|succubus|felhunter|felsteed|dreadsteed)\b[^.?!]{0,30}\bquests?\b|\bminions?\b[^.?!]{0,30}\bquests?\b|\bquests?\b.{0,30}\b(?:summon (?:imp|voidwalker|succubus|felhunter|felsteed|dreadsteed|warhorse|charger)|voidwalker|succubus|felhunter|felsteed|dreadsteed)\b|\b(?:` + classQuestSpellNames + `)\b[^.?!]{0,30}\bquests?\b|\bquests?\b[^.?!]{0,40}\b(?:` + classQuestSpellNames + `)\b|\b(?:when|what level|at what level|which level)\b[^.?!]{0,40}\b(?:first (?:totem|stance|form)|(?:warrior|druid|shaman)s?\b[^.?!]{0,20}\b(?:stances|forms|totems))\b`)
+
+// classMountAsk is a question about the warlock's or the paladin's own mount, asked by its name, its class or as a class mount: no word of a quest in it, though the mount is the reward of a class quest chain.
+var classMountAsk = regexp.MustCompile(`(?i)\bclass[- ]mounts?\b|\b(?:felsteed|dreadsteed)\b|\b(?:paladin|warlock)s?(?:'s)?\b[^.?!]{0,40}\b(?:mounts?|steeds?|warhorse|charger)\b|\b(?:mounts?|steeds?|warhorse|charger)\b[^.?!]{0,30}\b(?:for|of|as) (?:a |an |the |my )?(?:paladins?|warlocks?)\b`)
 
 // achievementAsk is a question about an achievement, its points or a character title: the Classic titles the advisor knows by name, or earning, unlocking or a reward of a title.
 var achievementAsk = regexp.MustCompile(`(?i)\bachievements?\b|\bachievement points?\b|\b(earn|earns|earning|get|gets|getting|gain|unlock|unlocks|obtain|win|wins|how do i)\b.{0,25}\b(the )?titles?\b|\btitles?\b.{0,25}\b(earn\w*|rewards?|unlock\w*|obtain\w*|available|requirements?|for (killing|exploring|completing|reaching|winning))\b|\bwhat titles\b|\b(scarab lord|bloodsail admiral|loremaster|the explorer|the insane|salty|the diplomat|the seeker)\b.{0,15}\btitles?\b|\btitles?\b.{0,15}\b(scarab lord|bloodsail admiral|loremaster|the explorer|the insane|salty|the diplomat|the seeker)\b`)
@@ -1108,6 +1117,9 @@ func LimitFacts(text string) string {
 	}
 	if startAreaQuestion(text) {
 		out = append(out, startAreaFact)
+	}
+	if classMountAsk.MatchString(text) && !slices.Contains(out, classQuestFact) {
+		out = append(out, classQuestFact) // the Felsteed, the Dreadsteed, the Warhorse and the Charger are class quest rewards, asked with no word of a quest
 	}
 	if ridingMoreAsk(text) && !slices.Contains(out, ridingFact) {
 		out = append(out, ridingFact)

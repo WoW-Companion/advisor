@@ -110,11 +110,11 @@ var bindingFact = "Item binding: the item rows hold a binding for each item (ite
 const mountPlace = `(?:indoors?|inside|dungeons?|raids?|instances?|caves?|caverns?|buildings?|cit(?:y|ies)|capitals?|towns?|inns?|battlegrounds?|bgs?|alterac valley|arathi basin|warsong gulch|stormwind|ironforge|darnassus|orgrimmar|thunder bluff|undercity|ahn'?qiraj|` + instanceNames + `)`
 
 // mountUseAsk is a question whether a mount can be summoned or ridden in a place: "can I mount indoors", "are mounts allowed in dungeons", "why can't I ride in the Deadmines", "why am I dismounted in a raid".
-// mountUseNot are the words of a question about a mount's price, its training or a boat ride, which is no question about where it works.
+// mountUseNot are the words of a question about a mount's price, its training, its drop or reputation or a boat ride, which is no question about where it works.
 var (
 	mountUseAsk = regexp.MustCompile(`(?i)\b(?:mount|mounts|mounted|mounting|dismount\w*|ride|riding|rides|rode)\b[^.?!]{0,50}\b` + mountPlace + `\b|\b` + mountPlace + `\b[^.?!]{0,40}\b(?:mount|mounts|mounted|mounting|dismount\w*|ride|riding)\b|` +
 		`\b(?:mounts?|riding)\b[^.?!]{0,15}\b(?:allowed|usable|permitted|disabled|blocked|restricted|work|works)\b|\b(?:why|how come)\b[^.?!]{0,30}\b(?:can'?t|cannot|unable to|dismounted|get dismounted)\b[^.?!]{0,25}\b(?:mount|ride|riding|mounted)\b`)
-	mountUseNot = regexp.MustCompile(`(?i)\b(?:cost|costs|price|prices|buy|buying|purchase|train|trains|trainer|trainers|learn|learning|vendor|vendors|sells?|sold|how much|gold|boat|boats|zeppelins?|tram|ship|elevator|taxi|flight path|gryphons?|wyverns?|bats?)\b`)
+	mountUseNot = regexp.MustCompile(`(?i)\b(?:cost|costs|price|prices|buy|buying|purchase|train|trains|trainer|trainers|learn|learning|vendor|vendors|sells?|sold|how much|gold|boat|boats|zeppelins?|tram|ship|elevator|taxi|flight path|gryphons?|wyverns?|bats?|drops?|dropped|dropping|loot|looted|guaranteed|reputation|exalted|honou?red|revered)\b`)
 )
 
 // mountUseFact says the data holds no rule on where a mount works.
