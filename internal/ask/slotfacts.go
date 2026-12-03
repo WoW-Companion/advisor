@@ -93,7 +93,7 @@ var groupSizeAsk = regexp.MustCompile(`(?i)\b(?:how many|how big|how large)\b[^.
 	`\b(?:how big|how large|how small|what size|what is the size|size of)\b[^.?!]{0,20}\b(?:a |an |the |one )?(?:raid|dungeon|party|group|raid group|5-?man)\b|` +
 	`\b(?:max(?:imum)?|min(?:imum)?|biggest|largest|limit)\b[^.?!]{0,15}\b(?:part(?:y|ies)|group|raid|dungeon)\b|\b(?:party|group|raid|dungeon)[ -]size\b|` +
 	`\bhow many\b[^.?!]{0,10}\b(?:raid (?:groups|parties|subgroups?)|(?:groups|parties|subgroups?)\b[^.?!]{0,20}\braids?)\b|` +
-	`\b(?:\d{1,2}|five|ten|twenty|forty)[- ]?(?:man|men|player)\b[^.?!]{0,10}\b(?:raids?|dungeons?|instances?)\b|\b(?:raids?|dungeons?|instances?)\b[^.?!]{0,25}\b(?:\d{1,2}|five|ten|twenty|forty)[- ]?(?:man|men)\b|` +
+	`\b(?:\d{1,2}|five|ten|twenty|forty)[- ]?(?:man|men|players?)\b[^.?!]{0,10}\b(?:raids?|dungeons?|instances?)\b|\b(?:raids?|dungeons?|instances?)\b[^.?!]{0,25}\b(?:\d{1,2}|five|ten|twenty|forty)[- ]?(?:man|men|players?)\b|` +
 	`\bhow many (?:players|people)\b[^.?!]{0,15}\b(?:for|to (?:run|do|clear|enter))\b[^.?!]{0,25}\b(?:aq|ahn'?qiraj)\b`)
 
 // GroupSizeFacts is the party and raid sizes of the data: a dungeon's party of five and each raid's size from the instances rows. "" for a question that is not about a group's size. A table that cannot be read says so and
