@@ -197,7 +197,7 @@ func TestOfflineBenchmarkOreHerbNodeSkills(t *testing.T) {
 		{q: "What skill is needed for Arthas' Tears?", want: []string{qrNodeLine, "hold no row for it, so state no skill or zone"}, guide: true, data: "game: Arthas' Tears needs Herbalism 220; neither the node table nor the route holds it", game: "Arthas' Tears needs Herbalism 220", src: qrNodeSrc, before: true},
 		{q: "Is Black Lotus worth picking and what skill does it need?", want: []string{qrNodeLine, "hold no row for it, so state no skill or zone"}, guide: true, data: "game: Black Lotus needs Herbalism 300; neither the node table nor the route holds it", game: "Black Lotus needs Herbalism 300", src: qrNodeSrc, before: true},
 		{q: "Which zone has Truesilver Deposits?", want: []string{"Truesilver Ore"}, guide: true, data: "game: Truesilver Deposit needs Mining 230; the node table has no row", game: "Truesilver Deposit needs Mining 230", src: qrNodeSrc, before: true},
-		{q: "Where do I deposit gold in the bank?", not: []string{qrNodeLine}, game: "a bank deposit is no ore deposit", src: qrQuietSrc, before: true},
+		{q: "Where do I deposit gold in the bank?", not: []string{qrNodeLine}, guideAny: true, game: "a bank deposit is no ore deposit; a bank location question may read a guide page", src: qrQuietSrc, before: true},
 		{q: "Where do I buy a copper ring?", not: []string{qrNodeLine}, game: "a ring sharing a word with an ore is no node", src: qrQuietSrc, before: true},
 	})
 }
