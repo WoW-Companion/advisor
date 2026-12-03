@@ -349,6 +349,9 @@ func (f *finder) why(crs []creature, ways []Path) string {
 	case f.objectReason(crs) != "":
 		// objects carry it (a gathering node or a chest) and not a crowd of creatures: that is no random drop, and the answer says what the rows say
 		return f.objectReason(crs)
+	case f.questItem() && f.questCarried(crs) != "":
+		// a quest item is no random world drop however many creatures carry it: the quest asks for it, so the answer says who carries it and how often
+		return f.questCarried(crs)
 	case bonding == 1 && len(crs) > 0:
 		return "it is a random drop from creatures (and Bind on Pickup, so not on the Auction House), not worth chasing"
 	case len(crs) > 0:
@@ -478,6 +481,43 @@ func (f *finder) carriedOften(crs []creature) string {
 		line += " (and it is Bind on Pickup, so not on the Auction House)"
 	}
 	return line
+}
+
+// questItem is true for an item of the quest class or one bound to a quest (bonding 4): a quest asks for it, so it is no random world drop.
+func (f *finder) questItem() bool {
+	return i64(f.item["class_id"]) == 12 || i64(f.item["bonding"]) == 4
+}
+
+// questCarried is the reason for a quest item that more creatures carry than WorldDropMany (or that none drops at Sometimes or more of the kills): the answer says it is a quest
+// item, names the creatures the players saw drop it most often with the rate the dataset holds, and says why no place is given. "" when no creature has a rate.
+func (f *finder) questCarried(crs []creature) string {
+	var best []creature
+	for _, cr := range crs {
+		if cr.hasChance {
+			best = append(best, cr)
+		}
+	}
+	sort.SliceStable(best, func(i, j int) bool { return best[i].chance > best[j].chance })
+	var names []string
+	low, high := 0.0, 0.0
+	for _, cr := range best {
+		if cr.name == "" || len(names) == NamedMax {
+			continue
+		}
+		if len(names) == 0 || cr.chance < low {
+			low = cr.chance
+		}
+		high = max(high, cr.chance)
+		names = append(names, cr.name)
+	}
+	if len(names) == 0 {
+		return ""
+	}
+	rate := fmt.Sprintf("%.0f%%", high)
+	if fmt.Sprintf("%.0f", low) != fmt.Sprintf("%.0f", high) {
+		rate = fmt.Sprintf("%.0f%% to %.0f%%", low, high)
+	}
+	return fmt.Sprintf("it is a quest item, not a random drop: %d creatures carry it, most often %s at about %s of the kills players reported, but the game data gives no level or zone for them, so it can't say where to farm it", len(crs), strings.Join(names, ", "), rate)
 }
 
 // hasCraftWay is true when one of the ways is a craft the character cannot make now.

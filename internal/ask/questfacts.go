@@ -1,6 +1,7 @@
 package ask
 
 import (
+	"fmt"
 	"regexp"
 	"strings"
 
@@ -26,7 +27,25 @@ var questPrereqAsk = regexp.MustCompile(`(?i)\bprereq\w*\b|\bpre-?quests?\b|\bbr
 // and the quests that give access to a dungeon or raid.
 var questOrderAsk = regexp.MustCompile(`(?i)\b(?:what|which)\b.{0,15}\bquests?\b.{0,25}\b(?:comes? after|after|follows?|following)\b|\bquests? (?:after|following)\b|\bfirst quests? (?:in|of|for)\b|\bquest ?chains?\b|\bquestlines?\b|` +
 	`\bchains?\b.{0,30}\b(?:starts?|begins?|first|next|order)\b|\b(?:start|begin|before|after|finish|complete|next|first)\b.{0,30}\b[\w']+ chain\b|` +
+	`\b(?:last|final|order|how many)\b.{0,40}\b[\w']+ (?:quest ?)?(?:chain|line)\b|\b(?:what|which) order\b.{0,40}\bquests?\b|` +
 	`\bquests?\b.{0,25}\b(?:give|gives|giving|grant|grants|needed|required)\b.{0,15}\b(?:access|entry|entrance)\b|\b(?:need|require\w*)\b.{0,8}\b(?:a|any|the) quests?\b.{0,25}\b(?:enter|get into|open)\b`)
+
+// questItemAsk is a question about the item a quest asks for and the creature that carries it: "which mob drops the quest item", "where does the quest item come from", "what do I need to
+// collect for the quest". A quest item is not a quest giver, so questGiverAsk leaves it out.
+var questItemAsk = regexp.MustCompile(`(?i)\bquest items?\b[^.?!]{0,60}\b(?:drops?|dropped|dropping|comes? from|came from|get|find|farm|loot|looted|carr(?:y|ies|ied)|located|found|where)\b|` +
+	`\b(?:drops?|dropped|come from|comes from|get|find|farm|loot)\b[^.?!]{0,40}\bquest items?\b|` +
+	`\b(?:mobs?|creatures?|monsters?|enemies|npcs?)\b[^.?!]{0,30}\bdrops?\b[^.?!]{0,40}\b(?:for|needed for|needed by|wants?|asks? for)\b[^.?!]{0,25}\bquests?\b|` +
+	`\b(?:items?|things?)\b[^.?!]{0,20}\b(?:i need|we need|needed|required)\b[^.?!]{0,20}\b(?:for|to (?:finish|complete|do|turn in|hand in))\b[^.?!]{0,25}\bquests?\b|` +
+	`\bwhat\b[^.?!]{0,20}\b(?:do i|must i|should i|to)\b[^.?!]{0,10}\b(?:collect|gather|bring|kill)\b[^.?!]{0,30}\bquests?\b`)
+
+// questItemLoose is the wider form for a quest named by its title: "what mob drops the item I need for Stolen Silver".
+var questItemLoose = regexp.MustCompile(`(?i)\b(?:mobs?|creatures?|monsters?|enemies)\b[^.?!]{0,30}\bdrops?\b|\bwhere\b[^.?!]{0,30}\bitems?\b[^.?!]{0,30}\b(?:drops?|dropped|come from|comes from)\b|\bitems?\b[^.?!]{0,20}\b(?:i need|we need|needed|required)\b|\bwhat\b[^.?!]{0,20}\b(?:collect|gather|bring)\b`)
+
+// questItemFact says the data holds no link between a quest and the item or creature it asks for.
+const questItemFact = "Quest items and what a quest asks for: the game data holds no quest objective (quests and quests_observed have no column for an item, a creature or a kill count a quest wants), so it cannot say which item a quest needs or which creature carries it. It holds a quest item only as an item row (quest class, or bound to a quest) with the loot rows players reported for it, and a quest item with no loot row has no source in it. Say so; name no quest's item, creature or kill count from memory. An item the player names gets its drop rows first (the creature and the share of kills players saw it drop on); the quest tool gives the objective text where the player's own Questie knows the quest."
+
+// questSideLoose is the race, class or faction side of a question that names a quest by its title: "can an Alliance player do Sharptalon's Claw", "who can do A Rogue's Deal", "is Tharil'zun a Horde quest".
+var questSideLoose = regexp.MustCompile(`(?i)\b(?:only|restricted|exclusive|locked|available|open|limited)\b[^.?!]{0,20}\b(?:to|for)\b|\bwho can\b[^.?!]{0,15}\b(?:do|take|start|get|pick up|accept|complete)\b|\bwhich (?:race|races|class|classes|faction|side|sides)\b|\b(?:require|requires|requiring|need|needs) (?:a |an |the )?(?:certain |specific |particular )?(?:race|class|faction|side)\b|\b(?:can|could|may|able)\b[^.?!]{0,20}\b(?:horde|alliance|human|orc|dwarf|gnome|troll|tauren|undead|night ?elf|forsaken|warrior|rogue|mage|priest|warlock|hunter|druid|shaman|paladin)s?\b|\b(?:horde|alliance)(?:-only)? quest\b|\b(?:class|race|faction)[- ](?:only|specific|locked|restricted)\b`)
 
 // chainGear is the armor or spell a word "chain" belongs to, which is no quest chain.
 var chainGear = regexp.MustCompile(`(?i)\bchain ?(?:mail|armou?r|helm|gloves|boots|legs|leggings|bracers|belt|shoulders?|coif|hauberk|vest|lightning|heal|healing|spell|breastplate|gauntlets|chestpiece|tunic|girdle|wraps?)\b|\bchains of\b`)
@@ -50,17 +69,20 @@ const (
 )
 
 // questRewardsAsk is a question about what a single quest gives: the gold, an item, a choice or reputation, with the word quest. A question questRewardAsk or questXPAsk answers is left to them.
-var questRewardsAsk = regexp.MustCompile(`(?i)\bquests?\b[^.?!]{0,60}\b(?:gives?|giving|pays?|paying|grants?|awards?|rewards?|rewarding)\b|\b(?:get|gets|receive|receives|earn|earns|win)\b[^.?!]{0,40}\bfrom\b[^.?!]{0,40}\bquests?\b|\b(?:gold|money|silver|copper)\b[^.?!]{0,12}\brewards?\b[^.?!]{0,30}\bquests?\b|\bquests?\b[^.?!]{0,40}\b(?:best|most|biggest)\b[^.?!]{0,15}\b(?:gold|money|rewards?)\b|\b(?:best|most|biggest)\b[^.?!]{0,15}\b(?:gold|money)\b[^.?!]{0,15}\brewards?\b`)
+var questRewardsAsk = regexp.MustCompile(`(?i)\bquests?\b[^.?!]{0,60}\b(?:gives?|giving|pays?|paying|grants?|awards?|rewards?|rewarding|choice of (?:items?|rewards?)|reward choices?)\b|\b(?:pick|choose|select)\b[^.?!]{0,30}\b(?:reward|rewards)\b[^.?!]{0,30}\bquests?\b|\b(?:get|gets|receive|receives|earn|earns|win)\b[^.?!]{0,40}\bfrom\b[^.?!]{0,40}\bquests?\b|\b(?:gold|money|silver|copper)\b[^.?!]{0,12}\brewards?\b[^.?!]{0,30}\bquests?\b|\bquests?\b[^.?!]{0,40}\b(?:best|most|biggest)\b[^.?!]{0,15}\b(?:gold|money|rewards?)\b|\b(?:best|most|biggest)\b[^.?!]{0,15}\b(?:gold|money)\b[^.?!]{0,15}\brewards?\b`)
 
 // questRewardsLoose is the wider form for a quest named by its title: "what does Stolen Silver give", "how much gold does Stolen Silver pay".
-var questRewardsLoose = regexp.MustCompile(`(?i)\b(?:rewards?|pays?|paying|grants?|awards?)\b|\b(?:what|which|how much|how many)\b[^.?!]{0,60}\bgives?\b|\b(?:get|receive)\b[^.?!]{0,20}\bfrom\b`)
+var questRewardsLoose = regexp.MustCompile(`(?i)\b(?:rewards?|pays?|paying|grants?|awards?)\b|\b(?:pick(?: (?:the|a|an|one|between|from|my|your)\b|s\b)|choose|chooses|choice|choices|select)\b|\b(?:fixed|set) (?:items?|rewards?)\b|\b(?:what|which|how much|how many)\b[^.?!]{0,60}\bgives?\b|\b(?:get|receive)\b[^.?!]{0,20}\bfrom\b`)
 
 // questLimitFacts is the no-data line of each quest giver, turn-in, prerequisite or breadcrumb question the text asks (the first three topics of the quest questions; the minimum level has
 // its own line in limitTopics).
 func questLimitFacts(text string) []string {
 	var out []string
-	if questGiverAsk.MatchString(text) {
+	if questGiverAsk.MatchString(text) && !questItemAsk.MatchString(text) {
 		out = append(out, questGiverFact)
+	}
+	if questItemAsk.MatchString(text) {
+		out = append(out, questItemFact)
 	}
 	if questTurnInAsk.MatchString(text) {
 		out = append(out, questTurnInFact)
@@ -81,7 +103,7 @@ const questTitleMinRune = 8
 // does not already give. The prerequisite line is left out for a quest that sits in one of the dataset's quest lines, whose order the quest tool gives. "" when the text names no quest of
 // quests_observed or asks none of these things.
 func NamedQuestFacts(ds store.DataStore, text string) string {
-	if ds == nil || !(questXPLoose.MatchString(text) || questRewardsLoose.MatchString(text) || questLevelLoose.MatchString(text) || questGiverLoose.MatchString(text) || questTurnInLoose.MatchString(text) || questPrereqLoose.MatchString(text) || questGroupLoose.MatchString(text)) {
+	if ds == nil || !(questItemLoose.MatchString(text) || questSideLoose.MatchString(text) || questXPLoose.MatchString(text) || questRewardsLoose.MatchString(text) || questLevelLoose.MatchString(text) || questGiverLoose.MatchString(text) || questTurnInLoose.MatchString(text) || questPrereqLoose.MatchString(text) || questGroupLoose.MatchString(text)) {
 		return ""
 	}
 	ids := namedQuests(ds, text)
@@ -105,8 +127,38 @@ func NamedQuestFacts(ds store.DataStore, text string) string {
 	add(questGiverLoose.MatchString(text), questGiverFact)
 	add(questTurnInLoose.MatchString(text), questTurnInFact)
 	add(questPrereqLoose.MatchString(text) && !inLine, questPrereqFact)
+	add(questItemLoose.MatchString(text), questItemFact)
+	if questSideLoose.MatchString(text) && !raceQuestAsk.MatchString(text) {
+		want = append(want, raceQuestFact+namedQuestSides(ds, ids))
+	}
 	add(questGroupLoose.MatchString(text), questGroupFact)
 	return strings.Join(want, "\n")
+}
+
+// namedQuestSides is what quests_observed holds of the side of each quest a question names: the faction the players who reported it were of, or that none is given. It is a dataset value, not a rule of the game.
+func namedQuestSides(ds store.DataStore, ids []int64) string {
+	var out []string
+	for _, id := range ids {
+		rows, err := ds.Filter("quests_observed", store.Range{Column: "quest_id", Min: id, Max: id})
+		if err != nil || len(rows) == 0 {
+			continue
+		}
+		r := rows[0]
+		title, _ := r["title"].(string)
+		side, _ := r["faction"].(string)
+		if side == "" {
+			side = "no faction given"
+		}
+		cat, _ := r["category"].(string)
+		out = append(out, fmt.Sprintf("%s: faction %s, heading %q", title, side, cat))
+		if len(out) == 3 {
+			break
+		}
+	}
+	if len(out) == 0 {
+		return ""
+	}
+	return " What quests_observed holds for the quest named: " + strings.Join(out, "; ") + "."
 }
 
 // firstWords is a fact's heading, the words before its first colon.

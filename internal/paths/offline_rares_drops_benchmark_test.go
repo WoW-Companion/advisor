@@ -125,10 +125,10 @@ func rdBestCreature(t *testing.T, item int64) (string, float64) {
 
 // ---- world drops and drop sources ----
 
-// TestOfflineBenchmarkWorldDropMany: an item carried by many creatures is a random world drop: the advisor says so, names no creature to farm and states no fixed chance.
+// TestOfflineBenchmarkWorldDropMany: an item carried by many creatures is a random world drop: the advisor says so, names no creature to farm and states no fixed chance. A quest item (Heart of Zeal) is no random drop: the quest item benchmark checks it.
 func TestOfflineBenchmarkWorldDropMany(t *testing.T) {
 	var out []benchRow
-	for _, id := range []int64{4306, 2592, 5805, 1708} {
+	for _, id := range []int64{4306, 2592, 1708} {
 		it := itemsRow(t, rdStore(), id)
 		rows, _ := rdStore().Filter("loot_sources", store.Range{Column: "item_id", Min: id, Max: id})
 		crs := map[int64]bool{}
