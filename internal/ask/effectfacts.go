@@ -120,7 +120,7 @@ func effectKinds(text string) []effectKind {
 	if !leave && !stance && effectCooldownAsk.MatchString(text) {
 		out = append(out, effectCooldown)
 	}
-	if !leave && effectResourceAsk.MatchString(text) {
+	if !leave && (effectResourceAsk.MatchString(text) || classResourceWordAsk.MatchString(text)) {
 		out = append(out, effectResource)
 	}
 	return out
