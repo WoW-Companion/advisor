@@ -13,6 +13,80 @@ import (
 // materialUseAsk is a question about what a crafting material is used for: what it makes, which recipes take it, or what a player can craft with it.
 var materialUseAsk = regexp.MustCompile(`(?i)\b(?:used|use|uses|using)\b.{0,12}\b(?:for|in|by)\b|\bwhat (?:is|are|does|do)\b.{0,40}\b(?:for|used|uses?|need)\b|\b(?:craft|make|made|create|build|smith|sew|brew)\w*\b.{0,30}\b(?:with|from|out of|using)\b|\b(?:recipes?|crafts?|patterns?|plans?|formulas?|schematics?)\b.{0,30}\b(?:uses?|using|needs?|requires?|take|takes|with)\b|\bwhat\b.{0,20}\b(?:uses?|needs?|takes?|requires?)\b|\bneed\w*\b.{0,30}\bfor\b|` + materialListAsk)
 
+// recipeSkillAsk is a question about the skill a craft is learned at or how to make one: "at what skill can I learn Transmute: Arcanite", "what tailoring skill for a Runecloth Bag", "how much alchemy do I need to
+// transmute Arcanite", "can I transmute Iron to Gold", "how do I make an Arcanite Bar". It only adds a line when the question names a recipe or an item a recipe makes.
+var recipeSkillAsk = regexp.MustCompile(`(?i)\b(?:what|which)\b.{0,30}\b(?:skill|level)\b|\bskill\b.{0,25}\b(?:needed|required|to (?:make|craft|learn|transmute))\b|` +
+	`\bhow (?:much|high)\b.{0,30}\b(?:alchemy|blacksmithing|enchanting|engineering|leatherworking|tailoring|cooking|first aid|smithing)\b|` +
+	`\b(?:how (?:do|can|would) (?:i|you)|can i|could i|am i able to)\b.{0,15}\b(?:make|craft|create|transmute|learn|brew|sew)\b`)
+
+// transmuteName turns "transmute Arcanite" and "transmuting an Iron to Gold" into the recipe's own spelling "transmute: arcanite", so the recipe is found by its name.
+var transmuteName = regexp.MustCompile(`transmut(?:e|ing)\s+(?:an?\s+|the\s+)?`)
+
+// transmuteListAsk and bagListAsk are the questions that ask for the transmutes there are, or the bags a profession makes, rather than one recipe.
+var (
+	transmuteListAsk = regexp.MustCompile(`(?i)\btransmut(?:es|ations)\b`)
+	bagListAsk       = regexp.MustCompile(`(?i)\b(?:bags|bag|quivers?|ammo pouch(?:es)?|pouches|satchels?)\b.{0,60}\b(?:which|what|list|biggest|bigger|largest|best|can|could|make|craft\w*)\b|\b(?:which|what|list|biggest|bigger|largest|best|can|could)\b.{0,60}\b(?:bags|bag|quivers?|ammo pouch(?:es)?|pouches|satchels?)\b`)
+	bagRecipeName    = regexp.MustCompile(`(?i)\b(?:bag|quiver|pouch|satchel)\b`)
+	bombName         = regexp.MustCompile(`(?i)bomb`)
+)
+
+// craftListAsk is true for a question that asks for the transmutes there are, or the bags a profession makes (a profession named).
+func craftListAsk(text string) bool {
+	return transmuteListAsk.MatchString(text) || bagListAsk.MatchString(text) && len(professionsNamed(" "+spokenForm(text)+" ")) > 0
+}
+
+// maxListed is how many recipes a list line names.
+const maxListed = 40
+
+// craftListLines are the lists a question asks for with no recipe named: every Alchemy transmute with its learn skill, and the bag, quiver, ammo pouch and satchel recipes of the profession the question names
+// with their learn skill, from the recipe rows. The rows hold no bag size, so a list gives none.
+func craftListLines(ds store.DataStore, t string) []string {
+	var lines []string
+	list := func(prof, label string, match func(string) bool) {
+		recs, err := ds.Filter("recipes", store.Range{Column: "skill_line_name", Min: prof, Max: prof})
+		if err != nil {
+			return
+		}
+		type rec struct {
+			name  string
+			skill int64
+		}
+		var rs []rec
+		for _, r := range recs {
+			if n := str(r["name"]); match(n) {
+				rs = append(rs, rec{n, numOf(r["learn_skill"])})
+			}
+		}
+		if len(rs) == 0 {
+			return
+		}
+		sort.SliceStable(rs, func(i, j int) bool {
+			if rs[i].skill != rs[j].skill {
+				return rs[i].skill < rs[j].skill
+			}
+			return rs[i].name < rs[j].name
+		})
+		var parts []string
+		for i, r := range rs {
+			if i == maxListed {
+				parts = append(parts, fmt.Sprintf("and %d more", len(rs)-maxListed))
+				break
+			}
+			parts = append(parts, fmt.Sprintf("%s (skill %d)", r.name, r.skill))
+		}
+		lines = append(lines, fmt.Sprintf("- %s %s: %s; the recipe rows hold each one's skill and materials only", prof, label, strings.Join(parts, ", ")))
+	}
+	if transmuteListAsk.MatchString(t) {
+		list("Alchemy", "transmutes", func(n string) bool { return strings.HasPrefix(n, "Transmute: ") })
+	}
+	if bagListAsk.MatchString(t) {
+		for _, prof := range professionsNamed(" " + spokenForm(t) + " ") {
+			list(prof, "bags", func(n string) bool { return bagRecipeName.MatchString(n) && !bombName.MatchString(n) })
+		}
+	}
+	return lines
+}
+
 // materialListAsk is a question that asks for a craft's materials in the words players use for them: "what reagents does Mooncloth need", "what are the ingredients for X", "which mats for X",
 // "what is X made of", "how many Rune Thread for a Runecloth Bag", "does X need Goldthorn", "what does X require".
 const materialListAsk = `\b(?:reagents?|ingredients?|materials?|mats|components?)\b.{0,60}\b(?:for|of|does|do|need\w*|takes?|requires?|go(?:es)? into|used)\b|` +
@@ -30,14 +104,19 @@ const (
 // MaterialUseFacts is the crafting uses of each item the question names and asks the use of, from the recipe reagent rows: how many recipes take it, which professions,
 // and the first few recipes of each (lowest skill first). An item no recipe takes says so. "" for any other question, a question that names no item, or without a dataset.
 func MaterialUseFacts(ds store.DataStore, text string) string {
-	if ds == nil || !materialUseAsk.MatchString(text) && !craftCostAsk.MatchString(text) {
+	if ds == nil {
 		return ""
 	}
-	lines, covered := enchantRecipeLines(ds, strings.ToLower(text))
+	useAsk := materialUseAsk.MatchString(text) || craftCostAsk.MatchString(text)
+	if !useAsk && !recipeSkillAsk.MatchString(text) && !craftListAsk(text) {
+		return ""
+	}
+	t := transmuteName.ReplaceAllString(strings.ToLower(text), "transmute: ")
+	lines, covered := enchantRecipeLines(ds, t)
 	if covered == nil {
 		covered = map[string]bool{}
 	}
-	for _, l := range craftRecipeLines(ds, strings.ToLower(text), covered) {
+	for _, l := range craftRecipeLines(ds, t, covered) {
 		if len(lines) < maxUseItems {
 			lines = append(lines, l)
 		}
@@ -46,12 +125,18 @@ func MaterialUseFacts(ds store.DataStore, text string) string {
 		if len(lines) >= maxUseItems {
 			break
 		}
-		if it, err := ds.Get("items", id); err == nil && covered[strings.ToLower(str(it["name"]))] {
-			continue // an enchant's own line answers it
+		if it, err := ds.Get("items", id); err == nil && covered[strings.ToLower(str(it["name"]))] && madeByLine(ds, id) == "" {
+			continue // an enchant's own line answers it; an item a recipe makes keeps its own line beside a recipe row of the same name
+		}
+		if !useAsk && madeByLine(ds, id) == "" {
+			continue // a skill or how-to-make question is about a craft: an ore or a cloth that no recipe makes has no line
 		}
 		if line := materialUseLine(ds, id); line != "" {
 			lines = append(lines, line)
 		}
+	}
+	if len(lines) == 0 {
+		lines = craftListLines(ds, t)
 	}
 	if len(lines) == 0 {
 		return ""
@@ -319,7 +404,7 @@ func craftRecipeLines(ds store.DataStore, t string, covered map[string]bool) []s
 		low := strings.ToLower(name)
 		inside := false
 		for _, k := range kept {
-			inside = inside || strings.Contains(k, low)
+			inside = inside || k != low && strings.Contains(k, low) // a longer recipe name holds it; the same name twice is two rows
 		}
 		if inside || len(lines) >= maxUseItems {
 			continue
@@ -329,6 +414,10 @@ func craftRecipeLines(ds store.DataStore, t string, covered map[string]bool) []s
 		prof := str(r["skill_line_name"])
 		if prof == "" {
 			prof = "a"
+		}
+		rows := ""
+		if n := sameName(recs, name, str(r["skill_line_name"])); n > 1 {
+			rows = fmt.Sprintf(" (one of the %d rows the data holds for this name; they may differ)", n)
 		}
 		skill := ""
 		if n := numOf(r["learn_skill"]); n > 1 {
@@ -340,7 +429,18 @@ func craftRecipeLines(ds store.DataStore, t string, covered map[string]bool) []s
 				makes = "; it makes " + str(it["name"])
 			}
 		}
-		lines = append(lines, fmt.Sprintf("- %s: %s recipe%s%s%s", name, prof, skill, makes, reagentClause(ds, numOf(r["spell_id"]))))
+		lines = append(lines, fmt.Sprintf("- %s: %s recipe%s%s%s%s", name, prof, skill, makes, reagentClause(ds, numOf(r["spell_id"])), rows))
 	}
 	return lines
+}
+
+// sameName is how many of the rows bear the name in the profession.
+func sameName(rows []store.Row, name, prof string) int {
+	n := 0
+	for _, r := range rows {
+		if str(r["name"]) == name && str(r["skill_line_name"]) == prof {
+			n++
+		}
+	}
+	return n
 }
