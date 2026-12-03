@@ -131,6 +131,14 @@ func spellsNamed(known map[string][]string, text string) []string {
 			t = t[:i+1] + strings.Repeat("#", len(k)) + t[i+1+len(k):]
 		}
 	}
+	// A spell of three letters (Sap, Rip) is read only as it is written in a spell's own capitals, as "sap" and "rip" are words too; the longer names above need no such mark.
+	for n := range known {
+		if len(n) == 3 {
+			if title := strings.ToUpper(n[:1]) + n[1:]; regexp.MustCompile(`\b` + regexp.QuoteMeta(title) + `\b`).MatchString(text) {
+				found = append(found, n)
+			}
+		}
+	}
 	// the question's order, for the lines
 	t0 := " " + normSpell(text) + " "
 	sort.SliceStable(found, func(i, j int) bool {
