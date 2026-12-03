@@ -174,6 +174,10 @@ var aliases = []struct{ key, name string }{
 	// "mc" and "dm" are left out: the first is a priest's Mind Control, the second Deadmines as often as Dire Maul
 	{"zf", "Zul'Farrak"}, {"wc", "Wailing Caverns"}, {"sm", "Scarlet Monastery"}, {"uld", "Uldaman"}, {"st", "Sunken Temple"},
 	{"vc", "Deadmines"}, {"dme", "Dire Maul"}, {"dmn", "Dire Maul"}, {"dmw", "Dire Maul"},
+	// "dm east", "dm north", "dm west" and "dm tribute" name a wing of Dire Maul, which a bare "dm" does not
+	{"dm east", "Dire Maul"}, {"dm north", "Dire Maul"}, {"dm west", "Dire Maul"}, {"dm tribute", "Dire Maul"},
+	// the spelling with no apostrophe and a space, as a player types it
+	{"zul farrak", "Zul'Farrak"}, {"zul gurub", "Zul'Gurub"},
 }
 
 // PartySize is the number of players a dungeon or raid takes. The client's map table holds a cap of 10 for most

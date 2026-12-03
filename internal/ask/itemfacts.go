@@ -67,7 +67,7 @@ const bagSizeFact = "Bag and bank size: the game data holds no bag slot count, n
 // or a key ring is no such question.
 var dungeonKeyAsk = regexp.MustCompile(`(?i)\b(?:dungeons?|raids?|instances?|bosses)\b[^.?!]{0,50}\b(?:keys?|attunements?)\b|\b(?:keys?|attunements?)\b[^.?!]{0,40}\b(?:dungeons?|raids?|instances?|doors?|gates?|enter|entry|entrance|open\w*|unlock\w*)\b|` +
 	`\b(?:shadowforge|skeleton|crescent|scarlet|gordok|reservoir|brazier|jail(?:er|or)'?s?|viewing room|shattered halls|flamewrought|auchenai|warpforged|master'?s|mallet|prison|workshop) keys?\b|\bkey to the city\b|\bkeys? to (?:enter|get into|open|unlock)\b|\b(?:needs?|requires?|takes?) a keys?\b|\b(?:what|which) keys?\b[^.?!]{0,30}\b(?:do|does|will|would|is|are|opens?|unlocks?|needed|required)\b|\b(?:` + instanceNames + `)\b[^.?!]{0,30}\bkeys?\b|\bkeys?\b[^.?!]{0,30}\b(?:` + instanceNames + `)\b|` +
-	`\b(?:opens?|unlocks?|opening|unlocking)\b[^.?!]{0,30}\b(?:doors?|gates?)\b|\bgates? (?:of|to) (?:the )?ahn'?qiraj\b|\b(?:how|where)\b[^.?!]{0,25}\b(?:attuned?|attune|attuning)\b|\battunements?\b[^.?!]{0,30}\b(?:quests?|chains?|requirements?|needed|required|raids?|dungeons?)\b|\b(?:get|got|getting|need|needs|require\w*|enter|into) (?:the |an? )?attunements?\b|\battun(?:e|ed|ing|ement|ements)\b|\b(?:drakefire amulet|seal of ascension|scepter of the shifting sands|blackhand'?s command|attunement to the core|aqual quintessence|onyxia attunement)\b|\bargent dawn\b[^.?!]{0,50}\b(?:naxx\w*|naxxramas)\b|\bnaxx\w*\b[^.?!]{0,50}\bargent dawn\b`)
+	`\b(?:opens?|unlocks?|opening|unlocking)\b[^.?!]{0,30}\b(?:doors?|gates?)\b|\bgates? (?:of|to) (?:the )?ahn'?qiraj\b|\b(?:how|where)\b[^.?!]{0,25}\b(?:attuned?|attune|attuning)\b|\battunements?\b[^.?!]{0,30}\b(?:quests?|chains?|requirements?|needed|required|raids?|dungeons?)\b|\b(?:get|got|getting|need|needs|require\w*|enter|into) (?:the |an? )?attunements?\b|\battun(?:e|ed|ing|ement|ements)\b|\b(?:drakefire amulet|seal of ascension|marks? of ascension|orb of command|scepter of the shifting sands|blackhand'?s command|attunement to the core|aqual quintessence|onyxia attunement)\b|\bargent dawn\b[^.?!]{0,50}\b(?:naxx\w*|naxxramas)\b|\bnaxx\w*\b[^.?!]{0,50}\bargent dawn\b`)
 
 // entryRequirementAsk is a question what a player needs to get into a named dungeon or raid, in words that name no key or attunement ("what do I need to enter Blackwing Lair", "how do I get into Upper
 // Blackrock Spire"); a question of the level or group size it takes, or where the entrance is, is answered by the instance's own rows.
@@ -78,6 +78,8 @@ var (
 	entryRequirementMore = regexp.MustCompile(`(?i)\b(?:entry|entrance|entering|access) (?:requirements?|conditions?)\b[^.?!]{0,30}\b(?:` + instanceNames + `)\b|\brequirements?\b[^.?!]{0,10}\b(?:for|to enter|to get into|of)\b[^.?!]{0,10}\b(?:` + instanceNames + `)\b|` +
 		`\b(?:need|needs|needed|require\w*|takes?)\b[^.?!]{0,40}\b(?:to|before) (?:enter|entering|unlock|get into|get in|access|go into|raid|run)\b[^.?!]{0,25}\b(?:raids?|instances?|dungeons?|` + instanceNames + `)\b|` +
 		`\bbefore (?:i|we|you) can (?:raid|enter|run|go into|get into|start)\b[^.?!]{0,25}\b(?:raids?|instances?|dungeons?|` + instanceNames + `)\b`)
+	// entryQuestAsk is the quest or quest chain that unlocks a named dungeon or raid: "what quests unlock Blackwing Lair", "what's the quest to unlock Dire Maul", "which quest chain opens Onyxia's Lair".
+	entryQuestAsk       = regexp.MustCompile(`(?i)\b(?:quests?|quest ?lines?|chains?|quest chains?)\b[^.?!]{0,30}\b(?:unlock\w*|opens?|opening|access\w*|attun\w*|lets? (?:me|you|us)|allows? (?:me|you|us))\b[^.?!]{0,25}\b(?:raids?|instances?|dungeons?|` + instanceNames + `)\b`)
 	entryNotRequirement = regexp.MustCompile(`(?i)\blevels?\b|\bhow many\b|\bgroup size\b|\bplayers\b|\bentrances?\b|\bwhere is\b`)
 )
 
@@ -680,6 +682,9 @@ const gearWord = `(?:gear ?(?:score|level)|item ?levels?|ilvl|gs)`
 
 const instanceNames = `ragefire chasm|wailing caverns|deadmines|shadowfang keep|blackfathom deeps|stockade|gnomeregan|razorfen kraul|razorfen downs|scarlet monastery|uldaman|zul'?farrak|maraudon|sunken temple|temple of atal'?hakkar|blackrock depths|brd|blackrock spire|lbrs|ubrs|dire maul|scholomance|stratholme|strat|molten core|mc|onyxia'?s lair|blackwing lair|bwl|zul'?gurub|zg|ruins of ahn'?qiraj|aq20|ahn'?qiraj temple|temple of ahn'?qiraj|aq40|naxxramas|naxx`
 
+// instanceWord is a dungeon's or raid's name in a question: the dataset's instances rows hold its level range, entrance zone and group size, so it is no zone to level in.
+var instanceWord = regexp.MustCompile(`(?i)\b(?:` + instanceNames + `)\b`)
+
 var (
 	bossWord = `\b(boss(?:es)?|encounters?|` + bossNames + `)\b`
 	// encounterAsk is a question about a boss's abilities, phases, health or the way to beat it.
@@ -863,6 +868,9 @@ func LimitFacts(text string) string {
 		if tp.about == stackSizeAsk && mailCapacityAsk.MatchString(text) {
 			continue // how many mails a mailbox holds is the mail line's
 		}
+		if (tp.about == stackSizeAsk || tp.about == lockoutAsk) && craftCooldownAsk.MatchString(text) && !instanceWord.MatchString(text) {
+			continue // a transmute's lockout or stacked cooldowns are the crafting cooldown line's, no raid lockout or item stack
+		}
 		if tp.about == bestInSlotAsk && bestInSlotNot.MatchString(text) && !bestInSlotNamed.MatchString(text) {
 			continue // the best enchant, gem, bag or consumable is those lines' question
 		}
@@ -882,7 +890,7 @@ func LimitFacts(text string) string {
 			out = append(out, tp.fact)
 		}
 	}
-	if !slices.Contains(out, dungeonKeyFact) && (entryRequirementAsk.MatchString(text) || entryRequirementMore.MatchString(text)) && !entryNotRequirement.MatchString(text) {
+	if !slices.Contains(out, dungeonKeyFact) && (entryRequirementAsk.MatchString(text) || entryRequirementMore.MatchString(text) || entryQuestAsk.MatchString(text)) && !entryNotRequirement.MatchString(text) {
 		out = append(out, dungeonKeyFact) // what it takes to get into a named dungeon or raid, asked with no key or attunement word
 	}
 	out = append(out, questLimitFacts(text)...)
@@ -892,7 +900,7 @@ func LimitFacts(text string) string {
 	if enchantGemAsk(text) {
 		out = append(out, enchantGemFact)
 	}
-	if zoneLevelQuestion(text) {
+	if zoneLevelQuestion(instanceWord.ReplaceAllString(text, " ")) { // a dungeon named is no zone: its level range is in instances
 		out = append(out, zoneLevelFact)
 	}
 	out = append(out, talentRuleFacts(text)...)
@@ -917,7 +925,7 @@ func LimitFacts(text string) string {
 // rareAsk is a question about a rare spawn or a named elite: where it stands or how to find it, its level and strength, whether a group is needed, its faction, whether a creature is a rare or
 // an elite, what makes it spawn and when it respawns. rareNotCreature is cut from the question first: a rare item, a rare herb, an elite quest or elite gear is no creature.
 var rareAsk = regexp.MustCompile(`(?i)\b(?:rare|named|world) (?:spawns?|elites?|mobs?|creatures?|npcs?|monsters?)\b|\brare elites?\b|\belites? (?:mobs?|creatures?|npcs?|monsters?)\b|\b(?:respawns?|respawning|spawn(?:s|ed|ing)?|placeholders?)\b|\b(?:where|which zone|what zone|what level|which faction|what faction)\b.{0,40}\b(?:rare|elite)s?\b.{0,30}\b(?:spawns?|stands?|is|are|lives?|found|level|faction)\b|\b(?:a|an) (?:rare|elite)\s*[?.!]?\s*$|\b(?:where|what zone|which zone|what area|which area|find|locate|location|camp|farm)\w*\b.{0,60}\b(?:rares?|elites?)\b|\b(?:rares?|elites?)\b.{0,50}\b(?:located|location|found|stands?|lives?|roams?|patrols?|levels?|strong|tough|hard|difficult|dangerous|solo\w*|groups?|part(?:y|ies)|always up|up all the time|camp\w*|how many (?:people|players)|which faction|what faction)\b|\b(?:what level|which level|how strong|how hard|how tough|how many (?:people|players)|solo\w*|groups?|part(?:y|ies)|camp\w*|faction)\b.{0,50}\b(?:rares?|elites?)\b|\b(?:what level|which level|how strong)\b.{0,40}\bbosse?s?\b|` +
-	`\b(?:strongest|toughest|hardest|biggest|most dangerous|highest level)\b[^.?!]{0,25}\b(?:elites?|rares?)\b|\bwhich\b[^.?!]{0,30}\b(?:elites?|rares?)\b|\b(?:elites?|rares?)\b[^.?!]{0,10}\b(?:in|around|near|of|at)\b`)
+	`\b(?:strongest|toughest|hardest|biggest|most dangerous|highest level)\b[^.?!]{0,25}\b(?:elites?|rares?)\b|\b(?:which|what|who)\b[^.?!]{0,30}\b(?:elites?|rares?)\b|\b(?:elites?|rares?)\b[^.?!]{0,10}\b(?:in|around|near|of|at)\b`)
 
 // rareNotCreature is a use of "rare" or "elite" that names no creature: the rare quality of an item, a rare herb or recipe, an elite quest, elite gear or an elite status.
 var rareNotCreature = regexp.MustCompile(`(?i)\brare (?:quality|items?|gear|weapons?|armou?r|recipes?|patterns?|plans?|schematics?|formulas?|herbs?|ores?|gems?|loot|blues?|bows?|swords?|axes?|daggers?|staffs?|wands?|rings?|trinkets?|cloaks?|mounts?|pets?|materials?|reagents?|dyes?|finds?)\b|\b(?:elite|rare) quests?\b|\bquests?\b.{0,25}\b(?:elite|rare)\b|\belite (?:gear|armou?r|sets?|weapons?|status|badges?|titles?|ranks?)\b|\bblue rares?\b`)
