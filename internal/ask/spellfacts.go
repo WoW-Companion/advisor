@@ -16,8 +16,38 @@ import (
 // name in the question alone is no such question ("the best Frostbolt rotation").
 var spellLevelAsk = regexp.MustCompile(`(?i)\b(?:levels?|lvl|ranks?|learn\w*|train\w*|teach\w*|unlock\w*|available|when (?:do|does|can|will|would|should|did)|how many)\b`)
 
-// spellRankNumber is the rank a question names: "rank 3", "Rank III is not read", "third rank" is not either, only digits.
+// spellRankNumber is the rank a question names in digits: "rank 3", "3rd rank".
 var spellRankNumber = regexp.MustCompile(`(?i)\brank\s*(\d{1,2})\b|\b(\d{1,2})(?:st|nd|rd|th)\s+rank\b`)
+
+// spellRankWord is the rank a question names in words or Roman numerals: "Rank III", "rank two", "the third rank". A lone "Rank I" is read only in capitals and before a
+// stop, as "rank i" is also a sentence ("rank I think").
+var (
+	spellRankRoman  = regexp.MustCompile(`(?i)\brank\s+(xii|xi|x|ix|viii|vii|vi|v|iv|iii|ii)\b`)
+	spellRankOne    = regexp.MustCompile(`\bRank I(?:\s*[?.!,)]|\s*$| of\b| for\b)`)
+	spellRankSpoken = regexp.MustCompile(`(?i)\b(?:(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth)\s+rank|rank\s+(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve))\b`)
+)
+
+var spellRankWords = map[string]int{"first": 1, "second": 2, "third": 3, "fourth": 4, "fifth": 5, "sixth": 6, "seventh": 7, "eighth": 8, "ninth": 9, "tenth": 10, "eleventh": 11, "twelfth": 12,
+	"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12,
+	"ii": 2, "iii": 3, "iv": 4, "v": 5, "vi": 6, "vii": 7, "viii": 8, "ix": 9, "x": 10, "xi": 11, "xii": 12}
+
+// askedRank is the rank number a question names, 0 when none.
+func askedRank(text string) int {
+	if m := spellRankNumber.FindStringSubmatch(text); m != nil {
+		n, _ := strconv.Atoi(m[1] + m[2])
+		return n
+	}
+	if m := spellRankRoman.FindStringSubmatch(text); m != nil {
+		return spellRankWords[strings.ToLower(m[1])]
+	}
+	if spellRankOne.MatchString(text) {
+		return 1
+	}
+	if m := spellRankSpoken.FindStringSubmatch(text); m != nil {
+		return spellRankWords[strings.ToLower(m[1]+m[2])]
+	}
+	return 0
+}
 
 // spellTopRank is a question for the highest rank: "the max rank", "the highest rank", "the last rank".
 var spellTopRank = regexp.MustCompile(`(?i)\b(?:highest|max(?:imum)?|top|last|final|best)\b.{0,20}\branks?\b|\branks?\b.{0,12}\b(?:max|maximum|highest|cap)\b`)
@@ -30,6 +60,12 @@ var trainerLevelsAsk = regexp.MustCompile(`(?i)\b(?:levels|lvls)\b.{0,60}\b(?:ne
 var trainerNPCLevelAsk = regexp.MustCompile(`(?i)\b(?:level|lvl) (?:is|are) (?:the |a |an |my )?(?:class|warrior|paladin|hunter|rogue|priest|shaman|mage|warlock|druid)\b.{0,25}\btrainers?\b|` +
 	`\b(?:level|lvl) of (?:the |a |an |my )?(?:class|warrior|paladin|hunter|rogue|priest|shaman|mage|warlock|druid)\b.{0,25}\btrainers?\b|\b(?:class )?trainers?'?s? (?:npc )?(?:level|lvl)\b|` +
 	`\bhow high (?:a )?(?:level )?(?:is|are) (?:the |a |an |my )?(?:class|warrior|paladin|hunter|rogue|priest|shaman|mage|warlock|druid)\b.{0,25}\btrainers?\b`)
+
+// spellsAtLevelAsk is a question for what a class learns at one level: "what spells does a level 20 mage learn", "what do I get at level 30", "new abilities at level 12 for a rogue".
+var spellsAtLevelAsk = regexp.MustCompile(`(?i)\b(?:spells?|abilit\w+|ranks?|things?|stuff|new)\b.{0,60}\b(?:level|lvl)\s*(\d{1,2})\b|\b(?:level|lvl)\s*(\d{1,2})\b.{0,60}\b(?:spells?|abilit\w+|ranks?)\b|\b(?:level|lvl)\s*(\d{1,2})\b\s+(?:warrior|paladin|hunter|rogue|priest|shaman|mage|warlock|druid)s?\b.{0,20}\b(?:learn\w*|train\w*|get|gets|gain\w*)\b|\b(?:learn\w*|train\w*|get|gets|gain\w*|unlock\w*|receive\w*)\b.{0,40}\b(?:at|on|by|when (?:i|you|a \w+) (?:hit|reach|am|is)) (?:level|lvl)\s*(\d{1,2})\b`)
+
+// maxLevelSpells caps the entries listed for one level.
+const maxLevelSpells = 24
 
 const spellLevelHeader = "Class spell levels (class_spells: the level a rank becomes learnable; the data does not say whether a trainer teaches a rank or the class gets it on reaching the level, " +
 	"and holds no training cost, so give none; give no level, rank or class for these spells from memory, and say plainly when a class has no row):"
@@ -95,11 +131,24 @@ func SpellFacts(c character.Character, ds store.DataStore, text string) string {
 		out = append(out, trainerNPCFact)
 	}
 	levelsAsk, spellAsk := trainerLevelsAsk.MatchString(text), spellLevelAsk.MatchString(text)
-	if !levelsAsk && !spellAsk {
+	lv := askedLevel(text)
+	if !levelsAsk && !spellAsk && lv == 0 {
 		return strings.Join(out, "\n")
 	}
 	known := levelup.SpellClasses(ds)
 	names := spellsNamed(known, text)
+	if lv > 1 && len(names) == 0 && learnAtLevel.MatchString(text) {
+		cl := classes
+		if len(cl) == 0 && c.Class != "" {
+			cl = []string{strings.ToLower(c.Class)}
+		}
+		for _, k := range cl {
+			out = append(out, levelLine(ds, k, lv))
+		}
+	}
+	if !levelsAsk && !spellAsk {
+		return strings.Join(out, "\n")
+	}
 	if levelsAsk && len(names) == 0 {
 		cl := classes
 		if len(cl) == 0 && c.Class != "" {
@@ -123,12 +172,56 @@ func SpellFacts(c character.Character, ds store.DataStore, text string) string {
 	return strings.Join(out, "\n")
 }
 
+// learnAtLevel is a verb of getting a spell, which with a level makes a question for what is learned there.
+var learnAtLevel = regexp.MustCompile(`(?i)\b(?:learn\w*|train\w*|get|gets|gain\w*|unlock\w*|receive\w*|new)\b`)
+
+// askedLevel is the character level a question names for what a class learns there, 0 when none or the question is not that kind.
+func askedLevel(text string) int {
+	if !spellsAtLevelAsk.MatchString(text) {
+		return 0
+	}
+	m := spellsAtLevelAsk.FindStringSubmatch(text)
+	for _, g := range m[1:] {
+		if g != "" {
+			n, _ := strconv.Atoi(g)
+			return n
+		}
+	}
+	return 0
+}
+
+// levelLine lists the abilities and ranks a class learns at exactly one level, from class_spells; "" when it learns none there.
+func levelLine(ds store.DataStore, class string, level int) string {
+	var items []string
+	for _, a := range levelup.Abilities(ds, class, nil) {
+		for _, r := range a.Ranks {
+			if r.Level != level {
+				continue
+			}
+			if a.Talent && r.Rank == a.Ranks[0].Rank {
+				items = append(items, fmt.Sprintf("%s Rank %d (a talent: a point buys it; the level is only the lowest it can be had at)", a.Name, r.Rank))
+			} else if r.Rank > 0 {
+				items = append(items, fmt.Sprintf("%s Rank %d", a.Name, r.Rank))
+			} else {
+				items = append(items, a.Name)
+			}
+		}
+	}
+	if len(items) == 0 {
+		return fmt.Sprintf("Learned at level %d by a %s: no class_spells row has this level, so the class learns nothing new at it in the data. Say so; name no spell from memory.", level, class)
+	}
+	sort.Strings(items)
+	more := ""
+	if len(items) > maxLevelSpells {
+		more = fmt.Sprintf(" and %d more", len(items)-maxLevelSpells)
+		items = items[:maxLevelSpells]
+	}
+	return fmt.Sprintf("Learned at level %d by a %s (class_spells: the level a spell or rank becomes learnable; the data does not say whether a trainer teaches it or a quest does, and holds no training cost, so give none): %s%s. Give no other spell for this level from memory.", level, class, strings.Join(items, ", "), more)
+}
+
 // spellLevelLines is one line for each spell the question names and class it concerns.
 func spellLevelLines(c character.Character, ds store.DataStore, text string, classes []string, known map[string][]string, names []string) []string {
-	rank := 0
-	if m := spellRankNumber.FindStringSubmatch(text); m != nil {
-		rank, _ = strconv.Atoi(m[1] + m[2])
-	}
+	rank := askedRank(text)
 	top := spellTopRank.MatchString(text)
 	own := strings.ToLower(c.Class)
 	var lines []string
@@ -224,6 +317,9 @@ func abilityLine(a levelup.Ability, rank int, top bool) string {
 	}
 	if a.Quest != "" {
 		l += " A class quest teaches it: " + a.Quest + "."
+	}
+	if a.Talent {
+		l += " It is also a talent (talent_nodes): a talent point buys its first rank, so Rank 1's level is the lowest it can be had at, not a trainer visit, and the trainer teaches the later ranks."
 	}
 	return l
 }
