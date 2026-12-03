@@ -44,11 +44,19 @@ func GuideLookup(text string) bool {
 }
 
 // limitGuideMarks start the limit facts whose answer a guide holds where the data holds none: the size of a bag and the price of a bank slot, the key or attunement of a dungeon or raid, the
-// way into a heroic dungeon, and what riding and a mount cost.
-var limitGuideMarks = []string{"Bag and bank size:", "Dungeon keys and attunements:", "Heroic dungeon access:", "Riding and mounts:"}
+// way into a heroic dungeon, what riding and a mount cost, the skill a lock needs and when a rogue learns Pick Lock, a rogue's poisons, what a bandage heals, what a food restores and what a
+// profession tool adds.
+var limitGuideMarks = []string{"Bag and bank size:", "Dungeon keys and attunements:", "Heroic dungeon access:", "Riding and mounts:",
+	"Lockpicking:", "Rogue poisons:", "First Aid bandages:", "Cooking fires and food effects:", "Profession tool effects:"}
+
+// fishingGuideAsk is a question about fishing the data holds nothing on beyond a few zones' catches: the skill a zone or a catch needs, the best place, a pool, a lure or bait, a bite.
+var fishingGuideAsk = regexp.MustCompile(`(?i)\b(?:skill|levels?|pools?|spots?|where|zones?|best|bites?|bite time|lures?|baits?|bobbers?|baubles?|nightcrawlers?|catch\w*|casts?|poles?|rods?|worms?|attractors?|rare|bonus|minimum|required?|needs?)\b`)
 
 // limitGuideQuestion is true for a question that gets one of those limit facts, so the model may read a guide page for what the data does not hold.
 func limitGuideQuestion(text string) bool {
+	if t := strings.ToLower(text); (fishWords.MatchString(t) || lureAsk.MatchString(t) && !lureNot.MatchString(t)) && fishingGuideAsk.MatchString(t) {
+		return true
+	}
 	facts := LimitFacts(text)
 	for _, m := range limitGuideMarks {
 		if strings.Contains(facts, m) {
