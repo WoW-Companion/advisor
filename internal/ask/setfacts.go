@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/WoW-Companion/advisor/internal/gear"
+	itemdata "github.com/WoW-Companion/advisor/internal/items"
 	"github.com/WoW-Companion/advisor/internal/names"
 	"github.com/WoW-Companion/advisor/internal/store"
 )
@@ -82,7 +83,7 @@ func SetFacts(ds store.DataStore, text string) string {
 		if err != nil || len(rows) == 0 {
 			continue
 		}
-		var pieces []string
+		var pieces, bare []string
 		missing := 0
 		for _, r := range rows {
 			it, err := ds.Get("items", num(r["item_id"]))
@@ -91,6 +92,7 @@ func SetFacts(ds store.DataStore, text string) string {
 				continue
 			}
 			piece := text0(it["name"])
+			bare = append(bare, piece)
 			if d := gear.PieceText(it); d != "" {
 				piece += " (" + d + ")"
 			}
@@ -100,6 +102,9 @@ func SetFacts(ds store.DataStore, text string) string {
 		line := fmt.Sprintf("- %s (set %d): %d pieces in the dataset", text0(rows[0]["name"]), id, len(rows))
 		if len(pieces) > 0 {
 			line += ": " + strings.Join(pieces, ", ")
+		}
+		if note := itemdata.RankGearNote(itemdata.RankSetFaction(text0(rows[0]["name"]), bare)); note != "" {
+			line += "; " + note
 		}
 		if missing > 0 {
 			line += fmt.Sprintf("; %d of its items are not in the items table, so they cannot be named or judged", missing)
