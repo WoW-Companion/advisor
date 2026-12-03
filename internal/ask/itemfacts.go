@@ -312,6 +312,8 @@ var limitTopics = []struct {
 		"First Aid bandages: the game data holds a bandage only as an item row (name, binding, price, a required level for the battleground ones) and a recipe row (the skill it is learned at and the skills it turns yellow and grey): no heal amount, no channel time or duration, no Recently Bandaged rule, no rule on bandaging in combat, and no Anti-Venom, Strong Anti-Venom or Powerful Anti-Venom effect (what poison it cures). Say so; name no heal amount, seconds or cure from memory."},
 	{lockpickAsk,
 		"Lockpicking: the game data holds no lockpicking skill, no skill-up for it, no Pick Lock spell row (class_spells lists none for the rogue, so no level the rogue learns it), no lock table (what skill a lockbox, chest or door needs) and no lockbox or junkbox contents; a lockbox is only an item row (name, binding, no sell price). Say so; name no lockpicking skill number, rogue level or contents from memory."},
+	{poisonAsk,
+		"Rogue poisons: the game data holds the Poisons recipe rows (the skill each is learned at, the skills it turns yellow and grey, its reagents and the poison item it makes) and two Poisons trainer NPC ids with no name or zone, but no character level at which a rogue learns Poisons, no Poisons spell in class_spells, no poison effect (damage, proc chance, duration, charges or which weapon takes it), no rule for applying a poison and no table of which poison is best. Say so; name no rogue level, poison damage, proc chance, duration or charge count from memory."},
 	{cookingAsk,
 		"Cooking fires and food effects: the game data holds no cooking fire or campfire rule (where one can be lit, how long it burns) and no food effect (what a dish restores, over how long, or what Well Fed gives); a dish is only an item row (name, level, price) and a recipe row (the skill it is learned at and the skills it turns yellow and grey). Say so; name no restore amount, duration or Well Fed bonus from memory."},
 	{regexp.MustCompile(`(?i)\bmacros?\b|/cast\b|/use\b|/castsequence\b`),
@@ -428,8 +430,14 @@ var firstAidAsk = regexp.MustCompile(`(?i)\brecently bandaged\b|\b(?:bandages?|b
 // lockpickAsk is a question about lockpicking or Pick Lock, about the skill a lockbox or a locked chest needs, or about what a lockbox or junkbox holds.
 var lockpickAsk = regexp.MustCompile(`(?i)\block ?picking\b|\block ?picks?\b|\bpick(?:ing)? (?:a |the |my )?locks?\b|\bpick lock\b|\block ?box(?:es)?\b|\bjunk ?box(?:es)?\b|\bthieves'? tools?\b|\blocked (?:chests?|doors?|boxes)\b`)
 
+// poisonAsk is a question about a rogue's poisons: learning the Poisons skill, a poison by name, how one is applied or what it does. A bandage or an anti-venom question about poison is the First Aid line's.
+var poisonAsk = regexp.MustCompile(`(?i)\b(?:instant|deadly|wound|crippling|mind[- ]?numbing|anesthetic) poisons?\b|\b(?:rogue|rogues'?|my) poisons?\b|\bpoisons? (?:skill|trainers?|recipes?|ranks?|vendors?)\b|\bapply\w*\b.{0,25}\bpoison\b|\b(?:learn|train|level|raise|skill|trainers?|make|craft|apply|use)\w*\b.{0,25}\bpoisons\b|\bpoisons?\b.{0,40}\b(?:on (?:my|your|a) weapons?|proc\w*|charges?|damage|dps|last\w*|duration|stack\w*)\b|\bblinding powder\b`)
+
+// poisonNotRogue is the First Aid cure of a poison, which is no rogue poison question.
+var poisonNotRogue = regexp.MustCompile(`(?i)\b(?:anti-?venoms?|bandages?|bandaging|cures?|cleanse|antidote)\b`)
+
 // cookingAsk is a question about a cooking fire or campfire, or about what a food restores or the Well Fed buff gives.
-var cookingAsk = regexp.MustCompile(`(?i)\b(?:cooking ?fires?|camp ?fires?|well fed)\b|\bhow (?:much|many) (?:health|mana|hp)\b.{0,50}\b(?:restores?|gives?|heals?|regenerat\w*)\b|\b(?:food|dish(?:es)?|meals?|stews?|drinks?)\b.{0,40}\b(?:restores?|regenerat\w*|per second|buffs?)\b`)
+var cookingAsk = regexp.MustCompile(`(?i)\b(?:cooking ?fires?|camp ?fires?|well fed)\b|\b(?:cook\w*|food)\b.{0,30}\b(?:fires?|campfires?)\b|\bfires?\b.{0,30}\b(?:cook\w*|food)\b|\bhow (?:much|many) (?:health|mana|hp)\b.{0,50}\b(?:restores?|gives?|heals?|regenerat\w*)\b|\b(?:food|dish(?:es)?|meals?|stews?|drinks?)\b.{0,40}\b(?:restores?|regenerat\w*|per second|buffs?)\b`)
 
 // goldMaking is a question about making gold: a profession, a farm, a craft or an item for profit, or what sells well.
 var goldMaking = regexp.MustCompile(`(?i)\b(make|making|makes|earn|earning|earns|farm|farming)\b.{0,25}\b(gold|money)\b|\bgold[- ]?(making|per hour|an hour|farm\w*|guide|tips)\b|\b(profit|profits|profitable|profiting|margins?|money[- ]?making|flip|flipping|undercut\w*)\b|\b(best|most)\b.{0,30}\b(gold|money)\b|\b(gold|money)\b.{0,30}\b(per hour|an hour|each hour|hourly)\b|\bwhat sells (best|well|fast)\b|\bworth (crafting|making|selling|farming|gathering)\b`)
@@ -613,7 +621,7 @@ var mailArmor = regexp.MustCompile(`(?i)\bmail (armou?r|gear|helms?|chest|pieces
 var rockscaleCod = regexp.MustCompile(`(?i)\brockscale cod\b`)
 
 // professionCraftNames are the First Aid and Cooking items a player asks the reagents of: a bandage's or a dish's materials are the recipe rows', no class spell reagent.
-var professionCraftNames = regexp.MustCompile(`(?i)\b(?:bandages?|anti-?venoms?|tourniquets?|first aid|cooking|recipes?)\b`)
+var professionCraftNames = regexp.MustCompile(`(?i)\b(?:bandages?|anti-?venoms?|tourniquets?|first aid|cooking|recipes?|poisons?)\b`)
 
 // rainOfFire is the warlock spell: a question about it is no question about weather.
 var rainOfFire = regexp.MustCompile(`(?i)\brain of fire\b`)
@@ -645,6 +653,9 @@ func LimitFacts(text string) string {
 		}
 		if tp.about == reagentAsk && professionCraftNames.MatchString(text) && !classReagentSubject.MatchString(text) {
 			continue // the reagents of a bandage or a dish are the recipe rows', not a class spell's
+		}
+		if tp.about == poisonAsk && poisonNotRogue.MatchString(text) {
+			continue
 		}
 		if tp.about == rareAsk {
 			q = rareNotCreature.ReplaceAllString(q, " ")
