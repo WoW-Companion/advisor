@@ -166,7 +166,7 @@ func TestOfflineBenchmarkCookedFoodBuff(t *testing.T) {
 		{q: "How long does Well Fed last on Grilled Squid?", want: []string{cook}, guide: true, game: "Well Fed's duration is on the Forever cooking guide", src: fzFoodSrc},
 		{q: "What skill do I need to cook Tender Wolf Steak?", want: []string{tender}, noGuide: true, game: "Tender Wolf Steak needs Cooking 225", src: fzFoodSrc},
 		{q: "What skill do I need to cook Dirge's Kickin' Chimaerok Chops?", want: []string{dirge}, noGuide: true, game: "Dirge's Kickin' Chimaerok Chops needs Cooking 300", src: fzFoodSrc},
-		{q: "What food should I feed my wolf pet?", class: "HUNTER", not: []string{cook}, guide: false, game: "a hunter pet's food is the pet diet line's: no cooking line", src: fzQuietSrc},
+		{q: "What food should I feed my wolf pet?", class: "HUNTER", not: []string{cook}, guide: true, game: "a hunter pet's food is the pet diet line's, with a guide page to read: no cooking line", src: fzQuietSrc},
 	})
 }
 
