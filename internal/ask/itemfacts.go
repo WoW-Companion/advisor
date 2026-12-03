@@ -479,7 +479,7 @@ var (
 // phaseAsk is a question about a phase, a release, an expansion cutoff or whether content was removed: "what phase", "is it out yet", "is it still in the game", "is Outland available".
 // A boss's phase (the phases of a fight) is no such question unless the words of a release come with it.
 func phaseAsk(text string) bool {
-	text = currentText(text)
+	text = releaseSpirit.ReplaceAllString(currentText(text), " ")
 	if phaseRelease.MatchString(text) {
 		return true
 	}
@@ -542,7 +542,7 @@ var (
 		regexp.MustCompile(`(?i)\b(?:best|good|great|top|ideal|right|next)\b[^.?!]{0,15}\b(?:zones?|areas?|places?|spots?)\b[^.?!]{0,40}\b` + zoneLvl),
 		regexp.MustCompile(`(?i)\b(?:levell?|lvl|lv)\.? ?\d{1,2}\b[^.?!]{0,30}\bwhere\b[^.?!]{0,20}\b(?:do|should|can) (?:i|we)\b[^.?!]{0,10}\b` + zoneDoing + `\b`),
 		regexp.MustCompile(`(?i)\b(?:i'?m|i am|just hit|just reached|hit|reached)\b[^.?!]{0,10}\b\d{1,2}\b[^.?!]{0,20}\bwhere\b[^.?!]{0,20}\b(?:next|do i go|should i go|to go|to quest|to level)\b`),
-		regexp.MustCompile(`(?i)\bshould (?:i|we) (?:go|head|move|travel)\b[^.?!]{0,40}\b` + zoneLvl),
+		regexp.MustCompile(`(?i)\bshould (?:i|we) (?:go|head|move|travel|level|quest|grind|stay|continue)\b[^.?!]{0,40}\b` + zoneLvl),
 		regexp.MustCompile(`(?i)\bwhere'?s? (?:the )?(?:good|best|great)\b[^.?!]{0,25}\b(?:xp|exp|experience|quests?|grinding)\b[^.?!]{0,25}\b` + zoneLvl),
 	}
 	// zoneFitAsk asks whether a zone suits a level; it needs a zone in the question.
@@ -680,8 +680,14 @@ func LimitFacts(text string) string {
 	if enchantGemAsk(text) {
 		out = append(out, enchantGemFact)
 	}
-	if zoneLevelAsk.MatchString(text) && (zoneWord.MatchString(text) || learn.ZoneIn(text)) || zoneWhereAsk.MatchString(text) || zoneWhereLooseAsk(text) {
+	if zoneLevelQuestion(text) {
 		out = append(out, zoneLevelFact)
+	}
+	if zoneOrderQuestion(text) {
+		out = append(out, zoneOrderFact)
+	}
+	if deathQuestion(text) {
+		out = append(out, deathFact)
 	}
 	if zoneSideAsk.MatchString(text) && learn.ZoneIn(text) && !zoneTerritoryAsk.MatchString(text) {
 		out = append(out, zoneTerritoryFact)

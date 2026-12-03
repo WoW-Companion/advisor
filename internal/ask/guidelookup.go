@@ -29,6 +29,9 @@ func GuideLookup(text string) bool {
 		return true
 	}
 	text = currentText(text)
+	if levelRouteQuestion(text) {
+		return true
+	}
 	for _, re := range guideLookupRE {
 		if re.MatchString(text) {
 			return true
