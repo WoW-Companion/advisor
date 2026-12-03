@@ -84,6 +84,12 @@ type swCase struct {
 
 func swRun(t *testing.T, area, title string, cases []swCase) {
 	t.Helper()
+	swRunWith(t, area, title, cases, swFacts)
+}
+
+// swRunWith is swRun with the facts of a question given by facts: a benchmark of other lines reuses the table and the checks.
+func swRunWith(t *testing.T, area, title string, cases []swCase, facts func(q, class string, level int, dir string) string) {
+	t.Helper()
 	var out []benchRow
 	for _, tc := range cases {
 		lv, class, dir := tc.level, tc.class, tc.dir
@@ -96,7 +102,7 @@ func swRun(t *testing.T, area, title string, cases []swCase) {
 		if dir == "" {
 			dir = "gating_snapshot"
 		}
-		facts := swFacts(tc.q, class, lv, dir)
+		facts := facts(tc.q, class, lv, dir)
 		bad, got := "", ""
 		for _, w := range tc.want {
 			if !strings.Contains(facts, w) {

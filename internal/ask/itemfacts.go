@@ -459,6 +459,9 @@ var limitTopics = []struct {
 		"Faction leaders: the game data marks no NPC as a faction or city leader (no title, ruler or leadership row) and holds no leader's position, level or reputation reward. Say so; name no leader, title or position from memory."},
 	{zoneTerritoryAsk,
 		zoneTerritoryFact},
+	{duelAsk, duelFact},
+	{pvpFlagAsk, pvpFlagFact},
+	{worldPvPAsk, worldPvPFact},
 	{holidayAsk,
 		"Holiday and world events: the game data holds no event table: no event dates or calendar, no event vendor, reward, currency or item source (an event item's row names no event), and no Darkmoon Faire row. Say so; give no date, vendor, price or reward from memory. State when an event runs only from the 'Running today' lines or the seasonal_events tool; the advisor's own table gives the usual windows of its holiday events, which the game moves by a few days some years."},
 	{weatherAsk,
@@ -752,13 +755,17 @@ const instanceNames = `ragefire chasm|wailing caverns|deadmines|shadowfang keep|
 // instanceWord is a dungeon's or raid's name in a question: the dataset's instances rows hold its level range, entrance zone and group size, so it is no zone to level in.
 var instanceWord = regexp.MustCompile(`(?i)\b(?:` + instanceNames + `)\b`)
 
+// instanceHourAsk is a question about the limit on how many instances a character can enter in an hour, in the words other than "per hour": "too many dungeons this hour", "a fifth dungeon in an hour", "the instance cap".
+const instanceHourAsk = `\btoo many (?:instances?|dungeons?|raids?)\b|\b(?:instances?|dungeons?|raids?|entr(?:y|ies))\b[^.?!]{0,40}\b(?:in|within|during|over|for|this|last|past|every|each|an|one|1|the same) (?:the )?(?:last |past )?(?:hour|hourly)\b|\b(?:in|within|this|last|past|an|one|1|the same) (?:the )?(?:last |past )?hour\b[^.?!]{0,40}\b(?:instances?|dungeons?|raids?)\b|` +
+	`\b(?:hourly|per[- ]hour)\b[^.?!]{0,25}\b(?:instance|dungeon|entry|entries|limit|cap|lockout)\w*|\b(?:instance|dungeon) (?:entry |entries |enter |entrance )?(?:limit|cap|throttle)s?\b|\b(?:limit|cap|maximum|max)\b[^.?!]{0,20}\b(?:instances?|dungeons?) (?:entries|entered|per|an|each)\b`
+
 var (
 	bossWord = `\b(boss(?:es)?|encounters?|` + bossNames + `)\b`
 	// encounterAsk is a question about a boss's abilities, phases, health or the way to beat it.
 	encounterAsk = regexp.MustCompile(`(?i)` + bossWord + `.{0,80}\b(abilit(?:y|ies)|phases?|enrages?|mechanics?|strateg(?:y|ies)|tactics?|interrupt\w*|spells?|casts?|resist\w*|immune|immunit\w*|hit points|health|hp|stun\w*|fear\w*|debuffs?|adds)\b|\b(abilit(?:y|ies)|phases?|enrages?|mechanics?|strateg(?:y|ies)|tactics?|interrupt\w*|spells?|casts?|resist\w*|immune|hit points|health|hp)\b.{0,80}` + bossWord + `|\bhow (?:do|can|should|would|to)\b.{0,12}\b(?:beat|kill|defeat|handle|survive|fight|solo|tank|pull)\b.{0,50}` + bossWord)
 
 	// lockoutAsk is a question about a raid's or dungeon's lockout, reset or the limit on entering instances.
-	lockoutAsk = regexp.MustCompile(`(?i)\blockouts?\b|\block(?:ed)? out\b|\braid ids?\b|\bsaved (?:to|raids?|instances?|dungeons?)\b|\binstances?\b.{0,30}\b(?:per|an|each|every) hour\b|\b(?:per|an|each|every) hour\b.{0,30}\binstances?\b|\b(?:raids?|instances?|dungeons?|` + instanceNames + `)\b.{0,40}\bresets?\b|\bresets?\b.{0,40}\b(?:raids?|instances?|dungeons?|` + instanceNames + `)\b|\b(?:once|twice|\d+ times|(?:two|three|four) times)\b[^.?!]{0,12}\b(?:a|per|each|every|in a) (?:week|days?|3 days|three days)\b[^.?!]{0,40}\b(?:raids?|instances?|dungeons?|` + instanceNames + `)\b|\b(?:raids?|instances?|dungeons?|` + instanceNames + `)\b[^.?!]{0,40}\b(?:once|twice|\d+ times|(?:two|three|four) times)\b[^.?!]{0,12}\b(?:a|per|each|every|in a) (?:week|days?|3 days|three days)\b|\b(?:weekly|3[- ]day|three[- ]day|5[- ]day|five[- ]day|7[- ]day|seven[- ]day) (?:raids?|resets?|lockouts?|saves?)\b|\bhow often\b[^.?!]{0,30}\b(?:run|do|clear|raid|enter|farm)\b[^.?!]{0,30}\b(?:raids?|instances?|dungeons?|` + instanceNames + `)\b`)
+	lockoutAsk = regexp.MustCompile(`(?i)\blockouts?\b|\block(?:ed)? out\b|\braid ids?\b|\bsaved (?:to|raids?|instances?|dungeons?)\b|\binstances?\b.{0,30}\b(?:per|an|each|every) hour\b|\b(?:per|an|each|every) hour\b.{0,30}\binstances?\b|\b(?:raids?|instances?|dungeons?|` + instanceNames + `)\b.{0,40}\bresets?\b|\bresets?\b.{0,40}\b(?:raids?|instances?|dungeons?|` + instanceNames + `)\b|\b(?:once|twice|\d+ times|(?:two|three|four) times)\b[^.?!]{0,12}\b(?:a|per|each|every|in a) (?:week|days?|3 days|three days)\b[^.?!]{0,40}\b(?:raids?|instances?|dungeons?|` + instanceNames + `)\b|\b(?:raids?|instances?|dungeons?|` + instanceNames + `)\b[^.?!]{0,40}\b(?:once|twice|\d+ times|(?:two|three|four) times)\b[^.?!]{0,12}\b(?:a|per|each|every|in a) (?:week|days?|3 days|three days)\b|\b(?:weekly|3[- ]day|three[- ]day|5[- ]day|five[- ]day|7[- ]day|seven[- ]day) (?:raids?|resets?|lockouts?|saves?)\b|\bhow often\b[^.?!]{0,30}\b(?:run|do|clear|raid|enter|farm)\b[^.?!]{0,30}\b(?:raids?|instances?|dungeons?|` + instanceNames + `)\b|` + instanceHourAsk)
 
 	// difficultyAsk is a question about a dungeon's or raid's difficulty or mode.
 	difficultyAsk = regexp.MustCompile(`(?i)\bheroics?\b|\bmythics?\b|\bhard ?modes?\b|\bnormal (?:mode|difficulty)\b|\bdifficulty (?:levels?|settings?|ratings?)\b|\b(?:dungeons?|raids?|instances?|boss(?:es)?|` + instanceNames + `|` + bossNames + `)\b.{0,40}\b(?:difficult\w*|how hard|too hard|hard enough|how easy|easy enough)\b|\b(?:difficult\w*|how hard|too hard|hard enough|how easy|easy enough)\b.{0,40}\b(?:dungeons?|raids?|instances?|boss(?:es)?|` + instanceNames + `|` + bossNames + `)\b|` + gearLevelPat)
@@ -1069,6 +1076,7 @@ var lootRuleAsk = regexp.MustCompile(`(?i)\bneed (?:before|or|vs\.?|versus|and) 
 	`\b(?:who|which player|what player)\b[^.?!]{0,15}\b(?:gets?|receives?|wins?|takes?|keeps?)\b[^.?!]{0,20}\b(?:the |a |that |this )?(?:loot|drops?|items?|gear)\b|\bhow (?:does|do|is|are)\b[^.?!]{0,20}\bloot\b[^.?!]{0,20}\b(?:work|works|shared|split|divided|distributed|handled|decided|awarded)\b|` +
 	`\bis (?:the )?loot\b[^.?!]{0,15}\b(?:shared|split|divided|distributed)\b|\b(?:need|greed|roll|pass)\b[^.?!]{0,12}\bbuttons?\b|\bbuttons?\b[^.?!]{0,20}\b(?:need|greed|roll|pass)\b|\b(?:highest|lowest) roll\b|\bwins? the roll\b|` +
 	`\b(?:bind on pickup|bop|soulbound)\b[^.?!]{0,60}\b(?:leave|leaves|left|leaving|quit)\b[^.?!]{0,20}\b(?:group|party|raid)\b|\b(?:bind on pickup|bop|soulbound)\b[^.?!]{0,40}\b(?:given|gave|give|handed|passed)\b|` +
+	`\bloot (?:quality|rarity|grade)\b|\b(?:quality|rarity)\b[^.?!]{0,25}\b(?:triggers?|starts?|causes?|needed for|required for|before)\b[^.?!]{0,15}\b(?:rolls?|rolling|a roll)\b|\b(?:nobody|no ?one|none of us|nobody in (?:the|my) (?:group|party|raid))\b[^.?!]{0,20}\b(?:wants?|needs?|rolls?)\b[^.?!]{0,25}\b(?:loot|items?|drops?|gear)\b|\b(?:loot|items?|drops?|gear)\b[^.?!]{0,25}\b(?:nobody|no ?one|none of us)\b[^.?!]{0,10}\b(?:wants?|needs?|rolls?)\b|\bninja\w*\b|` +
 	`\b(?:in range|within range|out of range|too far|nearby|close enough)\b[^.?!]{0,30}\b(?:loot|roll|rolls|rolling)\b|\b(?:loot|rolls?|rolling)\b[^.?!]{0,30}\b(?:in range|within range|out of range|too far)\b`)
 
 // lootRuleFact says the data holds no group loot rule.
