@@ -668,7 +668,8 @@ func Mentioned(ds store.DataStore, qx *questie.Index, text string) string {
 		}
 		names[p.Name] = true
 		n := strings.ToLower(plain.Replace(p.Name))
-		if strings.Contains(hay, " "+n+" ") && len(n) > len(longest) {
+		// "Gnomeregan's entrance" names the instance as "Gnomeregan" does: a name with a possessive s is the same name
+		if (strings.Contains(hay, " "+n+" ") || strings.Contains(hay, " "+n+"s ")) && len(n) > len(longest) {
 			longest = p.Name
 		}
 		fields := strings.Fields(n)
