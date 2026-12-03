@@ -1029,11 +1029,17 @@ func LimitFacts(text string) string {
 		if tp.about == raceClassAccessAsk && classGearAsk.MatchString(text) && !raceNameWord.MatchString(text) {
 			continue // which classes can wear plate, use a shield or dual wield is the weapon and armor rules', no race and class pairing
 		}
+		if tp.about == raceClassAccessAsk && itemInBrackets.MatchString(text) && !raceNameWord.MatchString(text) {
+			continue // which classes can use a linked [item] is the item's own class limit, no race and class pairing
+		}
 		if tp.about == raceClassAccessAsk && mitigationAsked(text) {
 			continue // which classes can block, parry or dodge is the mitigation line's, no race and class pairing
 		}
 		if (tp.about == stackSizeAsk || tp.about == combatRatingAsk) && resistGuideAsk(text) && (tp.about == stackSizeAsk || resistRuleAsked(text)) {
 			continue // to stack a resistance or what it does to a spell hit is the resistance lines' question, no item stack or rating
+		}
+		if tp.about == stackSizeAsk && setBonusAsk.MatchString(text) {
+			continue // whether two sets' bonuses stack is the item set line's, no item stack size
 		}
 		if tp.about == stackSizeAsk && combatRatingAsk.MatchString(text) {
 			continue // to stack hit or crit is a stat question, no item stack
@@ -1165,7 +1171,8 @@ var rareNotCreature = regexp.MustCompile(`(?i)\brare (?:quality|items?|gear|weap
 
 // setBonusAsk is a question about what an item set gives: its bonus, the piece counts that unlock one, or its tier.
 var setBonusAsk = regexp.MustCompile(`(?i)\bset bonus(?:es)?\b|\bset effects?\b|\b(?:\d|two|three|four|five|six|eight)[- ]?(?:piece|pieces|pc|pcs)\b|\bpieces?\b.{0,30}\b(?:bonus(?:es)?|unlock\w*|gives?|grants?|needed|required)\b|\b(?:bonus(?:es)?)\b.{0,30}\b(?:from|of|for) (?:the |a |an )?(?:[a-z' ]{1,30} )?(?:set|armou?r set|raiment|regalia|battlegear)\b|\btier ?\d{1,2}\b|\bhow many (?:pieces?|items?|parts?)\b[^.?!]{0,60}\b(?:bonus(?:es)?|unlock\w*|activate\w*|effects?|proc\w*)\b|\b(?:bonus(?:es)?|effects?)\b[^.?!]{0,40}\b(?:pieces?|items?)\b[^.?!]{0,20}\b(?:needed|require\w*|for)\b|\bwhat does (?:the |a |an )?[a-z' ]{1,30} set (?:give|do|grant)\b|` +
-	`\b(?:where|which (?:dungeon|raid|boss|zone)|what (?:dungeon|raid|boss)|who)\b[^.?!]{0,40}\b(?:drops?|dropped|comes?|come|get|obtain|find|farm|sells?)\b[^.?!]{0,30}\b(?:set|raiment|regalia|battlegear|armou?r set)\b|\b(?:set|raiment|regalia|battlegear)\b[^.?!]{0,25}\b(?:drops?|dropped|comes? from|sold|source)\b|\b(?:best|worth|good|better)\b[^.?!]{0,25}\b(?:item |armou?r |class |tier )?sets?\b|\bsets?\b[^.?!]{0,25}\b(?:worth it|worth getting|worth farming)\b`)
+	`\b(?:where|which (?:dungeon|raid|boss|zone)|what (?:dungeon|raid|boss)|who)\b[^.?!]{0,40}\b(?:drops?|dropped|comes?|come|get|obtain|find|farm|sells?)\b[^.?!]{0,30}\b(?:set|raiment|regalia|battlegear|armou?r set)\b|\b(?:set|raiment|regalia|battlegear)\b[^.?!]{0,25}\b(?:drops?|dropped|comes? from|sold|source)\b|\b(?:best|worth|good|better)\b[^.?!]{0,25}\b(?:item |armou?r |class |tier |dungeon )?sets?\b|\bsets?\b[^.?!]{0,25}\b(?:worth (?:it|getting|farming|wearing|using|having|keeping)|best|better|good)\b|` +
+	`\bdungeon sets?(?: ?\d)?\b|\b(?:which|what) class(?:es)?\b[^.?!]{0,25}\b(?:wears?|uses?|can (?:wear|use))\b[^.?!]{0,40}\b(?:set|raiment|regalia|battlegear)\b`)
 
 // dropRateAsk is a question about a drop chance, how many kills or runs a drop takes, the odds of getting one, a guaranteed drop, or a world drop (whether any creature drops an item).
 var dropRateAsk = regexp.MustCompile(`(?i)\bworld drops?\b|\bdrop (?:rates?|chances?|tables?)\b|\b(?:guaranteed|bonus)\b.{0,20}\bdrops?\b|\bdrops?\b.{0,25}\b(?:guaranteed|every time|always)\b|\bhow (?:many|often|likely)\b.{0,30}\b(?:kills?|runs?|tries|attempts?)\b.{0,30}\bdrops?\b|\bchance\b.{0,25}\b(?:to drop|drops?|of dropping)\b|\b(?:to drop|drops?|dropping)\b.{0,25}\bchance\b|\bwhat (?:percent|percentage|%)\b.{0,30}\bdrops?\b|` +

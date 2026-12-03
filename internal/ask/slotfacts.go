@@ -20,6 +20,7 @@ var equipSlotAsk = regexp.MustCompile(`(?i)\b(?:what|which)\b[^.?!]{0,20}\b(?:sl
 	`\b(?:what|which)\b[^.?!]{0,20}\b` + slotNouns + `\b[^.?!]{0,10}\b(?:slots?|hands?)\b|` +
 	`\bhow many\b[^.?!]{0,15}\b` + slotNouns + `(?: weapon)?[ -]slots?\b|\b` + slotNouns + `(?: weapon)?[ -]slots?\b|` +
 	`\bwhere\b[^.?!]{0,25}\b(?:put|wear|equip|place|slot|go|goes|fit|fits)\b[^.?!]{0,25}\b` + slotNouns + `\b|\bwhere\b[^.?!]{0,25}\b` + slotNouns + `\b[^.?!]{0,15}\b(?:go|goes|fit|fits|equip\w*|worn|wear)\b|` +
+	`\bhow many\b[^.?!]{0,15}\b(?:rings?|trinkets?|shields?|tabards?|shirts?|cloaks?|off[- ]?hands?|relics?)\b[^.?!]{0,25}\b(?:wear|equip\w*|use|have|carry|hold|put on|at (?:once|a time))\b|` +
 	`\b(?:two|2|both|second|another|more than one)\b[^.?!]{0,10}\b(?:rings?|trinkets?|shields?|tabards?|shirts?|cloaks?|off[- ]?hands?)\b|` +
 	`\b(?:two[- ]?hand\w*|2h)\b[^.?!]{0,40}\b(?:and|with|plus)\b[^.?!]{0,20}\b(?:off[- ]?hands?|shields?)\b|\b(?:off[- ]?hands?|shields?)\b[^.?!]{0,20}\b(?:with|and|plus|alongside)\b[^.?!]{0,10}\b(?:a |an |the )?(?:two[- ]?hand\w*|2h)\b|` +
 	`\b(?:robes?)\b[^.?!]{0,20}\bchest\b|` + heldOffHandAsk)
