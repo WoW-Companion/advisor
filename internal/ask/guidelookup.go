@@ -45,10 +45,10 @@ func GuideLookup(text string) bool {
 
 // limitGuideMarks start the limit facts whose answer a guide holds where the data holds none: the size of a bag and the price of a bank slot, the key or attunement of a dungeon or raid, the
 // way into a heroic dungeon, what riding and a mount cost, the class quests that teach a spell, a pet or a mount, the skill a lock needs and when a rogue learns Pick Lock, a rogue's poisons, what a
-// bandage heals, what a food restores, what a profession tool adds, the flight paths, the hearthstone's rules, a holiday event's dates and rewards and a raid's lockout and reset.
+// bandage heals, what a food restores, what a profession tool adds, the flight paths, the hearthstone's rules, a holiday event's dates and rewards, a raid's lockout and reset and the roles a group needs.
 var limitGuideMarks = []string{"Bag and bank size:", "Dungeon keys and attunements:", "Heroic dungeon access:", "Riding and mounts:", "Class quest chains:",
 	"Lockpicking:", "Rogue poisons:", "First Aid bandages:", "Cooking fires and food effects:", "Profession tool effects:",
-	"Flight paths:", "Hearthstone:", "Holiday and world events:", "Raid lockouts and resets:"}
+	"Flight paths:", "Hearthstone:", "Holiday and world events:", "Raid lockouts and resets:", "Group roles and threat:"}
 
 // fishingGuideAsk is a question about fishing the data holds nothing on beyond a few zones' catches: the skill a zone or a catch needs, the best place, a pool, a lure or bait, a bite.
 var fishingGuideAsk = regexp.MustCompile(`(?i)\b(?:skill|levels?|pools?|spots?|where|zones?|best|bites?|bite time|lures?|baits?|bobbers?|baubles?|nightcrawlers?|catch\w*|casts?|poles?|rods?|worms?|attractors?|rare|bonus|minimum|required?|needs?)\b`)
