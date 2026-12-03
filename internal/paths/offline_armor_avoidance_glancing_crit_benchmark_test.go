@@ -133,12 +133,15 @@ func TestOfflineBenchmarkResistanceAndDiminishing(t *testing.T) {
 	cc := func(q, game string) egCase {
 		return egCase{q: q, want: []string{maCCMark, "no diminishing returns category or reset time"}, not: []string{maMark}, guide: 1, game: game, src: maDRSrc}
 	}
+	rr := func(q, game string) egCase { // the resistance rule line carries the game's rule, and the armor-laden mitigation line is not added
+		return egCase{q: q, want: []string{"Resistance rules:", "75% ceiling"}, not: []string{maMark}, guide: 1, game: game, src: maAvoidSrc, data: "the dataset holds no resistance rule", before: true}
+	}
 	no := func(q, game string, not ...string) egCase {
 		return egCase{q: q, not: append([]string{maMark}, not...), game: game, src: maQuietSrc}
 	}
 	maRun(t, "resist-diminishing-quiet", "Offline resistance, diminishing returns and the questions that are no mitigation question", []egCase{
-		maAsk("What is the resistance cap?", "a resistance lowers magic damage by a partial amount, capped by the attacker's level", maAvoidSrc, "the dataset holds no resistance rule"),
-		maAsk("How does resistance reduce damage?", "a resistance gives a chance of a partial resist", maAvoidSrc, "the dataset holds no resistance rule"),
+		rr("What is the resistance cap?", "a resistance lowers magic damage by a partial amount, capped by the attacker's level"),
+		rr("How does resistance reduce damage?", "a resistance gives a chance of a partial resist"),
 		cc("Do diminishing returns apply to stuns?", "stuns share a category and each stun on a player is shorter"),
 		cc("How long is the diminishing returns reset?", "the category resets after a set time without a hit"),
 		cc("How much does a second Polymorph get reduced by diminishing returns?", "the second effect on a player is shorter"),

@@ -150,7 +150,8 @@ func SpellFacts(c character.Character, ds store.DataStore, text string) string {
 	if ds == nil {
 		return ""
 	}
-	text = worldBuffText(text) // Rallying Cry of the Dragonslayer is no warrior rune ability and the Dire Maul buff is no druid's Maul
+	text = resistPotionName.ReplaceAllString(text, " resist-potion ") // a Shadow Protection Potion is no priest's Shadow Protection
+	text = worldBuffText(text)                                        // Rallying Cry of the Dragonslayer is no warrior rune ability and the Dire Maul buff is no druid's Maul
 	var out []string
 	classes := classesNamed(text)
 	if trainerNPCLevelAsk.MatchString(text) {

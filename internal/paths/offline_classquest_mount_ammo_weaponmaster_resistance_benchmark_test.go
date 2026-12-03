@@ -239,7 +239,7 @@ func TestOfflineBenchmarkResistanceGear(t *testing.T) {
 		{q: "Is there arcane resistance gear for the Ruins of Ahn'Qiraj?", side: "Alliance", class: "WARLOCK", want: []string{line, "Arcane resistance: no piece in the data at or below that level"}, guide: true, game: "the dataset lists no arcane resistance armor", src: cqResistSrc, before: true},
 		{q: "Where do I get fire resistance gear for a level 55 warrior?", side: "Horde", class: "WARRIOR", level: 55, want: []string{line, "at or below level 55"}, guide: true, game: "gear the warrior can wear at level 55", src: cqResistSrc, before: true},
 		{q: "What does the Frost Resistance Aura do?", side: "Alliance", class: "PALADIN", not: []string{line}, guide: true, game: "an aura of the paladin, no gear; the dataset holds no aura effect, so a guide page may be read", src: cqQuietSrc, before: true},
-		{q: "Which enchant gives fire resistance on a cloak?", side: "Alliance", class: "MAGE", not: []string{line}, game: "an enchant is no gear piece", src: cqQuietSrc},
-		{q: "Which shadow resistance potion should I use?", side: "Horde", class: "PRIEST", not: []string{line}, game: "a potion is no gear piece", src: cqQuietSrc},
+		{q: "Which enchant gives fire resistance on a cloak?", side: "Alliance", class: "MAGE", not: []string{line}, guide: true, game: "an enchant is no gear piece; its amount is in a guide page", src: cqQuietSrc},
+		{q: "Which shadow resistance potion should I use?", side: "Horde", class: "PRIEST", not: []string{line}, guide: true, game: "a potion is no gear piece; what it absorbs is in a guide page", src: cqQuietSrc},
 	})
 }
