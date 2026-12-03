@@ -73,7 +73,7 @@ func hbRun(t *testing.T, area, title string, cases []egCase) {
 // data holds no date.
 func TestOfflineBenchmarkSeasonDates(t *testing.T) {
 	d := func(q, game string, before bool, want ...string) egCase {
-		c := hbCase(q, "Alliance/MAGE", game, hbEventSrc, 1, before, append([]string{hbHol}, want...)...)
+		c := hbCase(q, "Alliance/MAGE", game, hbEventSrc, 1, before, append(append([]string{}, want...), hbHol)...)
 		c.data = hbNoEvent
 		return c
 	}
