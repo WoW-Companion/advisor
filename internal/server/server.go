@@ -1209,6 +1209,8 @@ func New(cfg Config) *mcp.Server {
 		text := farm.Render(item, spots, crafted, limit)
 		if len(spots) > 0 {
 			text += farm.Value(ds, id)
+		} else {
+			text += farm.Elsewhere(ds, id)
 		}
 		if len(spots) > limit {
 			spots = spots[:limit]

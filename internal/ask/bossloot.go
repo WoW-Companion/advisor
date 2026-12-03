@@ -214,10 +214,14 @@ func bossItemLine(ds store.DataStore, it names.Match, anyLinked bool) string {
 		if n, err := ds.Get("npcs", num(r["source_id"])); err == nil && n != nil && text0(n["name"]) != "" {
 			who = text0(n["name"])
 		}
-		parts = append(parts, fmt.Sprintf("%s (%d drops in %d kills reported)", who, num(r["drops"]), num(r["kills"])))
+		drops := fmt.Sprintf("%d drops", num(r["drops"]))
+		if num(r["drops"]) == 1 {
+			drops = "1 drop"
+		}
+		parts = append(parts, fmt.Sprintf("%s (%s in %d kills reported)", who, drops, num(r["kills"])))
 	}
 	var extra []string
-	for _, k := range []string{"sold by", "crafted", "object"} {
+	for _, k := range []string{"sold by", "crafted", "object", "quest reward"} {
 		if other[k] > 0 {
 			extra = append(extra, fmt.Sprintf("%d %s", other[k], k))
 		}

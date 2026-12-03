@@ -105,7 +105,9 @@ piece that needs level 40 is Need for a level 38 warrior ("your class can use it
 
 Per candidate, up to 3 sources: creatures whose level range reaches within 5 below to 3 above the
 character first, then by drop chance (drops / kills, shown as "of kills"), then by id. A candidate
-with no `loot_sources` row says "source unknown".
+with no `loot_sources` row says "source unknown". Sold by rows that name no vendor are one source that counts them ("sold by 3 vendors the data does
+not name"), so they do not use up the three. A `quest reward` row reads "a reward of the quest <title>" (the title from `quests_observed`), with no kill chance and no id.
+A drop share seen on fewer than 20 kills adds the counts ("drops 11.1% of kills (1 drop in 9 kills seen)"): it is what players saw, not the game's chance.
 
 ## Internal and placeholder items
 

@@ -19,6 +19,9 @@ through the dataset's `names.parquet` index; a dataset without it is scanned by 
   after known ones, then kind and id.
 - **Crafted** sources (a kind naming crafting, a recipe or a spell) are left out; the result says
   the item can be crafted and points to `profession_plan`.
+- An item no creature or object drops, that the dataset lists vendors or a quest for, says so after "No creature or object drops it":
+  how many vendors sell it (the dataset names none of them or their town) and that a quest rewards it. A vendor's stock and a quest
+  reward are no drop, so they are never left out of the answer.
 - `profession_plan` ends with a one-line hint to `farm_spots` when a reagent is missing.
 
 Operator check: run `farm_spots` against a real ForeverScribe capture and a built dataset.
