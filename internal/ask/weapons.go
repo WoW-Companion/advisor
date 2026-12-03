@@ -84,7 +84,13 @@ func WeaponFacts(c character.Character, ds store.DataStore, text string) string 
 	}
 	lacking := f.Lacking(c)
 	if len(lacking) == 0 {
-		return strings.TrimRight(b.String(), "\n") + namedMasterFacts(f, text, nil)
+		named := namedMasterFacts(f, text, nil)
+		if named == "" && WeaponQuestion(text) {
+			named = allMasterFacts(f, text)
+		} else if masterAsk.MatchString(text) {
+			named += masterCityGap(f, questionCity(text))
+		}
+		return strings.TrimRight(b.String(), "\n") + named
 	}
 	if !WeaponQuestion(text) {
 		var names []string
@@ -108,7 +114,11 @@ func WeaponFacts(c character.Character, ds store.DataStore, text string) string 
 		parts := masterClauses(ms)
 		fmt.Fprintf(&b, "  - %s: %s\n", f.Names[id], strings.Join(parts, "; "))
 	}
-	return strings.TrimRight(b.String(), "\n") + namedMasterFacts(f, text, lacking)
+	tail := namedMasterFacts(f, text, lacking)
+	if masterAsk.MatchString(text) {
+		tail += masterCityGap(f, questionCity(text))
+	}
+	return strings.TrimRight(b.String(), "\n") + tail
 }
 
 // masterClauses words the masters of one skill, one clause per city and price, so "Hanashi, Sayoc in Orgrimmar, Valley of Honor" is one clause.
@@ -156,6 +166,82 @@ var skillWords = map[string]*regexp.Regexp{
 	"Two-Handed Swords": regexp.MustCompile(`(?i)\b(?:two|2)[- ]?h(?:and(?:ed)?)?\s+swords?\b`),
 }
 
+// bareHandWords are the plain names of the six skills that come in a one-handed and a two-handed form; handNamed is a hand named beside a weapon.
+var bareHandWords = map[string]*regexp.Regexp{
+	"One-Handed Axes": regexp.MustCompile(`(?i)\baxes?\b`), "Two-Handed Axes": regexp.MustCompile(`(?i)\baxes?\b`),
+	"One-Handed Maces": regexp.MustCompile(`(?i)\bmaces?\b`), "Two-Handed Maces": regexp.MustCompile(`(?i)\bmaces?\b`),
+	"One-Handed Swords": regexp.MustCompile(`(?i)\bswords?\b`), "Two-Handed Swords": regexp.MustCompile(`(?i)\bswords?\b`),
+}
+var handNamed = regexp.MustCompile(`(?i)\b(?:one|two|1|2)[- ]?h(?:and(?:ed|er)?)?\b`)
+
+// masterAsk is a question about who trains weapon skills or where: a Weapon Master, a weapon trainer, where to train or learn a weapon, what a skill costs.
+var masterAsk = regexp.MustCompile(`(?i)\bweapon (?:masters?|trainers?|training|teachers?)\b|\b(?:where|who|which)\b[^.?!]{0,40}\b(?:train\w*|teach\w*|learn\w*)\b|\b(?:train\w*|learn\w*)\b[^.?!]{0,30}\b(?:from|at|with|by)\b|\b(?:how much|cost|costs|price|gold|silver)\b[^.?!]{0,30}\b(?:train\w*|learn\w*|skills?)\b`)
+
+// capitalCities are the cities a question may name a Weapon Master's city by.
+var capitalCities = []string{"Orgrimmar", "Undercity", "Thunder Bluff", "Stormwind", "Ironforge", "Darnassus"}
+
+// allMasterFacts is the faction's Weapon Masters, with the skills each teaches, for a question that asks who trains weapons or where and names no skill the list above answers: all of them, or those of
+// the city the question names (and a line saying so when the faction has none there). "" when the question is no such question or the data has no master.
+func allMasterFacts(f gear.WeaponSkillFacts, text string) string {
+	if !masterAsk.MatchString(text) || len(f.Masters) == 0 {
+		return ""
+	}
+	city := questionCity(text)
+	var b strings.Builder
+	n := 0
+	for _, m := range f.Masters {
+		if city != "" && !strings.EqualFold(m.City, city) {
+			continue
+		}
+		var skills []string
+		for i, id := range m.Skills {
+			s := f.Names[id]
+			if i < len(m.Cost) {
+				s += " (" + gear.CostText(m.Cost[i]) + ")"
+			}
+			skills = append(skills, s)
+		}
+		fmt.Fprintf(&b, "\n  - %s in %s: %s", m.Name, m.Where(), strings.Join(skills, ", "))
+		n++
+	}
+	if n == 0 {
+		return masterCityGap(f, city)
+	}
+	return "\n- Weapon Masters of the character's faction" + map[bool]string{true: " in " + city, false: ""}[city != ""] + " and what each teaches (a master teaches no skill the class cannot learn; never the class trainer):" + b.String()
+}
+
+// masterCityGap is the line for a city the question names that has no Weapon Master of the character's faction (Stormwind, asked by a Horde character): where the faction's masters stand.
+func masterCityGap(f gear.WeaponSkillFacts, city string) string {
+	cities := map[string]bool{}
+	var names []string
+	for _, m := range f.Masters {
+		if strings.EqualFold(m.City, city) {
+			return ""
+		}
+		if !cities[m.City] {
+			cities[m.City] = true
+			names = append(names, m.City)
+		}
+	}
+	if city == "" || len(names) == 0 {
+		return ""
+	}
+	sort.Strings(names)
+	return "\n- The game data lists no Weapon Master of the character's faction in " + city + "; its Weapon Masters stand in " + strings.Join(names, ", ") + ". Name no master or price for " + city + "."
+}
+
+// questionCity is the capital a question names, "" when none.
+func questionCity(text string) string {
+	t := strings.ToLower(text)
+	city := ""
+	for _, c := range capitalCities {
+		if wordIn(t, strings.ToLower(c)) {
+			city = c
+		}
+	}
+	return city
+}
+
 // namedMasterFacts is the Weapon Masters of the faction for each weapon skill the question names that the list above does not already give: a skill the character already has, or one
 // its class cannot learn (a question about another class's weapon, or "who teaches bows"). The masters are the dataset's, not the class's: any class that may learn the skill trains
 // there. "" when the question names no such skill or the data has no master for it.
@@ -166,7 +252,12 @@ func namedMasterFacts(f gear.WeaponSkillFacts, text string, listed []int64) stri
 	}
 	var ids []int64
 	for id, name := range f.Names {
-		if re := skillWords[name]; re != nil && !done[id] && re.MatchString(text) {
+		re := skillWords[name]
+		if re == nil || done[id] {
+			continue
+		}
+		// "swords", "axes" or "maces" with no hand named ask for the one-handed and the two-handed skill alike
+		if re.MatchString(text) || bareHandWords[name] != nil && bareHandWords[name].MatchString(text) && !handNamed.MatchString(text) {
 			ids = append(ids, id)
 		}
 	}
