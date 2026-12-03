@@ -14,7 +14,7 @@ import (
 
 // spellLevelAsk is the wording of a question about when a class gets an ability or a rank: a level, a rank, learning, training or teaching it, or "when" it is had. A spell
 // name in the question alone is no such question ("the best Frostbolt rotation").
-var spellLevelAsk = regexp.MustCompile(`(?i)\b(?:levels?|lvl|ranks?|learn\w*|train\w*|teach\w*|unlock\w*|available|when (?:do|does|can|will|would|should|did)|how many)\b`)
+var spellLevelAsk = regexp.MustCompile(`(?i)\b(?:levels?|lvl|ranks?|learn\w*|train\w*|teach\w*|unlock\w*|available|when (?:do|does|can|will|would|should|did)|how many)\b|\b(?:how|where)\b[^.?!]{0,20}\b(?:get|obtain|acquire)\b`)
 
 // spellRankNumber is the rank a question names in digits: "rank 3", "3rd rank".
 var spellRankNumber = regexp.MustCompile(`(?i)\brank\s*(\d{1,2})\b|\b(\d{1,2})(?:st|nd|rd|th)\s+rank\b`)
