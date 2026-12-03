@@ -176,7 +176,7 @@ var specChoiceAsk = regexp.MustCompile(`(?i)\b(?:armou?rsmith\w*|weaponsmith\w*|
 	`(?:gnomish|goblin)\b.{0,40}\bengineer\w*|engineer\w*\b.{0,40}\b(?:gnomish|goblin)|(?:gnomish|goblin) or (?:gnomish|goblin)|` +
 	`special(?:iz|is)\w+\b.{0,40}\b(?:blacksmith\w*|leatherwork\w*|alchem\w*|tailor\w*|enchant\w*|transmut\w*|mooncloth)|(?:blacksmith\w*|leatherwork\w*|alchem\w*|tailor\w*|enchant\w*)\b.{0,40}\bspecial(?:iz|is)\w+|` +
 	`(?:potion|elixir|transmutation) master\w*|(?:mooncloth|shadoweave|spellfire) tailor\w*|` +
-	`\bwhich\b.{0,15}\bengineer\w* special(?:iz|is)\w+|engineer\w* special(?:iz|is)\w+\b.{0,30}\b(?:pick|choose|choice|go for)|` +
+	`\bwhich engineer\w* special(?:iz|is)\w+\b.{0,25}\b(?:should|pick|choose|best|better)|engineer\w* special(?:iz|is)\w+\b.{0,30}\b(?:pick|choose|choice|go for)|` +
 	`special(?:iz|is)\w+\b.{0,30}\b(?:artisan|expert|journeyman)|\b(?:artisan|expert|journeyman)\b.{0,30}\bspecial(?:iz|is)\w+)\b`)
 
 var engineeringSpec = regexp.MustCompile(`(?i)\bengineering specializations?\b`)
