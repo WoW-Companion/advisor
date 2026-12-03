@@ -535,3 +535,36 @@ func TestLimitFactsFishAndBandageWordsAreNoOtherTopic(t *testing.T) {
 		}
 	}
 }
+
+func TestLimitFactsSharedWordsAreNoOtherTopic(t *testing.T) {
+	for _, tc := range []struct{ q, not string }{
+		{"can I buy the Hot Wolf Ribs recipe?", "Riding and mounts:"},
+		{"how much does Tender Wolf Steak cost?", "Riding and mounts:"},
+		{"can I buy Heavy Kodo Stew from a vendor?", "Riding and mounts:"},
+		{"at what level do I learn Wyvern Sting?", "Flight paths:"},
+		{"what fishing level do I need to fish in Tanaris?", "Zone levels:"},
+	} {
+		if got := LimitFacts(tc.q); strings.Contains(got, tc.not) {
+			t.Errorf("LimitFacts(%q) has %q", tc.q, tc.not)
+		}
+	}
+	for _, tc := range []struct{ q, want string }{
+		{"can I buy a ram?", "Riding and mounts:"}, {"which races get the Kodo?", "Riding and mounts:"},
+		{"where is the wyvern master in Orgrimmar?", "Flight paths:"}, {"what level is Tanaris for?", "Zone levels:"},
+	} {
+		if got := LimitFacts(tc.q); !strings.Contains(got, tc.want) {
+			t.Errorf("LimitFacts(%q) lacks %q", tc.q, tc.want)
+		}
+	}
+}
+
+func TestProfTrainerOfHowCanILearn(t *testing.T) {
+	for q, want := range map[string]string{
+		"How can I learn First Aid in Thunder Bluff?": "First Aid", "Can I learn Cooking in Darnassus?": "Cooking", "How do I learn fishing?": "Fishing",
+		"How do I learn alchemy recipes?": "", "How do I level first aid?": "",
+	} {
+		if got := profTrainerOf(q); got != want {
+			t.Errorf("profTrainerOf(%q) = %q, want %q", q, got, want)
+		}
+	}
+}

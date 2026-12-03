@@ -89,6 +89,9 @@ const dungeonKeyFact = "Dungeon keys and attunements: the game data holds no key
 // heroicAbility is a warrior or paladin ability whose name carries "heroic": no dungeon mode.
 var heroicAbility = regexp.MustCompile(`(?i)\bheroic (?:strike|throw|leap|presence|bearing|fury|rank)\b`)
 
+// wyvernSting is a hunter spell, no wyvern flight: the flight line's "wyvern" must not read it.
+var wyvernSting = regexp.MustCompile(`(?i)\bwyvern stings?\b`)
+
 // heroicAccessAsk is a question about getting into a heroic dungeon: the level, reputation standing or key it needs, how it is unlocked, which dungeons have one.
 var heroicAccessAsk = regexp.MustCompile(`(?i)\bheroics?\b[^.?!]{0,60}\b(?:unlock\w*|access\w*|enter\w*|entry|requir\w*|need\w*|keys?|reputation|rep|honou?red|revered|exalted|friendly|open\w*|attun\w*|qualif\w*|available|levels?|tokens?)\b|` +
 	`\b(?:unlock\w*|access\w*|enter\w*|entry|requir\w*|need\w*|keys?|reputation|rep|honou?red|revered|exalted|attun\w*|qualif\w*|levels?|open\w*|tokens?)\b[^.?!]{0,60}\bheroics?\b|\bwhich (?:dungeons?|instances?)\b[^.?!]{0,30}\bheroics?\b`)
@@ -116,9 +119,12 @@ var (
 		regexp.MustCompile(`(?i)\b(?:costs?|prices?|how much|buy|buying|purchase|purchasing|sold|sells?)\b[^.?!]{0,30}\b` + mountKind + `\b`),
 		regexp.MustCompile(`(?i)\b` + mountKind + `\b[^.?!]{0,30}\b(?:costs?|prices?|how much|cost)\b`),
 		regexp.MustCompile(`(?i)\b(?:get|obtain|find|learn)\b[^.?!]{0,20}\b(?:horses?|skeletal horses?|stallions?|palominos?|mares?|mechanostriders?|striders?)\b`),
+		regexp.MustCompile(`(?i)\b(?:which|what) (?:races?|factions?)\b[^.?!]{0,30}\b` + mountKind + `\b`),
 	}
 	mountPossessive = regexp.MustCompile(`(?i)\b` + mountKind + `'s?\b`)
-	ridingPetWords  = regexp.MustCompile(`(?i)\b(?:pets?|tam(?:e|es|ed|ing)|feed\w*|food|diet|beast mastery|stables?|stabled)\b`)
+	// mountFoodName is a dish or a part of a beast that carries a mount's name (Hot Wolf Ribs, Tender Wolf Steak, Roast Raptor, Heavy Kodo Stew, Wolf Meat): no mount is asked.
+	mountFoodName  = regexp.MustCompile(`(?i)\b(?:(?:hot|tender|lean|spiced|charred|roast(?:ed)?|smoked|grilled|baked|boiled|barbecued|crispy|tough|heavy|cooked|raw) )?` + mountKind + ` (?:meat|ribs?|steaks?|chops?|stew|flesh|liver|haunch|bites?|rump|roast|jerky|brisket|pie|sausage|hides?|pelts?|leather|claws?|fangs?|tails?|hearts?|eggs?|feathers?)\b|\b(?:hot|tender|lean|spiced|charred|roast(?:ed)?|barbecued|heavy|tough) ` + mountKind + `\b`)
+	ridingPetWords = regexp.MustCompile(`(?i)\b(?:pets?|tam(?:e|es|ed|ing)|feed\w*|food|diet|beast mastery|stables?|stabled)\b`)
 )
 
 // ridingMoreAsk is a mount-kind question the riding line answers.
@@ -126,7 +132,7 @@ func ridingMoreAsk(text string) bool {
 	if ridingPetWords.MatchString(text) {
 		return false
 	}
-	text = mountPossessive.ReplaceAllString(text, " ") // a ram's horn is no ram
+	text = mountFoodName.ReplaceAllString(mountPossessive.ReplaceAllString(text, " "), " ") // a ram's horn is no ram, and Hot Wolf Ribs are no wolf
 	for _, re := range ridingMore {
 		if re.MatchString(text) {
 			return true
@@ -767,7 +773,7 @@ var potionStack = regexp.MustCompile(`(?i)\bstack\w*\b.{0,30}\b(?:with|together|
 // holiday events, weather and time of day, quest XP rewards, elite and group quests, a quest's minimum level, escort and timed quests, quests that start from an item, race, class and faction limits on quests, zone levels, a hunter's pet diet, abilities and taming, boss abilities, raid lockouts, dungeon difficulty, group roles and threat, battlegrounds, honor ranks and honor mechanics, PvP rank pieces and insignia, world bosses, travel times, race and class combinations and faction access, content phases, releases and expansion cutoffs, riding and mounts, class trainer prices, racial traits, capital city services, faction leaders, class reagents, soul shards, totems and summoning rituals, bandage and anti-venom effects, lockpicking, cooking fires and food effects and macros, for a question that asks about one. "" for any other question.
 func LimitFacts(text string) string {
 	text = mailArmor.ReplaceAllStringFunc(rainOfFire.ReplaceAllString(valleyOfHonor.ReplaceAllString(rockscaleCod.ReplaceAllString(text, " rockscale-fish "), " "), " "), func(m string) string { return strings.ReplaceAll(m, "mail", "chainarmor") })
-	text = heroicAbility.ReplaceAllString(text, " ")
+	text = wyvernSting.ReplaceAllString(heroicAbility.ReplaceAllString(text, " "), " ")
 	if clothBagCraftAsk.MatchString(text) {
 		text = clothBag.ReplaceAllString(text, " ") // the thread of a Runecloth Bag is the recipe rows', no bag size question
 	}
