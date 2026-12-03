@@ -187,7 +187,11 @@ var uniqueAsk = regexp.MustCompile(`(?i)\bunique(?:-equipped)?\b|\bonly one\b.*\
 
 // vendorRulesAsk is a question about a vendor's rules rather than one item's price: buying an item back, a reputation discount, whether every vendor charges the same, or a vendor's stock and restock.
 var vendorRulesAsk = regexp.MustCompile(`(?i)\bbuy ?back\b|\b(?:vendors?|merchants?)\b.{0,40}\b(?:discounts?|cheaper|restock\w*|re-?stock\w*|run out|stock)\b|\b(?:discounts?|cheaper)\b.{0,30}\b(?:vendors?|merchants?|reputation|honou?red|friendly|revered|exalted)\b|` +
-	`\b(?:buy|sell|vendor)(?: price)?\b.{0,30}\b(?:price|prices)\b.{0,30}\b(?:same|differ\w*|change\w*|vary|varies|reputation|standing)\b|\bsame price\b.{0,30}\b(?:vendors?|merchants?|everywhere)\b|\b(?:vendors?|merchants?)\b.{0,20}\b(?:same|differ\w*) prices?\b`)
+	`\b(?:buy|sell|vendor)(?: price)?\b.{0,30}\b(?:price|prices)\b.{0,30}\b(?:same|differ\w*|change\w*|vary|varies|reputation|standing)\b|\bsame price\b.{0,30}\b(?:vendors?|merchants?|everywhere)\b|\b(?:vendors?|merchants?)\b.{0,20}\b(?:same|differ\w*) prices?\b|` +
+	`\brepurchas\w+\b|\b(?:undo|reverse|revert|take back|get back|recover|reclaim|re-?buy)\b[^.?!]{0,40}\b(?:sold|sell\w*|sale|vendor\w*|merchants?)\b|\b(?:sold|sell|selling|vendored)\b[^.?!]{0,40}\b(?:by mistake|by accident|accidentally|get (?:it|them|that|this) back|buy (?:it|them|that|this) back|take (?:it|them|that|this) back)\b`)
+
+// buybackWords make a question one about a vendor's buyback, not the size of a stack: how many items a vendor keeps for it is that line's.
+var buybackWords = regexp.MustCompile(`(?i)\bbuy ?back\b|\brepurchas\w+\b`)
 
 // vendorRulesFact says the data holds one buy and sell price per item and no vendor rule.
 const vendorRulesFact = "Vendor rules: the game data holds one buy price and one sell price for an item (items.buy_price, items.sell_price) and the price a vendor row lists, and whether stock was seen limited; it holds no buyback rule (how many items or how long a vendor keeps a sold item), no reputation discount (what a standing takes off a price), no restock time or stock count, and no rule on which vendors charge a different price. Say so; give no buyback window, discount percentage or restock time from memory."
@@ -302,7 +306,8 @@ var racialAsk = regexp.MustCompile(`(?i)\bracials?\b|\b(race|races)\b.{0,25}\b(b
 var stackSizeAsk = regexp.MustCompile(`(?i)\bstack(s|ed|ing|able)?\b|\bhow many\b.*\b(carry|hold|fit)\b|\bhow many\b.{0,40}\b(?:in|per|to) (?:one|a|each|every|the) (?:bag )?(?:slot|stack)\b`)
 
 // mailAsk is a question about the post: what a mail holds, costs, takes, keeps, who it can go to and where it can be read.
-var mailAsk = regexp.MustCompile(`(?i)\b(mail|mailbox|mails|postage|cod)\b.*\b(attach\w*|limit|expire\w*|days?|cost|fee|postage|cod|how many|max\w*|return\w*|stay|stays|kept|keep|last|lasts|held|wait|sent|send|sending|arrive|arrives|delay|delivered|delivery|gold|money|soulbound|bound)\b|\b(attach\w*|postage|cod)\b.*\bmail|\b(send|sending|sent|attach\w*)\b.{0,30}\b(through|by|via|in|with) (the )?(mail|mailbox)\b` + "|" + mailMoreAsk)
+var mailAsk = regexp.MustCompile(`(?i)\b(mail|mailbox|mails|postage|cod)\b.*\b(attach\w*|limit|expire\w*|days?|cost|fee|postage|cod|how many|max\w*|return\w*|stay|stays|kept|keep|last|lasts|held|wait|sent|send|sending|arrive|arrives|delay|delayed|late|slow|hours?|instant\w*|immediately|delivered|delivery|gold|money|soulbound|bound|bind on pickup|bop|bind on equip|boe)\b|\b(attach\w*|postage|cod)\b.*\bmail|\b(send|sending|sent|attach\w*)\b.{0,70}\b(through|by|via|in|with) (the )?(mail|mailbox)\b|` +
+	`\b(?:return\w*|bounce|refuse|decline|delete|collect\w*|retrieve|retrieving|receive|receiving|withdraw\w*)\b[^.?!]{0,25}\b(?:mail|mails|mailbox)\b` + "|" + mailMoreAsk)
 
 // mailMoreAsk is the rest of the mail questions: who a mail may go to (the other faction, an alt, another realm), what it costs to send, cash on delivery, where a mailbox can be read
 // and how many mails a mailbox holds.
@@ -312,14 +317,36 @@ const mailMoreAsk = `\b(?:mail|mails|mailbox|mailing|postage)\b[^.?!]{0,50}\b(?:
 // mailCapacityAsk is how many mails a mailbox holds: not the size of a stack.
 var mailCapacityAsk = regexp.MustCompile(`(?i)\b(?:mails?|letters?|mailbox|inbox)\b[^.?!]{0,40}\b(?:hold|holds|fit|fits|capacity|full|carry)\b`)
 
+// bankGoldAsk is a question about gold in the bank: whether it holds money, or a limit on it.
+const bankGoldAsk = `\bbanks?\b[^.?!]{0,30}\b(?:gold|money|silver|copper|coins?)\b|\b(?:gold|money|silver|copper|coins?)\b[^.?!]{0,30}\b(?:in|into|to|from|inside) (?:the |my |a )?banks?\b`
+
 // bankRulesAsk is a question about what the bank may be used for: who can reach it and where, what it refuses, and whether characters share it. The guild bank is a gold and fees question.
-var bankRulesAsk = regexp.MustCompile(`(?i)\b(?:banks?|bankers?)\b[^.?!]{0,60}\b(?:access\w*|shar\w*|account|alts?|other characters?|my characters?|every character|any (?:city|town|inn|capital)|anywhere|everywhere|quest items?|soulbound|bind on pickup|reach|unlock\w*|requires?|required)\b|\b(?:access\w*|shar\w*|reach|unlock\w*|open)\b[^.?!]{0,50}\b(?:my |the |a )?banks?\b|\b(?:can|could|may|am i able|is it possible)\b[^.?!]{0,40}\b(?:quest items?|soulbound(?: items?)?|bind on pickup|ammo|reagents?)\b[^.?!]{0,30}\b(?:in|into|to|from) (?:the |my |a )?banks?\b`)
+var bankRulesAsk = regexp.MustCompile(`(?i)` + bankGoldAsk + `|\b(?:banks?|bankers?)\b[^.?!]{0,60}\b(?:access\w*|shar\w*|account|alts?|other characters?|my characters?|every character|any (?:city|town|inn|capital)|anywhere|everywhere|quest items?|soulbound|bind on pickup|reach|unlock\w*|requires?|required)\b|\b(?:access\w*|shar\w*|reach|unlock\w*|open)\b[^.?!]{0,50}\b(?:my |the |a )?banks?\b|\b(?:can|could|may|am i able|is it possible)\b[^.?!]{0,40}\b(?:quest items?|soulbound(?: items?)?|bind on pickup|ammo|reagents?)\b[^.?!]{0,30}\b(?:in|into|to|from) (?:the |my |a )?banks?\b`)
 
 // guildBankWords is cut from a question before the bank rules are matched: the guild bank is the gold and fees line's.
+var bankGoldRE = regexp.MustCompile(`(?i)` + bankGoldAsk)
+
 var guildBankWords = regexp.MustCompile(`(?i)\bguild[- ]banks?\b`)
 
 // bankRulesFact says the data holds no bank rule.
 const bankRulesFact = "Bank rules: the game data holds no bank rule: not what the bank stores or refuses (quest items, soulbound items, ammo, reagents, gold), not which cities or inns have a banker, not whether characters share it or where it can be reached, and no unlock level. Say so; give no rule from memory. What the data does hold is an item's binding, and the capture lists the bank's own items."
+
+// guildRulesAsk is a question about a guild's rules: what a charter costs and how many signatures it takes, how to start, join, leave or disband a guild, its size, ranks and tabard, and the guild bank.
+var guildRulesAsk = regexp.MustCompile(`(?i)\bguild[- ](?:banks?|vaults?|charters?|tabards?|petitions?)\b|\b(?:charters?|petitions?)\b[^.?!]{0,40}\b(?:guilds?|signatures?|signers?|sign\w*|cost|price|buy|sold|vendor|level|requirements?)\b|\b(?:signatures?|signers?|sign\w*)\b[^.?!]{0,30}\b(?:charter|petition)\b|` +
+	`\b(?:create|creating|make|making|start|starting|found|founding|form|forming|set up|setting up|register|disband\w*|leave|leaving|quit|join|joining|rename|renaming|invite|inviting|kick\w*|promote|promoting|demote)\b[^.?!]{0,25}\bguilds?\b|` +
+	`\bguilds?\b[^.?!]{0,30}\b(?:members?|ranks?|size|limits?|max\w*|how many|cost|costs|level|perks?|names?|requirements?|signatures?|permissions?|roster)\b|\bhow (?:much|many)\b[^.?!]{0,30}\b(?:to|for)\b[^.?!]{0,20}\bguilds?\b|\b(?:members?|players?|people)\b[^.?!]{0,30}\b(?:a|one|my|the|each) guilds?\b|\b(?:in|of|join|joined) (?:two|2|more than one|multiple|several|another|a second|different) guilds?\b`)
+
+// guildRulesFact says the data holds no guild rule.
+const guildRulesFact = "Guild: the game data holds no guild rule: not what a guild charter costs, how many signatures or what level it needs, how a guild is started, joined, left or disbanded, its size, ranks or permissions, and no guild bank (its tabs, slots, deposits or withdrawal limits). Say so; give no figure from memory. What the data does hold is an item row for a guild tabard (its price and binding) when the question names it."
+
+// tradeWindowAsk is a question about the trade window between two players: its slots, the gold and items it takes, the range, the other faction, and what may be traded once bound.
+var tradeWindowAsk = regexp.MustCompile(`(?i)\btrade (?:window|slots?)\b|\b(?:trade|trading)\b.*\b(?:how many|limit|max\w*|slots?|gold|distance|range)\b|` +
+	`\btrad(?:e|ing|ed)\b[^.?!]{0,40}\b(?:other faction|opposite faction|enemy faction|different faction|cross-?faction|horde|alliance|close|near|far|away|more than \d+|\d+ items|items? at once|at once)\b|` +
+	`\b(?:bind on equip|boe|bound on equip)\b[^.?!]{0,40}\btrad\w*\b|\btrad(?:e|ing|ed|eable|able)\b[^.?!]{0,40}\b(?:bind on equip|boe)\b|` +
+	`\btrad(?:e|ing)\b[^.?!]{0,20}\b(?:items?|gold|money|gear) (?:to|with) (?:another|a|an|other|my|someone|somebody)\b|\bhow (?:do|can|to) (?:i|you|we)(?: to)? trade\b|\b(?:close|near|far|distance|range)\b[^.?!]{0,30}\btrad(?:e|ing)\b`)
+
+// tradeNotWindow is cut from a question before the trade window is matched: the trade chat channel, trade skills and trade goods are no window between two players.
+var tradeNotWindow = regexp.MustCompile(`(?i)\btrade ?(?:chat|channels?|skills?|goods|districts?|quarters?|prince|zone)\b|\btradeskills?\b`)
 
 // weaponRankAsk is a question about how far a weapon skill goes or how it rises: its cap at a level, how to raise it, how many points it has. Which skills a class learns and where is the Weapon Master facts' question.
 var weaponRankAsk = regexp.MustCompile(`(?i)\bweapon skills?\b[^.?!]{0,40}\b(?:cap|capped|max|maximum|limit|ranks?|points?|raise|increase|improve|levels? (?:up|by)|leveling|levelling|go(?:es)? up|gains?|skill-?ups?|progress\w*)\b|` +
@@ -360,6 +387,7 @@ var limitTopics = []struct {
 	{mailAsk,
 		"Mail: the game data holds no mail rules (items per mail, postage, cash on delivery, how long a mail is kept). Say so; give no figure from memory. What the data does hold is an item's binding, which decides whether it can be mailed at all."},
 	{bankRulesAsk, bankRulesFact},
+	{guildRulesAsk, guildRulesFact},
 	{auctionAsk,
 		"Auction House: the game data holds no Auction House prices, deposit, cut, listing duration, listing limit, bid or buyout rule, or which factions share a house. Say so; name no price, fee, percentage or number of hours from memory. What the data does hold is an item's binding and quality, which decide whether it can be listed."},
 	{goldMaking,
@@ -376,7 +404,7 @@ var limitTopics = []struct {
 		"Gold targets: the game data holds no gold target, budget or savings goal for a level, a mount, riding, bags or gear. Say so; give no figure from memory. What it does hold is what a vendor charges for an item, what the player's own trainer showed for a spell, and what the character carries now."},
 	{gearCheckpointAsk,
 		"Gear checkpoints: the game data holds no target gear, item level or stat total a character should have at a level or before a dungeon. Say so; give no list of what to wear by a level from memory. What it holds is each item's required level, slot, quality and stats and where it drops or is sold: judge the character's own gear only by the upgrades the facts list."},
-	{regexp.MustCompile(`(?i)\btrade (window|slots?)\b|\b(trade|trading)\b.*\b(how many|limit|max\w*|slots?|gold|distance|range)\b`),
+	{tradeWindowAsk,
 		"Trade window: the game data holds no trade window rules (items or gold per trade, range). Say so; give no figure from memory. What the data does hold is an item's binding, which decides whether it can be traded."},
 	{lootRuleAsk, lootRuleFact},
 	{regexp.MustCompile(`(?i)\b(battlegrounds?|bgs?|wsg|av|ab|warsong gulch|arathi basin|alterac valley)\b|\b[1-6]0 ?(?:-|to) ?[1-6]9 brackets?\b`),
@@ -605,7 +633,7 @@ var goldMaking = regexp.MustCompile(`(?i)\b(make|making|makes|earn|earning|earns
 const respecCostAsk = `\b(?:reset\w*|unlearn\w*|retrain\w*|refund\w*|reallocat\w*|re-allocat\w*|wip\w*)\b.{0,25}\b(?:talents?|talent points?|specs?|build)\b.{0,60}\b(?:costs?|price|how much|gold|silver|expensive|fees?|pay)\b|\b(?:costs?|price|how much|gold|silver|expensive|fees?|pay)\b.{0,60}\b(?:reset\w*|unlearn\w*|retrain\w*|refund\w*|reallocat\w*|re-allocat\w*|wip\w*)\b.{0,25}\b(?:talents?|talent points?|specs?|build)\b|\b(?:talents?|talent points?)\b.{0,15}\b(?:reset|respec)\w*\b.{0,20}\b(?:costs?|price|fees?|gold)\b`
 
 // auctionAsk is a question about the Auction House's rules: the deposit, the cut, how long a listing runs, how many may be posted, a bid or buyout, who shares a house, what may be listed.
-var auctionAsk = regexp.MustCompile(`(?i)\b(auction|auctions|auction house|auction houses|ah)\b.*\b(deposits?|fees?|cuts?|taxe?s?|durations?|hours?|how long|listing|listings|limits?|max\w*|price|prices|worth|cost|much|many|expire\w*|sell|sells|selling|sold|list|post\w*|refund\w*|cancel\w*|share\w*|neutral|both factions?|opposite faction|profit\w*|margin|undercut\w*|bid|bids|buyout)\b|\b(deposits?|fees?|cuts?|taxe?s?|durations?|hours?|how long|listing|listings|limits?|max\w*|price|prices|worth|cost|much|many|expire\w*|sell|sells|selling|sold|list|post\w*|refund\w*|cancel\w*|share\w*|neutral|profit\w*|margin|undercut\w*|bid|bids|buyout)\b.*\b(auction|auctions|auction house|auction houses|ah)\b|\bbuy ?outs?\b|\b(?:starting|minimum|min) bids?\b|\bdeposits?\b[^.?!]{0,40}\b(?:refund\w*|returned?|get back|forfeit\w*)\b|\b(?:refund\w*|get back)\b[^.?!]{0,30}\bdeposits?\b|\b(?:auction houses?|ah)\b[^.?!]{0,40}\b(?:booty bay|gadgetzan|everlook|ratchet|goblin|neutral|anywhere|any (?:city|town|capital)|every (?:city|town|capital)|all (?:cities|towns|capitals)|other (?:cities|towns|capitals))\b|\b(?:booty bay|gadgetzan|everlook|ratchet|goblin|neutral)\b[^.?!]{0,40}\b(?:auction houses?|ah)\b`)
+var auctionAsk = regexp.MustCompile(`(?i)\b(auction|auctions|auction house|auction houses|ah)\b.*\b(takes?|percent\w*|charg\w+|commission|keeps?|deposits?|fees?|cuts?|taxe?s?|durations?|hours?|how long|listing|listings|limits?|max\w*|price|prices|worth|cost|much|many|expire\w*|sell|sells|selling|sold|list|post\w*|refund\w*|cancel\w*|share\w*|neutral|both factions?|opposite faction|profit\w*|margin|undercut\w*|bid|bids|buyout)\b|\b(takes?|percent\w*|charg\w+|commission|deposits?|fees?|cuts?|taxe?s?|durations?|hours?|how long|listing|listings|limits?|max\w*|price|prices|worth|cost|much|many|expire\w*|sell|sells|selling|sold|list|post\w*|refund\w*|cancel\w*|share\w*|neutral|profit\w*|margin|undercut\w*|bid|bids|buyout)\b.*\b(auction|auctions|auction house|auction houses|ah)\b|\bbuy ?outs?\b|\b(?:starting|minimum|min) bids?\b|\bdeposits?\b[^.?!]{0,40}\b(?:refund\w*|returned?|get back|forfeit\w*)\b|\b(?:refund\w*|get back)\b[^.?!]{0,30}\bdeposits?\b|\b(?:auction houses?|ah)\b[^.?!]{0,40}\b(?:booty bay|gadgetzan|everlook|ratchet|goblin|neutral|anywhere|any (?:city|town|capital)|every (?:city|town|capital)|all (?:cities|towns|capitals)|other (?:cities|towns|capitals))\b|\b(?:booty bay|gadgetzan|everlook|ratchet|goblin|neutral)\b[^.?!]{0,40}\b(?:auction houses?|ah)\b`)
 
 // xpLevelAsk is a question about the experience a level needs or a kill gives: the points to the next level or to a level, the total, the bar, how long the leveling takes. A quest's XP and rested XP have their own lines.
 var xpLevelAsk = regexp.MustCompile(`(?i)\b(?:xp|exp|experience)\b[^.?!]{0,40}\b(?:needed|required|requirements?|to (?:reach|get to|hit|ding|level|go|make)|per level|each level|every level|(?:a|the next|next|this) level|bar|totals?|table|curve|formula|takes?|from (?:level )?\d+|for (?:level )?\d+|to (?:level )?\d+|per (?:kill|mob|creature|monster|hour))\b|\b(?:how much|how many|what(?:'s| is)(?: the)?)\b[^.?!]{0,30}\b(?:xp|exp|experience)\b[^.?!]{0,40}\b(?:level|lvl|ding|\d{1,2})\b|\b(?:xp|exp|experience) (?:points? )?(?:per|until|till|for each) (?:level|kill|mob|creature|monster)\b|\b(?:xp|exp|experience) (?:needed|required)\b|\bhow long\b[^.?!]{0,30}\b(?:level|leveling|levelling)\b[^.?!]{0,30}\b(?:from|to|1 to|up to)\b[^.?!]{0,15}\b\d{1,2}\b`)
@@ -625,7 +653,7 @@ const repairFact = "Repair and durability: the game data holds no durability val
 // restedAsk is a question about rested XP: how it builds, what it gives, its cap, where it builds.
 var restedAsk = regexp.MustCompile(`(?i)\brested\b|\brest(?:ing)? (?:xp|exp|experience|bonus|state|bar|area|zone|pool)\b|\b(?:inns?|innkeepers?)\b.{0,40}\b(?:xp|exp|experience|bonus)\b|\b(?:xp|exp|experience)\b.{0,30}\b(?:inns?|innkeepers?)\b|\bdouble (?:xp|exp|experience)\b|\bbonus (?:xp|exp|experience)\b|\b(?:sleep\w*|resting|rest up|rested up|log(?:ging|ged)? out|offline)\b[^.?!]{0,25}\b(?:inns?|innkeepers?|cit(?:y|ies)|tavern)\b|\b(?:inns?|innkeepers?|tavern)\b[^.?!]{0,25}\b(?:sleep\w*|resting|rest up|log(?:ging|ged)? out)\b|\bsleep\w*\b[^.?!]{0,20}\b(?:in|at) an? (?:inn|tavern)\b`)
 
-// goldFees is a question about the gold cap, a repair bill, a respec or a guild bank.
+// goldFees is a question about the gold cap, a repair bill, a respec or a guild bank (the guild line holds the rest of a guild's rules).
 var goldFees = regexp.MustCompile(`(?i)\b(?:gold|silver|copper|money) (?:cap|limit)\b|\bgold cap\b|\b(max|maximum|most|limit)\b.{0,15}\b(gold|money)\b.{0,15}\b(carry|hold|have)\b|\bhow much (gold|money)\b.{0,20}\b(carry|hold)\b|\brepair\w*\b.{0,30}\b(costs?|price|fees?|bills?|how much)\b|\b(costs?|price|how much)\b.{0,30}\brepair\w*\b|\brespec\w*\b.{0,30}\b(costs?|price|how much|gold)\b|\b(costs?|price|how much)\b.{0,30}\brespec\w*\b|` + respecCostAsk + `|\bguild bank\b`)
 
 // holidayAsk is a question about a holiday or world event: one the advisor lists by name, a Darkmoon Faire, or "holiday" or "world event" words.
@@ -866,8 +894,20 @@ func LimitFacts(text string) string {
 		if tp.about == bestInSlotAsk && bestInSlotNot.MatchString(text) && !bestInSlotNamed.MatchString(text) {
 			continue // the best enchant, gem, bag or consumable is those lines' question
 		}
-		if tp.about == bankRulesAsk {
-			q = guildBankWords.ReplaceAllString(q, " ")
+		if tp.about != guildRulesAsk && tp.about != tradeWindowAsk && tp.about != goldFees {
+			q = guildBankWords.ReplaceAllString(q, " ") // the guild bank is the gold line's and the guild line's, whatever the other lines match beside it
+		}
+		if tp.about == tradeWindowAsk {
+			q = tradeNotWindow.ReplaceAllString(q, " ")
+		}
+		if tp.about == lootRuleAsk && guildRulesAsk.MatchString(text) {
+			continue // a guild charter's signatures are no roll
+		}
+		if tp.fact == bagSizeFact && bankGoldRE.MatchString(text) {
+			continue // whether the bank holds gold is the bank rules' question, not its slots
+		}
+		if tp.about == stackSizeAsk && buybackWords.MatchString(text) {
+			continue // how many items a vendor buys back is the vendor line's
 		}
 		if tp.about == xpLevelAsk && xpLevelNot.MatchString(text) {
 			continue // rested XP, a quest's XP and the like have their own lines
