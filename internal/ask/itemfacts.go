@@ -165,7 +165,7 @@ var flightPathAsk = regexp.MustCompile(`(?i)\bflight (?:paths?|masters?|points?|
 var transportSideAsk = regexp.MustCompile(`(?i)\b(boats?|zeppelins?|ferr(?:y|ies)|airships?|trams?)\b.{0,60}\b(horde|alliance|faction|neutral|both sides|either side|each side|my side|our side|other side)\b|\b(horde|alliance|faction|neutral|both sides|either side|each side|other side)\b.{0,60}\b(boats?|zeppelins?|ferr(?:y|ies)|airships?|trams?)\b|\bwhich (?:boats?|zeppelins?|ferr(?:y|ies)|airships?)\b|\bwhere (?:does|do) the (?:boats?|zeppelins?|ferr(?:y|ies)|airships?)\b.{0,30}\bgo\b`)
 
 // hearthstoneAsk is a question about the hearthstone itself: where it binds, how to change or replace it, what it does, or where it takes you.
-var hearthstoneAsk = regexp.MustCompile(`(?i)\bhearth(?:stone|stones|ing|ed)?\b|\bhome (?:location|inn|bind|point)\b|\b(?:set|change|make|move|switch) (?:my |your |this |the )?(?:home|inn)\b|\bbind(?:ing|s)? (?:me |my \w+ )?(?:at|in|to)\b[^.?!]{0,25}\b(?:inn|innkeepers?|home|town|city|capital|stormwind|ironforge|darnassus|orgrimmar|undercity|thunder bluff|goldshire|booty bay|gadgetzan|everlook|ratchet|crossroads|sentinel hill|southshore|tarren mill|menethil|auberdine|theramore|kargath|aerie peak|refuge pointe)\b|\b(?:inn|innkeepers?)\b[^.?!]{0,25}\bbind\w*\b|\bbind(?:ing)? (?:point|location|place)\b`)
+var hearthstoneAsk = regexp.MustCompile(`(?i)\bhearth(?:stone|stones|ing|ed)?\b|\bhome (?:location|inn|bind|point)\b|\b(?:set|change|make|move|switch) (?:my |your |this |the )?(?:home|inn)\b|\bbind(?:ing|s)? (?:me |my \w+ )?(?:at|in|to)\b[^.?!]{0,25}\b(?:inn|innkeepers?|home|town|city|capital|stormwind|ironforge|darnassus|orgrimmar|undercity|thunder bluff|goldshire|booty bay|gadgetzan|everlook|ratchet|crossroads|sentinel hill|southshore|tarren mill|menethil|auberdine|theramore|kargath|aerie peak|refuge pointe)\b|\b(?:inn|innkeepers?)\b[^.?!]{0,25}\bbind\w*\b|\bbind(?:ing)? (?:point|location|place)\b|\bbind(?:ing)?\b[^.?!]{0,12}\b(?:home|hearth\w*)\b|\bwhere (?:am i|is my \w+) bound\b|\bam i bound\b`)
 
 // levelMilestoneAsk is a question what a character should have done, learned or unlocked by a level: a level checklist or milestones, "what unlocks at 40", "what should I have by level 30".
 var levelMilestoneAsk = regexp.MustCompile(`(?i)\b(?:checklist|milestones?|to-?do list)\b.{0,30}\b(?:level|lvl|\d{1,2})\b|\b(?:level|lvl)\s*\d{1,2}\b.{0,20}\b(?:checklist|milestones?)\b|\bwhat\b.{0,30}\b(?:happens|changes|unlocks?|opens up|do i unlock|becomes? available|is available)\b.{0,20}\b(?:at|by|when i (?:hit|reach)|after)\b.{0,12}\d{1,2}\b|\bwhat\b.{0,25}\b(?:should i (?:already )?have(?: done)?|do i need to have(?: done)?)\b.{0,25}\b(?:by|at|before)\b.{0,12}\d{1,2}\b|\bbefore (?:level|lvl)\s*\d{1,2}\b.{0,40}\b(?:do|get|have|learn|buy|finish)\b|\banything (?:new|special)\b.{0,20}\b(?:ding|level up|next level)`)
@@ -683,7 +683,7 @@ const xpLevelFact = "Experience per level: the game data holds no experience tab
 	"The one figure to quote is the character's own XP bar in the Progress line of its facts (points earned over the points its current level needs); when that line says it was not captured, say so."
 
 // repairAsk is a question about repairing gear and the durability of an item: where a repair is done, a broken item, what happens at no durability. The cost of a repair is the gold-and-fees line's.
-var repairAsk = regexp.MustCompile(`(?i)\brepair\w*\b|\bdurabilit\w+\b|\bbroken (?:items?|gear|weapons?|armou?r|pieces?|equipment)\b|\b(?:items?|gear|weapons?|armou?r|equipment) (?:is |are |gets? |got )?(?:broken|worn out|damaged)\b|\b(?:items?|gear|weapons?|armou?r|equipment|pieces?)\b[^.?!]{0,12}\b(?:breaks?|breaking|broke|breaks down|reaches? (?:0|zero)|hits? (?:0|zero)|at (?:0|zero))\b|\b(?:breaks?|breaking|broke)\b[^.?!]{0,12}\b(?:my |the |your )?(?:items?|gear|weapons?|armou?r|equipment)\b|\b(?:0|zero|no) durability\b`)
+var repairAsk = regexp.MustCompile(`(?i)\brepair\w*\b|\bdurabilit\w+\b|\bbroken (?:items?|gear|weapons?|armou?r|pieces?|equipment)\b|\b(?:items?|gear|weapons?|armou?r|equipment) (?:is |are |gets? |got )?(?:broken|worn out|damaged)\b|\b(?:items?|gear|weapons?|armou?r|equipment|pieces?)\b[^.?!]{0,12}\b(?:breaks?|breaking|broke|breaks down|reaches? (?:0|zero)|hits? (?:0|zero)|at (?:0|zero))\b|\b(?:breaks?|breaking|broke)\b[^.?!]{0,12}\b(?:my |the |your )?(?:items?|gear|weapons?|armou?r|equipment)\b|\b(?:0|zero|no) durability\b|\b(?:gear|armou?r|items?|equipment|weapons?)\b[^.?!]{0,15}\b(?:is|are|turned|turns|went|goes|gone|looks?) red\b|\bred (?:gear|durability|items?|armou?r|icons?)\b|\barmou?rers?\b|\bweaponsmiths?\b`)
 
 const repairFact = "Repair and durability: the game data holds no durability value for an item, no repair price or rate, no list of the vendors and trainers who repair, no repair discount and no rule for what a broken item does. Say so; give no figure or percentage from memory. " +
 	"What the addon captured is the durability of the character's worn items, where it was read; when the facts hold none, say so."
@@ -1004,11 +1004,11 @@ func LimitFacts(text string) string {
 	if enchantGemAsk(text) {
 		out = append(out, enchantGemFact)
 	}
-	if zoneLevelQuestion(instanceWord.ReplaceAllString(portalSpellCity.ReplaceAllString(text, " "), " ")) { // a dungeon named is no zone: its level range is in instances
+	if !deathQuestion(text) && zoneLevelQuestion(instanceWord.ReplaceAllString(portalSpellCity.ReplaceAllString(text, " "), " ")) { // where a ghost wakes is the death line's, no zone's level // a dungeon named is no zone: its level range is in instances
 		out = append(out, zoneLevelFact)
 	}
 	out = append(out, talentRuleFacts(text)...)
-	if zoneOrderQuestion(text) {
+	if zoneOrderQuestion(text) && !deathQuestion(text) {
 		out = append(out, zoneOrderFact)
 	}
 	if deathQuestion(text) {

@@ -16,6 +16,9 @@ import (
 // name in the question alone is no such question ("the best Frostbolt rotation").
 var spellLevelAsk = regexp.MustCompile(`(?i)\b(?:levels?|lvl|ranks?|learn\w*|train\w*|teach\w*|unlock\w*|available|when (?:do|does|can|will|would|should|did)|how many)\b|\b(?:how|where)\b[^.?!]{0,20}\b(?:get|obtain|acquire)\b`)
 
+// spellHaveAsk is a question whether a class has a spell: "does a shaman have Astral Recall", "do shamans get Reincarnation". It counts only with a spell named.
+var spellHaveAsk = regexp.MustCompile(`(?i)\b(?:does|do|can|will|could)\b[^.?!]{0,30}\b(?:have|has|get|gets|know|knows)\b`)
+
 // spellRankNumber is the rank a question names in digits: "rank 3", "3rd rank".
 var spellRankNumber = regexp.MustCompile(`(?i)\brank\s*(\d{1,2})\b|\b(\d{1,2})(?:st|nd|rd|th)\s+rank\b`)
 
@@ -156,11 +159,18 @@ func SpellFacts(c character.Character, ds store.DataStore, text string) string {
 	levelsAsk, spellAsk := trainerLevelsAsk.MatchString(text), spellLevelAsk.MatchString(text) || classQuestAsk.MatchString(text)
 	lv := askedLevel(text)
 	family := spellFamilyNamed(text)
-	if !levelsAsk && !spellAsk && lv == 0 && !family {
+	haveAsk := spellHaveAsk.MatchString(text)
+	if !levelsAsk && !spellAsk && lv == 0 && !family && !haveAsk {
 		return strings.Join(out, "\n")
 	}
 	known := levelup.SpellClasses(ds)
 	names := spellsNamed(known, text)
+	if haveAsk && len(names) > 0 {
+		spellAsk = true // "does a shaman have Astral Recall" asks whether the class has the spell: its levels answer it
+	}
+	if !levelsAsk && !spellAsk && lv == 0 && !family {
+		return strings.Join(out, "\n")
+	}
 	if lv > 1 && len(names) == 0 && learnAtLevel.MatchString(text) {
 		cl := classes
 		if len(cl) == 0 && c.Class != "" {
