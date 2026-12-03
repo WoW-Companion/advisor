@@ -108,7 +108,7 @@ var travelTimesAsk = regexp.MustCompile(`(?i)\bhearth(?:stone|stones|ing|ed)?\b.
 var ridingAsk = regexp.MustCompile(`(?i)\briding\b|\b(?:flying|flight) (?:skill|training|trainers?)\b|\b(mounts?|mounted|saddles?|bridles?|steeds?|warhorse|felsteed|dreadsteed|chargers?|frostwolf howler)\b|\bcan (?:i|we|my \w+) ride (?:at|by|yet|before|until|now|already|a mount|one)\b|\b(?:learn(?:ing)?|train(?:ing)?) to ride\b|\bride (?:a |an |the |my |your )?(?:horses?|kodos?|rams?|wolf|wolves|raptors?|mechanostriders?|striders?|sabers?|nightsabers?|frostsabers?|tigers?|skeletal)\b`)
 
 // ridingFact says the data holds no riding skill, trainer or mount vendor.
-const ridingFact = "Riding and mounts: the game data holds no riding skill, riding trainer, riding training cost or level, no mount vendor or drop, and no reputation or race requirement for a mount. What it does hold is a mount item's required level and binding. Say so; give no trainer, training or gold price, riding level or reputation from memory."
+const ridingFact = "Riding and mounts: the game data holds no riding skill, riding trainer, riding training cost or level, no mount speed (what a riding skill or a mount adds to running speed), no mount vendor or drop, and no reputation or race requirement for a mount. What it does hold is a mount item's required level and binding. Say so; give no trainer, training or gold price, riding level, speed percentage or reputation from memory."
 
 // ridingMore is a racial mount named with its trainer, its vendor or its price ("the kodo trainer", "how much is the skeletal horse", "buy a mechanostrider"). A kodo, ram, wolf or raptor
 // is a hunter's pet too, so a pet, taming or feeding word keeps the question out of it (ridingPetWords).
@@ -121,6 +121,14 @@ var (
 		regexp.MustCompile(`(?i)\b(?:get|obtain|find|learn)\b[^.?!]{0,20}\b(?:horses?|skeletal horses?|stallions?|palominos?|mares?|mechanostriders?|striders?)\b`),
 		regexp.MustCompile(`(?i)\b(?:which|what) (?:races?|factions?)\b[^.?!]{0,30}\b` + mountKind + `\b`),
 	}
+	mountNamed = `(?:swift\s+(?:[a-z']+\s+){0,2}` + mountKind + `|black war (?:steeds?|kodos?|rams?|wolf|wolves|raptors?|mechanostriders?|tigers?|sabers?|nightsabers?)|(?:epic|ground|basic|slow|fast) mounts?|mounts?|mounted|riding|steeds?|` + mountKind + `)`
+	mountSpeed = []*regexp.Regexp{
+		regexp.MustCompile(`(?i)\b(?:speed|fast|faster|fastest|quicker|slower|slowest)\b[^.?!]{0,40}\b` + mountNamed + `\b`),
+		regexp.MustCompile(`(?i)\b` + mountNamed + `\b[^.?!]{0,40}\b(?:speed|fast|faster|fastest|quicker|slower|slowest)\b`),
+		regexp.MustCompile(`(?i)\b\d{2,3} ?% ?(?:mounts?|faster|speed|movement|run)`),
+		regexp.MustCompile(`(?i)\b(?:speed|faster)\b[^.?!]{0,20}\b\d{2,3} ?%|\bhow fast\b[^.?!]{0,25}\b(?:run|walk|move|ride|travel)\b|\b(?:run|running|movement|walking|mounted) speed\b`),
+	}
+	mountGhost      = regexp.MustCompile(`(?i)\b(?:ghost|spirit|corpse|wolf form|travel form|ghost wolf|cheetah|dash|sprint|sprinting|aspect of the)\b`)
 	mountPossessive = regexp.MustCompile(`(?i)\b` + mountKind + `'s?\b`)
 	// mountFoodName is a dish or a part of a beast that carries a mount's name (Hot Wolf Ribs, Tender Wolf Steak, Roast Raptor, Heavy Kodo Stew, Wolf Meat): no mount is asked.
 	mountFoodName  = regexp.MustCompile(`(?i)\b(?:(?:hot|tender|lean|spiced|charred|roast(?:ed)?|smoked|grilled|baked|boiled|barbecued|crispy|tough|heavy|cooked|raw) )?` + mountKind + ` (?:meat|ribs?|steaks?|chops?|stew|flesh|liver|haunch|bites?|rump|roast|jerky|brisket|pie|sausage|hides?|pelts?|leather|claws?|fangs?|tails?|hearts?|eggs?|feathers?)\b|\b(?:hot|tender|lean|spiced|charred|roast(?:ed)?|barbecued|heavy|tough) ` + mountKind + `\b`)
@@ -136,6 +144,13 @@ func ridingMoreAsk(text string) bool {
 	for _, re := range ridingMore {
 		if re.MatchString(text) {
 			return true
+		}
+	}
+	if !mountGhost.MatchString(text) { // a ghost's, a druid's or a shaman's own speed is no mount's
+		for _, re := range mountSpeed {
+			if re.MatchString(text) {
+				return true
+			}
 		}
 	}
 	return false
@@ -188,7 +203,9 @@ var specChoiceAsk = regexp.MustCompile(`(?i)\b(?:armou?rsmith\w*|weaponsmith\w*|
 	`special(?:iz|is)\w+\b.{0,40}\b(?:blacksmith\w*|leatherwork\w*|alchem\w*|tailor\w*|enchant\w*|transmut\w*|mooncloth)|(?:blacksmith\w*|leatherwork\w*|alchem\w*|tailor\w*|enchant\w*)\b.{0,40}\bspecial(?:iz|is)\w+|` +
 	`(?:potion|elixir|transmutation) master\w*|(?:mooncloth|shadoweave|spellfire) tailor\w*|` +
 	`\bwhich engineer\w* special(?:iz|is)\w+\b.{0,25}\b(?:should|pick|choose|best|better)|engineer\w* special(?:iz|is)\w+\b.{0,30}\b(?:pick|choose|choice|go for)|` +
-	`special(?:iz|is)\w+\b.{0,30}\b(?:artisan|expert|journeyman)|\b(?:artisan|expert|journeyman)\b.{0,30}\bspecial(?:iz|is)\w+)\b`)
+	`special(?:iz|is)\w+\b.{0,30}\b(?:artisan|expert|journeyman)|\b(?:artisan|expert|journeyman)\b.{0,30}\bspecial(?:iz|is)\w+|` +
+	`\b(?:profession|crafting|trade ?skill)s?\b.{0,30}\bspecial(?:iz|is)\w+|\bspecial(?:iz|is)\w+\b.{0,30}\b(?:professions?|crafting|trade ?skills?)|` +
+	`\b(?:unlearn\w*|forget\w*|abandon\w*|drop\w*|lose|give up)\b.{0,30}\bspecial(?:iz|is)ations?)\b`)
 
 var engineeringSpec = regexp.MustCompile(`(?i)\bengineering specializations?\b`)
 
@@ -304,6 +321,28 @@ var guildBankWords = regexp.MustCompile(`(?i)\bguild[- ]banks?\b`)
 // bankRulesFact says the data holds no bank rule.
 const bankRulesFact = "Bank rules: the game data holds no bank rule: not what the bank stores or refuses (quest items, soulbound items, ammo, reagents, gold), not which cities or inns have a banker, not whether characters share it or where it can be reached, and no unlock level. Say so; give no rule from memory. What the data does hold is an item's binding, and the capture lists the bank's own items."
 
+// weaponRankAsk is a question about how far a weapon skill goes or how it rises: its cap at a level, how to raise it, how many points it has. Which skills a class learns and where is the Weapon Master facts' question.
+var weaponRankAsk = regexp.MustCompile(`(?i)\bweapon skills?\b[^.?!]{0,40}\b(?:cap|capped|max|maximum|limit|ranks?|points?|raise|increase|improve|levels? (?:up|by)|leveling|levelling|go(?:es)? up|gains?|skill-?ups?|progress\w*)\b|` +
+	`\b(?:cap|max|maximum|raise|increase|improve|level(?:ing|ling)? up|train up|gain|skill-?ups?)\b[^.?!]{0,25}\b(?:weapon skills?|(?:my )?(?:sword|axe|mace|dagger|bow|gun|staff|polearm|fist|unarmed|crossbow|thrown|wand|defense)s? skills?)\b|` +
+	`\b(?:sword|axe|mace|dagger|bow|gun|staff|polearm|crossbow|unarmed|defense)s?\b[^.?!]{0,10}\bskill\b[^.?!]{0,30}\b(?:level|cap|max|go up|raise|increase)\b|` +
+	`\bhow (?:do|does|can)\b[^.?!]{0,20}\bweapon skills?\b[^.?!]{0,20}\b(?:work|increase|improve|level|rise|go up)\b`)
+
+// weaponRankFact says the data holds the weapon skills a class learns and their masters, and no weapon skill rank, cap or rule for how it rises.
+const weaponRankFact = "Weapon skill levels: the game data holds which weapon skills a class can learn and where a Weapon Master teaches them, and no weapon skill rank, no cap by level and no rule for how a skill rises (by character level, by use). Say so; give no cap, rank or gain rule from memory."
+
+// languageAsk is a question about a language of the game: what a race speaks, whether a language is learned and from whom, or whether the two factions understand each other's chat.
+// The game's own interface language, a translation and a programming language are none.
+var languageAsk = regexp.MustCompile(`(?i)\b(?:languages?|orcish|darnassian|dwarvish|taur-?ahe|darkspeak|gutterspeak|thalassian|kalimag|zandali)\b|` +
+	`\b(?:speak|speaks|speaking|spoke|learn|know|understand|understands|read)\b[^.?!]{0,15}\b(?:common|gnomish)\b|\bcommon (?:tongue|speech)\b|` +
+	`\b(?:horde|alliance|other faction|opposite faction|enemy faction)\b[^.?!]{0,40}\b(?:understand\w*|gibberish|garbled|gobbledy\w*)\b|\b(?:understand\w*|gibberish|garbled)\b[^.?!]{0,40}\b(?:horde|alliance|other faction|opposite faction|enemy faction)\b|` +
+	`\b(?:talk|speak|chat|communicate|whisper)\w*\b[^.?!]{0,25}\b(?:horde|alliance|other faction|opposite faction|enemy faction)\b[^.?!]{0,20}\b(?:players?|chat|friends?)\b`)
+
+// languageNot is a language that is no language of the game: the client's interface language, a translation, a programming or scripting language, a language model.
+var languageNot = regexp.MustCompile(`(?i)\b(?:game|client|interface|ui|display|text|voice|audio|spoken|server|programming|scripting|coding|lua|addon|locale|region|regional) languages?\b|\blocali[sz]\w+|\btranslat\w+|\blanguage model\b`)
+
+// languageFact says the data holds no language.
+const languageFact = "Languages: the game data holds no language, language skill or language trainer row: no table of what each race speaks, no way to learn a language or who teaches it, and no rule for whether the two factions understand each other's chat. Say so; name no language, trainer or cost from memory."
+
 var limitTopics = []struct {
 	about *regexp.Regexp
 	fact  string
@@ -358,6 +397,8 @@ var limitTopics = []struct {
 		"Hearthstone: the game data holds no row for the Hearthstone item, no bind rule (which inns or towns, how often it can be changed), no replacement rule for a lost one and no cast time or combat rule. Say so; give none from memory. What the advisor has is the place the character's hearthstone is bound to, from the capture."},
 	{regexp.MustCompile(`(?i)\b(class trainers?|` + classTrainer + `)\b.*\b(costs?|prices?|charges?|gold|silver|copper|how much)\b|\b(costs?|prices?|charges?|how much)\b.*\b(class trainers?|` + classTrainer + `)\b|\b(how much|costs?|prices?)\b.*\b(train|trains|training|learn|learning)\b.*\b(spells?|abilit(y|ies))\b`),
 		"Class trainer prices: the game data holds no training cost for a class spell or ability and no class trainer's name or position. Say so; give no price from memory. What it does hold is the level a spell is learned at."},
+	{languageAsk, languageFact},
+	{weaponRankAsk, weaponRankFact},
 	{racialAsk,
 		"Racial traits: the game data holds no race table, no racial ability or passive, no weapon skill, profession skill or resistance bonus by race, and no race requirement on a spell or item; the advisor knows only the race and faction the capture reports. Say so; give no racial ability, bonus or percentage from memory. A priest's racial spells (Fear Ward, Desperate Prayer, Feedback, Chastise, Elune's Grace, Starshards, Hex of Weakness, Shadowguard, Touch of Weakness, Devouring Plague) are in class_spells as plain priest rows with a level and no race: the row does not say which race may learn it. Give no race for one and no weapon-skill, resistance or profession bonus of a race from memory; when asked which race suits a class, rest no answer on a racial figure from memory."},
 	{regexp.MustCompile(`(?i)\b(bankers?|auctioneers?|mail ?box(?:es)?|innkeepers?|stable ?masters?|battlemasters?|barbers?|portals?|teleport(?:s|ation)? trainers?)\b|\b(where|find|nearest|closest|locat\w+|which)\b.{0,40}\b(bank|auction house|ah|inn|mail ?box|stables?)\b|\b(bank|auction house|ah|inn|mail ?box)\b.{0,30}\b(in|at|of)\b.{0,15}\b(orgrimmar|undercity|thunder bluff|stormwind|ironforge|darnassus|silvermoon|exodar|capital|capitals|city|cities)\b|\b(nearest|closest)\b[^.?!]{0,20}\b(capital|major city|city|cities)\b|\b(?:which|what) (?:capital|city)\b[^.?!]{0,30}\b(?:closest|nearest|near)\b|\bneutral (auction|ah|city|cities|goblin|town)\w*\b|\bpost ?office\b`),
@@ -785,6 +826,9 @@ func LimitFacts(text string) string {
 		}
 		if tp.about != potionAsk {
 			q = potionStack.ReplaceAllString(q, " ")
+		}
+		if tp.about == languageAsk && languageNot.MatchString(text) {
+			continue // the client's language, a translation or a programming language is no language of the game
 		}
 		if tp.about == petAsk {
 			if petCompanion.MatchString(text) {
