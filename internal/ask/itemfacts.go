@@ -408,6 +408,8 @@ var limitTopics = []struct {
 		questRewardFact},
 	{currencyAsk,
 		currencyFact},
+	{bestInSlotAsk,
+		bestInSlotFact},
 	{potionAsk,
 		"Potions, elixirs and flasks: the game data holds no potion cooldown (shared or per potion), no elixir, flask, wizard or mana oil, sharpening stone, scroll, Zanza or Juju duration, no rule for whether one lasts through death or a log out or how many may be active, no battle or guardian category, no stacking, replacement or shared-slot rule and no effect text (an item row has a name, levels, binding, quality and prices only). Say so; give no cooldown, duration, category or stacking rule from memory. What the data does hold is the item's required level, binding and vendor price, and which recipe makes it."},
 }
@@ -779,6 +781,9 @@ func LimitFacts(text string) string {
 		if tp.about == stackSizeAsk && mailCapacityAsk.MatchString(text) {
 			continue // how many mails a mailbox holds is the mail line's
 		}
+		if tp.about == bestInSlotAsk && bestInSlotNot.MatchString(text) && !bestInSlotNamed.MatchString(text) {
+			continue // the best enchant, gem, bag or consumable is those lines' question
+		}
 		if tp.about == bankRulesAsk {
 			q = guildBankWords.ReplaceAllString(q, " ")
 		}
@@ -861,6 +866,25 @@ const currencyFact = "Tokens and currencies: the game data holds no currency, to
 
 // currencyAsk is a question about a token or currency: its name, what it buys, how many a reward costs or how many can be held.
 var currencyAsk = regexp.MustCompile(`(?i)\b(?:scourgestones?|coins? of zul'?gurub|zul'?gurub coins?|zg coins?|(?:bloodscalp|gurubashi|hakkari|razzashi|sandfury|skullsplitter|vilebranch|witherbark|zulian) coins?|zandalarian (?:honou?r )?(?:tokens?|coins?)|hakkari bijous?|bijous?|righteous orbs?|valor tokens?|dungeon tokens?|honou?r tokens?|badges? of (?:justice|honou?r)|cenarion (?:circle )?insignia|currenc(?:y|ies)|tokens? (?:count|cap|limit))\b|\b(?:tokens?|coins?)\b.{0,30}\b(?:can i (?:hold|carry|have)|cap|limit|maximum|at once|do i need|are needed|does it cost|to buy)\b`)
+
+// bestInSlotSlots are the gear slots and item kinds a "best <slot>" question names.
+const bestInSlotSlots = `(?:rings?|trinkets?|weapons?|swords?|axes?|maces?|daggers?|staffs?|staves|wands?|bows?|guns?|crossbows?|shields?|off-?hands?|two-?handers?|2h|1h|helms?|helmets?|heads?|necks?|necklaces?|amulets?|shoulders?|shoulderpads?|cloaks?|capes?|backs?|chests?|bracers?|wrists?|gloves|gauntlets|hands|belts?|waists?|legs|pants|leggings|boots|feet|relics?|idols?|librams?|totems?)`
+
+// bestInSlotAsk is a question for the best gear: a best-in-slot or pre-raid list, the best piece of a slot, the best gear a dungeon or raid gives a class, or what to wear for raiding. The slot's own enchant,
+// gem and bag questions are not it, nor is a stat priority.
+var bestInSlotAsk = regexp.MustCompile(`(?i)\bbest[- ]in[- ]slots?\b|\bbis\b|\bpre[- ]?raid\b[^.?!]{0,25}\b(?:gear|items?|sets?|lists?|upgrades?|picks?|bis|loot|` + bestInSlotSlots + `)\b|\b(?:gear|items?|loot|upgrades?)\b[^.?!]{0,20}\bfor (?:pre[- ]?raid|raiding|raids?)\b|` +
+	`\b(?:best|top|strongest|ideal|optimal|finest)\b[^.?!]{0,25}\b(?:gear|armou?r|equipment|loadout|items?|` + bestInSlotSlots + `)\b|` +
+	`\bwhat (?:should i|do i|to) (?:wear|equip|use)\b[^.?!]{0,20}\b(?:in|for|at)\b[^.?!]{0,15}\b(?:raids?|raiding|endgame|max level|level 60)\b|\bwhat gear (?:should|do) (?:i|a \w+)\b[^.?!]{0,30}\b(?:raids?|raiding|endgame)\b`)
+
+// bestInSlotNot is a best-of question the best-in-slot line is not for: an enchant, gem, bag, armor kit, stat or consumable.
+var bestInSlotNot = regexp.MustCompile(`(?i)\b(?:enchants?|enchanting|gems?|jewelcrafting|bags?|quivers?|kits?|stats?|potions?|elixirs?|flasks?|food|scrolls?|oils?|stones?|talents?|spec|build|rotation|profession|race)\b`)
+
+// bestInSlotNamed is a question that names a best-in-slot or pre-raid list outright, whatever else it names.
+var bestInSlotNamed = regexp.MustCompile(`(?i)\bbest[- ]in[- ]slots?\b|\bbis\b|\bpre[- ]?raid\b`)
+
+// bestInSlotFact says the data holds no best-in-slot list.
+const bestInSlotFact = "Best in slot gear: the game data holds no best-in-slot, pre-raid or raid gear list for any class, spec or slot, no ranking of one item above another beyond each item's own stats, levels, binding and class restriction, and no boss's loot (see the boss loot line). " +
+	"Say so; name no item as the best, a best-in-slot pick or a pre-raid pick from memory. What the data does hold is each item's stats, levels and who can use it: the upgrade finder ranks the character's own bag and gear by their stat weights, and only a guide page that was read may say which item a guide picks."
 
 // questRewardGapMarker starts the gap note for quest-line rewards and faction choices.
 const questRewardGapMarker = "Quest-line rewards and faction choices:"

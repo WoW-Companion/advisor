@@ -3,6 +3,7 @@ package ask
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -27,6 +28,12 @@ var consumableEffectAsk = regexp.MustCompile(`(?i)\b(?:gives?|giving|gave|grants
 
 // consumableLevelling is a question that picks a potion or dish to make in order to raise Alchemy or Cooking: the profession planner answers it.
 var consumableLevelling = regexp.MustCompile(`(?i)\b(?:level\w*|skill(?:ing)?[- ]ups?|grind\w*|train\w*|raise|raising)\b.{0,40}\b(?:alchemy|cooking)\b|\b(?:alchemy|cooking)\b.{0,40}\b(?:level\w*|skill(?:ing)?[- ]ups?|from \d+ to \d+)\b|\bfrom \d+ to \d+\b`)
+
+// consumableHeldAsk asks what the data does hold of a consumable: the level it needs, its binding or its vendor price.
+var consumableHeldAsk = regexp.MustCompile(`(?i)\b(?:levels?|lvl|skill|requires?|required|requirements?|bind\w*|bound|soulbound|bop|boe|price|prices|priced|costs?|how much (?:is|does|do|for)|sell(?:s|ing)? for|worth|make|made|craft\w*)\b`)
+
+// consumableItemName is a lower-case item name of a potion, elixir, flask, scroll, oil, stone or the like: the kinds of consumable a player asks the level or price of.
+var consumableItemName = regexp.MustCompile(`\b(?:potions?|elixirs?|flasks?|scrolls?|oils?|stones?|juju|zanza|draught|philter|tonic|brew)\b|^spirit of zanza|\bjuju\b`)
 
 const maxConsumableItems = 3
 
@@ -58,11 +65,18 @@ const consumableFact = "Consumables (flasks, elixirs, potions, scrolls, food, oi
 // ConsumableFacts is the consumables section of the facts for a question about what a flask, elixir, potion, scroll, oil, stone or food gives or does, how much it restores, or which one to use: the line that says the game data holds no
 // effect, then, for each consumable the question names, what the data does hold of it. "" for any other question, a question that is a potion cooldown or duration question (the potion line answers it), a pet-food question or without a dataset.
 func ConsumableFacts(ds store.DataStore, text string) string {
-	if !consumableEffectAsk.MatchString(text) || consumablePetFood.MatchString(text) || consumableLevelling.MatchString(text) || potionAsk.MatchString(text) {
+	effect := consumableEffectAsk.MatchString(text)
+	if !effect && !consumableHeldAsk.MatchString(text) || consumablePetFood.MatchString(text) || consumableLevelling.MatchString(text) || potionAsk.MatchString(text) {
 		return ""
 	}
 	t := strings.ToLower(text)
 	named := consumablesNamed(ds, t)
+	if !effect { // a level, binding or price question: the rows' own facts, with no line about effects
+		if len(named) == 0 || !consumableWord.MatchString(text) && !potionWord.MatchString(text) {
+			return ""
+		}
+		return "What the data holds of the consumables named (answer from these, not from memory):\n" + strings.Join(named, "\n")
+	}
 	if !consumableWord.MatchString(text) && len(named) == 0 {
 		return ""
 	}
@@ -127,6 +141,51 @@ func consumablesNamed(ds store.DataStore, t string) []string {
 				parts = append(parts, "made with "+prof)
 			}
 			hits = append(hits, hit{name, "- " + name + ": " + strings.Join(parts, ", ")})
+		}
+	}
+	// a consumable no recipe makes (a scroll, a vendor's potion, a drop) is named by its own item row: the lowest id of a name, which is the Classic item, not a Season of Discovery copy
+	if rows, err := ds.Filter("items", store.Range{Column: "class_id", Min: int64(0), Max: int64(0)}); err == nil {
+		best := map[string]store.Row{}
+		for _, r := range rows {
+			name := strings.ToLower(str(r["name"]))
+			if len(name) < 8 || !consumableItemName.MatchString(name) || !strings.Contains(t, name) || !wordIn(t, name) {
+				continue
+			}
+			if b, ok := best[name]; !ok || numOf(r["id"]) < numOf(b["id"]) {
+				best[name] = r
+			}
+		}
+		keys := make([]string, 0, len(best))
+		for k := range best {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
+		for _, k := range keys {
+			r := best[k]
+			name := str(r["name"])
+			if slices.ContainsFunc(hits, func(h hit) bool { return strings.EqualFold(h.name, name) }) {
+				continue
+			}
+			parts := []string{}
+			if tip, ok := gear.ItemTooltip(r); ok {
+				if tip.RequiredLevel > 0 {
+					parts = append(parts, fmt.Sprintf("requires level %d", tip.RequiredLevel))
+				} else {
+					parts = append(parts, "no required level listed")
+				}
+				if tip.Binding != "" {
+					parts = append(parts, tip.Binding)
+				}
+			}
+			if p := vendors.Money(numOf(r["buy_price"])); p != "" {
+				parts = append(parts, "vendor price "+p)
+			}
+			if n := vendorRowCount(ds, numOf(r["id"])); n > 0 {
+				parts = append(parts, fmt.Sprintf("%d vendor row(s)", n))
+			}
+			if len(parts) > 0 {
+				hits = append(hits, hit{name, "- " + name + ": " + strings.Join(parts, ", ")})
+			}
 		}
 	}
 	sort.SliceStable(hits, func(i, j int) bool { return len(hits[i].name) > len(hits[j].name) })
