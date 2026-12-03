@@ -188,7 +188,44 @@ func PartySize(name string, raid bool, table int) int {
 	if raid || table <= 5 || name == blackrockSpire {
 		return table
 	}
-	return 5
+	return DungeonParty
+}
+
+// DungeonParty is the players a dungeon takes: a party of five.
+const DungeonParty = 5
+
+// RaidSize is a raid the dataset gives a level range, with the players it takes.
+type RaidSize struct {
+	Name    string
+	Players int
+}
+
+// RaidSizes are the raids the dataset gives a level range and a size, largest first, then by name: the raid maps with no range (the client's later or seasonal ones) are no raid a
+// Classic player can enter. An error when the instances table cannot be read.
+func RaidSizes(ds store.DataStore) ([]RaidSize, error) {
+	if ds == nil {
+		return nil, errors.New("no dataset configured")
+	}
+	rows, err := ds.Filter("instances", store.Range{Column: "map_id", Min: int64(0)})
+	if err != nil {
+		return nil, errors.New("instances table: " + err.Error())
+	}
+	var out []RaidSize
+	for _, row := range rows {
+		if k, _ := row["instance_type"].(string); k != "raid" || optInt(row["min_level"]) == nil || optInt(row["max_level"]) == nil {
+			continue
+		}
+		if p, ok := pickOfType(row, nil, true); ok && p.MaxPlayers != nil {
+			out = append(out, RaidSize{p.Name, *p.MaxPlayers})
+		}
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Players != out[j].Players {
+			return out[i].Players > out[j].Players
+		}
+		return out[i].Name < out[j].Name
+	})
+	return out, nil
 }
 
 const blackrockSpire = "Blackrock Spire"

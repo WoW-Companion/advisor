@@ -51,7 +51,7 @@ var limitGuideMarks = []string{"Bag and bank size:", "Dungeon keys and attunemen
 	"Best in slot gear:", "Lockpicking:", "Rogue poisons:", "Engineering devices and goggles:", "First Aid bandages:", "Cooking fires and food effects:", "Profession tool effects:",
 	"Flight paths:", "Hearthstone:", "Holiday and world events:", "Raid lockouts and resets:", "Group roles and threat:",
 	"Experience per level:", "Rested XP:", "Repair and durability:", "Gold and fees:", "Auction House:", "Mail:", "Zone territory:",
-	"Quest XP rewards:", "Elite and group quests:", "Quest minimum level:", "Rare spawns and named elites:", "Item set bonuses:", "Drop chances and world drops:", "Group loot rules:", "Crafting cooldowns:", "Profession specializations:",
+	"Quest XP rewards:", "Elite and group quests:", "Quest minimum level:", "Rare spawns and named elites:", "Item set bonuses:", "Drop chances and world drops:", "Group loot rules:", "Where a mount can be used:", "Unique items:", "Crafting cooldowns:", "Profession specializations:",
 	"Class reagents, soul shards, totems and rituals:", "Armor kits:", "Warlock minions:", "Stances, auras, blessings and shapeshift forms:", "Jewelcrafting and prospecting:", "Racial traits:", "Hunter pets, diet, abilities and taming:",
 	"Capital city services:", "Escort quests:", "Starting areas:", "Faction leaders:", "Bank rules:", "Trade window:", "Vendor rules:", "Guild:"}
 
