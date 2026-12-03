@@ -11,7 +11,7 @@ import (
 
 // Talent point, talent tier, leveling spec and class role questions. The dataset holds none of their rules (talent_nodes has no tier, row or
 // points-required column, nothing says how many points a level gives, and no table gives a spec a role), so the advisor states them from its
-// own tables in talents (the game's point and tier rules, the leveling specs of the Icy Veins WoW Forever guides, the specs that fill each
+// own tables in talents (the game's point and tier rules, the leveling specs of the WoW Forever guides, the specs that fill each
 // role) and the model gives no figure of its own.
 
 const talentClassRE = `(?:warrior|paladin|hunter|rogue|priest|shaman|mage|warlock|druid)s?`
@@ -108,7 +108,7 @@ func talentTierFact(text string) string {
 	return f
 }
 
-// talentSpecFact names the spec the Icy Veins WoW Forever leveling guides open with for the classes a question names, or for every class.
+// talentSpecFact names the spec the WoW Forever leveling guides open with for the classes a question names, or for every class.
 func talentSpecFact(text string) string {
 	classes := talentClassesIn(text)
 	if len(classes) == 0 {
@@ -118,7 +118,7 @@ func talentSpecFact(text string) string {
 	for _, c := range classes {
 		parts = append(parts, c+" "+talents.LevelingSpec(c))
 	}
-	return "Leveling spec: the advisor follows the Icy Veins WoW Forever leveling guides, which level " + strings.Join(parts, ", ") + ". " +
+	return "Leveling spec: the advisor follows the WoW Forever leveling guides, which level " + strings.Join(parts, ", ") + ". " +
 		"Name that spec for a question of which spec to level in; another spec of the class can level too, but give no ranking of the others from memory. The dataset's talent_builds hold the guide's builds, and a talent question gets its next picks."
 }
 

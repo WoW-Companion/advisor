@@ -53,7 +53,7 @@ func ClassRoleSpecs(class, role string) []string {
 	return classRoles[strings.ToUpper(class)][role]
 }
 
-// LevelingSpec is the spec the Icy Veins WoW Forever leveling guides open with for the class, "" for a name that is no class.
+// LevelingSpec is the spec the WoW Forever leveling guides open with for the class, "" for a name that is no class.
 func LevelingSpec(class string) string {
 	return levelingSpecs[strings.ToUpper(class)]
 }
