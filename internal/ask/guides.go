@@ -3,6 +3,8 @@ package ask
 import (
 	"regexp"
 	"strings"
+
+	"github.com/WoW-Companion/advisor/internal/store"
 )
 
 // Questions the dataset cannot answer: what a quest line finally rewards, which of two factions to
@@ -57,7 +59,23 @@ func GuideGapFacts(text string) string {
 // guidesFor reports whether the answer to q may read guide pages: the player pressed Check guides, or
 // the setting is on, the client can browse and the question is one the data cannot answer.
 func (c Config) guidesFor(q Question) bool {
-	return q.Icy || (c.Guides && CanBrowse(c) && (GuideLookup(q.Text) || c.placeMiss(q)))
+	return q.Icy || (c.Guides && CanBrowse(c) && (GuideLookup(q.Text) || c.placeMiss(q) || c.dataGuide(q)))
+}
+
+// dataGuide is true for a question whose facts the dataset holds part of, and a guide page the rest: what a cooked dish gives, named by a Cooking recipe of the dataset (see DishBuffGuide), and
+// where a named fish is caught, of which the data's fishing reports cover a few zones (see FishCatchGuide).
+func (c Config) dataGuide(q Question) bool {
+	text := currentText(q.Text)
+	if !consumableEffectAsk.MatchString(text) && !catchAsk.MatchString(text) {
+		return false
+	}
+	var ds store.DataStore
+	if cc, ok := load(c, q.Character); ok {
+		ds = cc.ds
+	} else if c.Dataset != "" {
+		ds = store.NewDir(c.Dataset)
+	}
+	return DishBuffGuide(ds, text) || FishCatchGuide(ds, text)
 }
 
 // GuideRule is added to the prompt when the model may look guides up by itself.

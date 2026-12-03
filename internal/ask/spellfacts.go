@@ -80,8 +80,18 @@ func normSpell(s string) string {
 	return strings.Join(strings.Fields(spellWords.ReplaceAllString(strings.ToLower(s), " ")), " ")
 }
 
+// minionName is a warlock minion as a player names the spell that summons it: "summon a Felhunter", "get a Succubus", "the Voidwalker".
+var minionName = regexp.MustCompile(`(?i)\b(?:summon(?:ing)? (?:a |an |the |my )?)?(imp|voidwalker|succubus|felhunter)\b`)
+
+// minionSpell puts a minion named in a question as the spell that summons it ("summon a felhunter" and "get a felhunter" both read as "summon felhunter"), so the level of the spell is found.
+// The incubus and the felguard have no summon spell in the data and are left as they are.
+func minionSpell(text string) string {
+	return minionName.ReplaceAllString(text, "summon $1")
+}
+
 // spellsNamed are the class spell names a question names, longest first, each cut from the question once it is read so that "Flash Heal" is not also "Heal".
 func spellsNamed(known map[string][]string, text string) []string {
+	text = minionSpell(text)
 	t := " " + normSpell(text) + " "
 	var names []string
 	for n := range known {
