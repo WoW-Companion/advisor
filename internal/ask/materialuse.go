@@ -22,23 +22,37 @@ const (
 // MaterialUseFacts is the crafting uses of each item the question names and asks the use of, from the recipe reagent rows: how many recipes take it, which professions,
 // and the first few recipes of each (lowest skill first). An item no recipe takes says so. "" for any other question, a question that names no item, or without a dataset.
 func MaterialUseFacts(ds store.DataStore, text string) string {
-	if ds == nil || !materialUseAsk.MatchString(text) {
+	if ds == nil || !materialUseAsk.MatchString(text) && !craftCostAsk.MatchString(text) {
 		return ""
 	}
-	var lines []string
+	lines, covered := enchantRecipeLines(ds, strings.ToLower(text))
 	for _, id := range itemsNamed(ds, text) {
-		if line := materialUseLine(ds, id); line != "" {
-			lines = append(lines, line)
-		}
 		if len(lines) >= maxUseItems {
 			break
+		}
+		if it, err := ds.Get("items", id); err == nil && covered[strings.ToLower(str(it["name"]))] {
+			continue // an enchant's own line answers it
+		}
+		if line := materialUseLine(ds, id); line != "" {
+			lines = append(lines, line)
 		}
 	}
 	if len(lines) == 0 {
 		return ""
 	}
-	return "Crafting uses (what each material named is a reagent of, from the recipe rows; answer from these, name no other recipe or use from memory):\n" + strings.Join(lines, "\n")
+	out := "Crafting uses (what each material named is a reagent of, and what each recipe named is made from, from the recipe rows; answer from these, name no other recipe, material or use from memory):\n" + strings.Join(lines, "\n")
+	if craftCostAsk.MatchString(text) {
+		out += "\n" + craftCostFact
+	}
+	return out
 }
+
+// craftCostAsk is a question about what a craft costs: a cost or price word beside making, crafting, cooking or enchanting, or the materials of one.
+var craftCostAsk = regexp.MustCompile(`(?i)\b(?:costs?|prices?|how much|gold|cheap\w*|expensive|afford\w*|worth|profit\w*)\b.{0,50}\b(?:make|making|made|craft\w*|brew\w*|cook\w*|enchant\w*|materials?|ingredients?|reagents?)\b|\b(?:make|making|craft\w*|brew\w*|cook\w*|materials?|ingredients?|reagents?)\b.{0,50}\b(?:costs?|prices?|how much|gold|cheap\w*|expensive|afford\w*|worth|profit\w*)\b`)
+
+// craftCostFact says the data holds no market price for a craft.
+const craftCostFact = "Cost to make: the game data holds no Auction House or market price, so no gold cost, price or profit of a craft can be worked out; it holds the recipe's materials (above) and a vendor price (an item row's buy price) " +
+	"only for an item a vendor sells. Say so; state no gold cost, price or profit from memory, and price only a material a vendor sells."
 
 // itemsNamed are the ids of the items the question names in full: a linked [name], or a run of one to five words that is exactly an item's name (the longest run first,
 // no word used twice). Reagents are what a question names, so items no recipe takes are dropped later.
@@ -192,28 +206,69 @@ func madeByLine(ds store.DataStore, id int64) string {
 		if n := numOf(rec["learn_skill"]); n > 1 {
 			skill = fmt.Sprintf(" (skill %d)", n)
 		}
-		spell := numOf(rec["spell_id"])
-		rows, err := ds.Filter("recipe_reagents", store.Range{Column: "spell_id", Min: spell, Max: spell})
-		if err != nil {
-			continue
-		}
-		var mats []string
-		for _, r := range rows {
-			it, err := ds.Get("items", numOf(r["reagent_item_id"]))
-			if err != nil || str(it["name"]) == "" {
-				continue
-			}
-			mats = append(mats, fmt.Sprintf("%d %s", max(numOf(r["count"]), 1), str(it["name"])))
-		}
-		sort.Strings(mats)
-		from := " (the data lists no reagents for it)"
-		if len(mats) > 0 {
-			from = " from " + strings.Join(mats, ", ")
-		}
-		parts = append(parts, fmt.Sprintf("%s recipe %s%s%s", prof, str(rec["name"]), skill, from))
+		parts = append(parts, fmt.Sprintf("%s recipe %s%s%s", prof, str(rec["name"]), skill, reagentClause(ds, numOf(rec["spell_id"]))))
 	}
 	if len(parts) == 0 {
 		return ""
 	}
 	return "it is made by " + strings.Join(parts, "; and by ")
+}
+
+// reagentClause is " from 2 Strange Dust, 4 Large Brilliant Shard" for a recipe's spell, from the reagent rows, or " (the data lists no reagents for it)".
+func reagentClause(ds store.DataStore, spell int64) string {
+	rows, err := ds.Filter("recipe_reagents", store.Range{Column: "spell_id", Min: spell, Max: spell})
+	if err != nil {
+		return " (the data lists no reagents for it)"
+	}
+	var mats []string
+	for _, r := range rows {
+		it, err := ds.Get("items", numOf(r["reagent_item_id"]))
+		if err != nil || str(it["name"]) == "" {
+			continue
+		}
+		mats = append(mats, fmt.Sprintf("%d %s", max(numOf(r["count"]), 1), str(it["name"])))
+	}
+	if len(mats) == 0 {
+		return " (the data lists no reagents for it)"
+	}
+	sort.Strings(mats)
+	return " from " + strings.Join(mats, ", ")
+}
+
+// enchantRecipeLines is a line for each Enchanting formula ("Enchant Bracer - Minor Stamina") the lower-case question names (at most maxUseItems, the longest name first): the skill it needs and the
+// materials of its recipe row. An enchant is no item (the dataset may hold an item of the same name that is no reagent of anything), so the item lookup cannot answer it. The second result is the
+// lower-case names the lines cover, so the item lookup leaves an item of the same name out.
+func enchantRecipeLines(ds store.DataStore, t string) (lines []string, covered map[string]bool) {
+	recs, err := ds.Filter("recipes", store.Range{Column: "skill_line_name", Min: "Enchanting", Max: "Enchanting"})
+	if err != nil {
+		return nil, nil
+	}
+	var hits []store.Row
+	for _, r := range recs {
+		if name := str(r["name"]); strings.HasPrefix(name, "Enchant ") && wordIn(t, strings.ToLower(name)) {
+			hits = append(hits, r)
+		}
+	}
+	sort.SliceStable(hits, func(i, j int) bool { return len(str(hits[i]["name"])) > len(str(hits[j]["name"])) })
+	covered = map[string]bool{}
+	var kept []string
+	for _, r := range hits {
+		name := str(r["name"])
+		low := strings.ToLower(name)
+		inside := false
+		for _, k := range kept {
+			inside = inside || strings.Contains(k, low)
+		}
+		if inside || len(lines) >= maxUseItems {
+			continue
+		}
+		kept = append(kept, low)
+		covered[low] = true
+		skill := ""
+		if n := numOf(r["learn_skill"]); n > 1 {
+			skill = fmt.Sprintf(" (skill %d)", n)
+		}
+		lines = append(lines, fmt.Sprintf("- %s: an Enchanting recipe%s%s; it makes no item, the enchant goes on the gear", name, skill, reagentClause(ds, numOf(r["spell_id"]))))
+	}
+	return lines, covered
 }
