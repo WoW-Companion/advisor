@@ -471,8 +471,7 @@ var limitTopics = []struct {
 	{heroicAccessAsk, heroicAccessFact},
 	{difficultyAsk,
 		"Dungeon difficulty and modes: the game data holds no difficulty rating, heroic or hard mode, and no gear or level recommendation beyond a dungeon's minimum and maximum level; an extra mode of a map in it is an alternate set of encounters with an id, not a named difficulty. Say so; call no dungeon heroic, easy or hard from memory. What it does hold is a dungeon's level range and group size."},
-	{rolesAsk,
-		"Group roles and threat: the game data holds no tank, healer or damage count for any dungeon or raid (instances has a group size and a level range only), no role flag on a spec, and no threat, aggro or taunt value. Say so; give no group composition or threat figure from memory. The advisor's own tables hold which talent trees fit a tank, a healer or a damage dealer and which stats each role weighs; use those for a spec or role question."},
+	{rolesAsk, rolesFact},
 	{reagentAsk,
 		"Class reagents, soul shards, totems and rituals: the game data holds no spell reagent table (recipe_reagents lists profession recipes only), no soul shard rule (how many a spell uses, how they are gained, kept or limited), no Soulstone or Healthstone size, duration or cooldown, and no totem or ritual row (class_spells has a spell's name, rank and level, and no effect, duration, range, cost, reagent, cooldown or number of players a ritual needs). Say so; give no reagent, shard count, totem effect or ritual rule from memory. What the data does hold is a spell's name, rank and level, and a reagent or stone item's binding and vendor price."},
 	{petAsk,
@@ -768,6 +767,9 @@ var (
 	rolesAsk = regexp.MustCompile(`(?i)\b(?:how many|number of|ratio of|enough|composition|comp|setup)\b.{0,50}\b(?:tanks?|healers?|dps|damage dealers?)\b|\b(?:tanks?|healers?|dps|damage dealers?)\b.{0,50}\b(?:how many|number of|composition|ratio|enough)\b|\b(?:need|needs|needed|require\w*|bring)\b.{0,30}\b(?:tanks?|healers?|dps|damage dealers?)\b.{0,40}\b(?:dungeons?|raids?|instances?|groups?|part(?:y|ies)|` + instanceNames + `)\b|\b(?:group|party|raid) (?:composition|comp|setup|makeup|roles?)\b|\b(?:threat|aggro)\b.{0,40}\b(?:how much|numbers?|table|per second|tps|multipliers?|modifiers?|generat\w*|cap|limit|\d)|` + groupMakeupRE)
 )
 
+// rolesFact says the data holds no group composition, role flag or threat value.
+const rolesFact = "Group roles and threat: the game data holds no tank, healer or damage count for any dungeon or raid (instances has a group size and a level range only), no role flag on a spec, and no threat, aggro or taunt value. Say so; give no group composition or threat figure from memory. The advisor's own tables hold which talent trees fit a tank, a healer or a damage dealer and which stats each role weighs; use those for a spec or role question."
+
 // weatherAsk is a question about weather or the time of day in the game world.
 var weatherAsk = regexp.MustCompile(`(?i)\b(weather|rain|raining|snowing|foggy|day[ /-]?(and )?night|night ?time|day ?time|sunrise|sunsets?|time of day|(at|during|in) the (night|day)|(only|spawns?|appears?|comes? out) (at|during) (night|day))\b`)
 
@@ -1024,7 +1026,7 @@ func LimitFacts(text string) string {
 	if zoneOrderQuestion(text) && !deathQuestion(text) {
 		out = append(out, zoneOrderFact)
 	}
-	if deathQuestion(text) {
+	if deathQuestion(text) && !corpseLootAsk.MatchString(text) { // how long a corpse can be looted is the tagging and loot rights line's, no death rule
 		out = append(out, deathFact)
 	}
 	if zoneSideAsk.MatchString(text) && learn.ZoneIn(text) && !zoneTerritoryAsk.MatchString(text) {
@@ -1036,7 +1038,7 @@ func LimitFacts(text string) string {
 	if ridingMoreAsk(text) && !slices.Contains(out, ridingFact) {
 		out = append(out, ridingFact)
 	}
-	return strings.Join(out, "\n")
+	return strings.Join(worldMechanicFacts(text, out), "\n")
 }
 
 // rareAsk is a question about a rare spawn or a named elite: where it stands or how to find it, its level and strength, whether a group is needed, its faction, whether a creature is a rare or
