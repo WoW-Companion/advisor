@@ -22,7 +22,7 @@ const (
 	qrLevelSrc = "dataset quests_observed (the level players saw; no minimum level column); game: the quest's level and its required level are two numbers on the quest page (Forever guides, Warcraft Wiki)"
 	qrRareSrc  = "dataset npcs (classification null or 0, no zone, spawn, respawn or group column), loot_sources; game: a rare is a single fixed spawn on a timer, an elite needs a group (Forever guides' creature pages, Warcraft Wiki)"
 	qrSetSrc   = "dataset item_sets (set id, name, member item: no bonus, threshold, tier or source); game: a set's bonus and pieces are on its Forever item set page, a bonus applies from its piece count"
-	qrNodeSrc  = "dataset gathering_nodes (skill_required for six herbs and ores), profession_routes (the wow-professions guide's gathering steps and notes); game: the skill to gather a node (Warcraft Wiki, Mining and Herbalism; Forever guides)"
+	qrNodeSrc  = "dataset gathering_nodes (skill_required for eight herbs and ores), profession_routes (the wow-professions guide's gathering steps and notes); game: the skill to gather a node (Warcraft Wiki, Mining and Herbalism; Forever guides)"
 	qrLootSrc  = "dataset items (bonding, class, subclass, allowable classes; no loot method, roll rule, timer or trade rule); game: group loot, need before greed, master looter and the bound-drop trade rule (Forever guides, Warcraft Wiki, Loot)"
 	qrQuietSrc = "no such question: the line must not be added"
 )
@@ -182,7 +182,7 @@ func TestOfflineBenchmarkItemSetWords(t *testing.T) {
 	})
 }
 
-// TestOfflineBenchmarkOreHerbNodeSkills: the skill an ore or herb node needs, by the node's name: the dataset's node rows give it for six nodes and the wow-professions route's notes for a few more; the
+// TestOfflineBenchmarkOreHerbNodeSkills: the skill an ore or herb node needs, by the node's name: the dataset node rows give it for eight nodes and the wow-professions route's notes for a few more; the
 // rest has no skill in the data, so the advisor says so for each name and lets the model read a guide page.
 func TestOfflineBenchmarkOreHerbNodeSkills(t *testing.T) {
 	qrRun(t, "node-skill-words", "Offline ore and herb nodes: the skill a node needs", []qrCase{
