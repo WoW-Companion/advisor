@@ -216,9 +216,16 @@ func enchantGemAsk(text string) bool {
 var gemBag = regexp.MustCompile(`(?i)\bgem bags?\b`)
 
 // enchantGemFact says the data holds no enchant effect and no gem.
-const enchantGemFact = "Enchants and gems: the game data holds no enchant effect (no stat or amount an enchant gives), no list of the slots or weapon types an enchant fits and no ranking of enchants, " +
+const enchantGemFact = "Enchants and gems: the game data holds no enchant effect (no stat or amount an enchant gives), no weapon type an enchant fits and no ranking of enchants, " +
 	"and no gem item, gem color, socket or socket bonus. Say so; name no enchant as best, no enchant stat or amount and no gem from memory, and rate none against another. " +
-	"What it does hold is each Enchanting formula as a recipe (its learn skill, where it is learned and its materials); an enchant on a worn item is left out of that item's stats."
+	"What it does hold is each Enchanting formula as a recipe (its learn skill, where it is learned and its materials); the slot of a formula is the word after \"Enchant\" in its name (Enchant Chest - ..., Enchant Boots - ...), and a slot no formula is named for has no Enchanting formula in the data; an enchant on a worn item is left out of that item's stats."
+
+// armorKitEffectAsk is a question about what an armor kit gives or which one is best, not how to make or buy one: the armor it adds, what it fits, whether it stacks or replaces.
+var armorKitEffectAsk = regexp.MustCompile(`(?i)\barmou?r kits?\b[^.?!]{0,60}\b(?:best|better|worse|worth|gives?|giving|adds?|bonus(?:es)?|effects?|stats?|stack\w*|replace\w*|overwrit\w*|apply|applies|applied|applying|work|works|permanent\w*|last|lasts|upgrade\w*|most|more|biggest|highest|enough|useful|which slots?|all (?:items|slots)|armou?r)\b|\b(?:best|better|worth|most|biggest|highest)\b[^.?!]{0,40}\barmou?r kits?\b|\bwhat does (?:an? |the )?(?:[a-z]+ )?armou?r kits? (?:do|give|add)\b|\barmou?r kits?\b[^.?!]{0,40}\b(?:can i (?:put|use|apply)|(?:on|onto|for) (?:my|a|an|the|every|all|any)\b|go(?:es)? on)|\bcan i (?:put|use|apply)\b[^.?!]{0,20}\barmou?r kits?\b|\bwhich armou?r kits?\b[^.?!]{0,30}\b(?:for|use|gives?|adds?)\b`)
+
+// armorKitFact says the data holds no armor amount, stat or slot rule for an armor kit.
+const armorKitFact = "Armor kits: the game data holds each kit as an item (its required level, item level and price) and as a Leatherworking recipe (its learn skill and materials), but no armor or stat a kit adds, no rule for which slots or items take one, whether one stacks with an enchant or replaces another kit, and no ranking of kits. " +
+	"Say so; give no armor amount, slot rule or best kit from memory, and compare kits only by the level and skill the rows hold."
 
 // worldBossAsk is a question about a world boss: the six Classic open-world bosses by name, the Dragons of Nightmare, or the words world boss.
 var worldBossAsk = regexp.MustCompile(`(?i)\bworld[- ]bosses\b|\bworld[- ]boss\b|\b(?:azuregos|kazzak|emeriss|lethon|taerar|ysondre|dragons? of (?:the )?nightmare|emerald dragons?)\b`)
@@ -402,6 +409,7 @@ var limitTopics = []struct {
 		"Rare spawns and named elites: the game data marks no creature as a rare, a rare elite or an elite (npcs.classification is zero or empty on every row) and holds no zone, spawn point, patrol route, respawn timer or spawn condition (a night-only, quest-triggered or placeholder spawn) for any creature, and no group size an elite needs; it holds a level and a faction for a few creatures only (no rare among them). It names a creature only where players saw it drop an item (loot_sources: the item, the drops and kills, the share). Say so; name no zone, level, faction, spawn point, respawn time or elite status from memory, and call no creature a rare or an elite."},
 	{setBonusAsk,
 		"Item set bonuses: the game data holds an item set only as a name and its member items (item_sets: set id, name, item id); it holds no set bonus, no piece-count threshold (2, 3, 5 or 8 pieces), no bonus text or spell, no tier number and no set's source. Say so; state no set bonus, threshold, tier or where a set drops from memory. What it does hold is which items make up a set, and each piece's class, slot and binding."},
+	{armorKitEffectAsk, armorKitFact},
 	{dropRateAsk,
 		"Drop chances and world drops: the game data holds no drop table, no guaranteed or bonus drop and no world drop flag, no loot level range and no creature's level for most drops; it holds the share of kills players saw drop an item (loot_sources: drops, kills and the share, for the creatures players reported) and nothing for a creature nobody reported. Say so; give a chance only as \"seen on N% of M kills\", never a fixed percentage from memory, and call an item a random world drop only when many creatures carry it."},
 	{questRewardAsk,
@@ -836,7 +844,7 @@ var rareAsk = regexp.MustCompile(`(?i)\b(?:rare|named|world) (?:spawns?|elites?|
 var rareNotCreature = regexp.MustCompile(`(?i)\brare (?:quality|items?|gear|weapons?|armou?r|recipes?|patterns?|plans?|schematics?|formulas?|herbs?|ores?|gems?|loot|blues?|bows?|swords?|axes?|daggers?|staffs?|wands?|rings?|trinkets?|cloaks?|mounts?|pets?|materials?|reagents?|dyes?|finds?)\b|\b(?:elite|rare) quests?\b|\bquests?\b.{0,25}\b(?:elite|rare)\b|\belite (?:gear|armou?r|sets?|weapons?|status|badges?|titles?|ranks?)\b|\bblue rares?\b`)
 
 // setBonusAsk is a question about what an item set gives: its bonus, the piece counts that unlock one, or its tier.
-var setBonusAsk = regexp.MustCompile(`(?i)\bset bonus(?:es)?\b|\bset effects?\b|\b(?:\d|two|three|four|five|six|eight)[- ]?(?:piece|pieces|pc|pcs)\b|\bpieces?\b.{0,30}\b(?:bonus(?:es)?|unlock\w*|gives?|grants?|needed|required)\b|\b(?:bonus(?:es)?)\b.{0,30}\b(?:from|of|for) (?:the |a |an )?(?:[a-z' ]{1,30} )?(?:set|armou?r set|raiment|regalia|battlegear)\b|\btier ?\d{1,2}\b|\bwhat does (?:the |a |an )?[a-z' ]{1,30} set (?:give|do|grant)\b|` +
+var setBonusAsk = regexp.MustCompile(`(?i)\bset bonus(?:es)?\b|\bset effects?\b|\b(?:\d|two|three|four|five|six|eight)[- ]?(?:piece|pieces|pc|pcs)\b|\bpieces?\b.{0,30}\b(?:bonus(?:es)?|unlock\w*|gives?|grants?|needed|required)\b|\b(?:bonus(?:es)?)\b.{0,30}\b(?:from|of|for) (?:the |a |an )?(?:[a-z' ]{1,30} )?(?:set|armou?r set|raiment|regalia|battlegear)\b|\btier ?\d{1,2}\b|\bhow many (?:pieces?|items?|parts?)\b[^.?!]{0,60}\b(?:bonus(?:es)?|unlock\w*|activate\w*|effects?|proc\w*)\b|\b(?:bonus(?:es)?|effects?)\b[^.?!]{0,40}\b(?:pieces?|items?)\b[^.?!]{0,20}\b(?:needed|require\w*|for)\b|\bwhat does (?:the |a |an )?[a-z' ]{1,30} set (?:give|do|grant)\b|` +
 	`\b(?:where|which (?:dungeon|raid|boss|zone)|what (?:dungeon|raid|boss)|who)\b[^.?!]{0,40}\b(?:drops?|dropped|comes?|come|get|obtain|find|farm|sells?)\b[^.?!]{0,30}\b(?:set|raiment|regalia|battlegear|armou?r set)\b|\b(?:set|raiment|regalia|battlegear)\b[^.?!]{0,25}\b(?:drops?|dropped|comes? from|sold|source)\b|\b(?:best|worth|good|better)\b[^.?!]{0,25}\b(?:item |armou?r |class |tier )?sets?\b|\bsets?\b[^.?!]{0,25}\b(?:worth it|worth getting|worth farming)\b`)
 
 // dropRateAsk is a question about a drop chance, a guaranteed drop or a world drop.
