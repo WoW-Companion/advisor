@@ -18,7 +18,8 @@ type Tooltip struct {
 	Trade         string // what the binding allows between players
 	SellPrice     *int64
 	BuyPrice      *int64
-	VendorRows    int // vendor rows listing the item; -1 when not looked up
+	VendorRows    int    // vendor rows listing the item; -1 when not looked up
+	ClassLimit    string // the classes the item row's class limit names; "" when any class may use it
 }
 
 // Tradeable reports whether the dataset's bonding lets an item pass between players (trade window, mail, Auction House): a piece bound on
@@ -33,6 +34,9 @@ func ItemTooltip(row store.Row) (Tooltip, bool) {
 	t := Tooltip{ItemLevel: int(i64(row["item_level"])), RequiredLevel: int(i64(row["required_level"]))}
 	t.Name, _ = row["name"].(string)
 	t.VendorRows = -1
+	if ClassRestricted(row) {
+		t.ClassLimit = ClassList(row)
+	}
 	if p, ok := row["sell_price"].(int64); ok {
 		t.SellPrice = &p
 	}
@@ -71,6 +75,9 @@ func (t Tooltip) Text() string {
 		req = fmt.Sprintf("requires level %d", t.RequiredLevel)
 	}
 	parts := []string{fmt.Sprintf("item level %d", t.ItemLevel), req}
+	if t.ClassLimit != "" {
+		parts = append(parts, "only "+t.ClassLimit+" can use it")
+	}
 	if t.Binding != "" {
 		parts = append(parts, t.Binding)
 	}

@@ -36,6 +36,9 @@ var guideLookupRE = []*regexp.Regexp{
 	regexp.MustCompile(`(?i)\b(recipes?|schematics?|formulas?|patterns?)\b.*\b(where|learn|source|get|come|drops?|vendor)\b`),
 	regexp.MustCompile(`(?i)\b(where|learn|source|get|come|drops?|vendor)\b.*\b(recipes?|schematics?|formulas?|patterns?)\b`),
 	regexp.MustCompile(`(?i)\bclass quests?\b`),
+	// What a linked [item] does, and which relic a class should carry: the data holds an item's levels, binding and slot and no effect, proc or relic ranking, so a guide page may be read.
+	regexp.MustCompile(`(?i)\bwhat (?:does|do|is)\b[^.?!]{0,10}\[[^\]]{2,60}\]\s*(?:do|does|give|gives|proc|procs|grant|grants|effects?)\b|\[[^\]]{2,60}\][^.?!]{0,20}\b(?:effects?|procs?|on-use|on use)\b`),
+	regexp.MustCompile(`(?i)\b(?:which|what)\b[^.?!]{0,15}\b(?:relics?|librams?|idols?)\b[^.?!]{0,30}\b(?:should|to|use|equip|wear|get|pick|choose|recommend\w*)\b`),
 	regexp.MustCompile(`(?i)\bdual[- ]?wield\w*\b[^.?!]{0,50}\b(?:penalty|penalties|miss\w*|hit|damage|chance|worse|better|worth|viable)\b|\b(?:penalty|penalties|miss\w*|hit|damage|chance|worse|better|worth|viable)\b[^.?!]{0,50}\bdual[- ]?wield\w*\b`),
 	regexp.MustCompile(`(?i)\bhow much (?:xp|exp|experience)\b[^.?!]{0,40}\b(?:give|gives|reward|rewards|worth|grant|grants)\b`),
 	regexp.MustCompile(`(?i)\bsteps?\b.*\bquests?\b`),

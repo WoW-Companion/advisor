@@ -57,7 +57,7 @@ func placeKnown(ds store.DataStore, qx *questie.Index, name string) bool {
 		return false
 	}
 	k := names.Normalize(name)
-	for _, t := range []string{names.Npcs, names.Instances, names.Items} {
+	for _, t := range []string{names.Npcs, names.Instances, names.Items, names.ItemSets} {
 		if hits, _, err := names.Find(ds, t, name, 5); err == nil {
 			for _, h := range hits {
 				if names.Normalize(h.Name) == k {
