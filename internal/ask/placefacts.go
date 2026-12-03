@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/WoW-Companion/advisor/internal/character"
-	"github.com/WoW-Companion/advisor/internal/dungeons"
 	"github.com/WoW-Companion/advisor/internal/gear"
 	"github.com/WoW-Companion/advisor/internal/levelup"
 	"github.com/WoW-Companion/advisor/internal/store"
@@ -70,36 +69,47 @@ func TrainerWhereFacts(c character.Character, text string) string {
 }
 
 // summonAsk is a question about a dungeon's summoning stone (also called a meeting stone): where it stands, whether a dungeon has one, how to summon the party at the entrance.
-var summonAsk = regexp.MustCompile(`(?i)\b(?:summoning|meeting) stones?\b|\bsummon\w*\b.{0,40}\b(?:party|group|friends?|members?|guild\w*|everyone|them|the rest)\b.{0,40}\b(?:dungeon|raid|instance|entrance|outside|stone)\b|\b(?:party|group|friends?|members?|everyone|them)\b.{0,30}\b(?:summon\w*)\b.{0,30}\b(?:dungeon|raid|instance|entrance|outside|stone)\b`)
+var summonAsk = regexp.MustCompile(`(?i)\b(?:summoning|meeting) (?:stones?|rituals?)\b|\bsummon\w*\b.{0,30}\b(?:friends?|guild\w*|party|group|members?|team|raid)\b.{0,30}\b(?:to|into|at|in|inside)\b.{0,40}\b(?:dungeons?|raids?|instances?|entrances?)\b|\bsummon\w*\b.{0,40}\b(?:party|group|friends?|members?|guild\w*|everyone|them|the rest)\b.{0,40}\b(?:dungeon|raid|instance|entrance|outside|stone)\b|\b(?:party|group|friends?|members?|everyone|them)\b.{0,30}\b(?:summon\w*)\b.{0,30}\b(?:dungeon|raid|instance|entrance|outside|stone)\b`)
+
+// summonPeopleAsk is a question about summoning the party, a guild or friends; with a dungeon named it asks how to get them to the entrance.
+var summonPeopleAsk = regexp.MustCompile(`(?i)\bsummon\w*\b.{0,40}\b(?:friends?|guild\w*|party|group|members?|team|raid|everyone|them)\b`)
 
 // SummonStoneFacts is the line for a question about a summoning stone: the dataset holds the dungeon and its entrance zone, level range and group size, and no stone row or position.
 func SummonStoneFacts(ds store.DataStore, text string) string {
-	if !summonAsk.MatchString(text) {
-		return ""
+	name, line := entranceLine(ds, text)
+	if !summonAsk.MatchString(text) && !(summonPeopleAsk.MatchString(text) && name != "") {
+		return "" // a dungeon named beside summoning the party is the stone question too
 	}
 	var b strings.Builder
 	b.WriteString("Summoning stones (also called meeting stones): the game data holds no summoning stone row, no stone position and no list of which dungeons or raids have one. Say so; give no stone coordinates and do not promise a stone stands at an entrance. ")
-	name := dungeons.Mentioned(ds, nil, text)
 	if name == "" {
 		b.WriteString("No dungeon is named, so name none. The data does hold each dungeon's entrance zone, level range and group size, for the dungeon the player names.")
-		return b.String()
+	} else if line == "" {
+		fmt.Fprintf(&b, "%s is in the data but its row names no entrance zone, so name none.", name)
+	} else {
+		fmt.Fprintf(&b, "What the data holds for %s: %s. Give that as where to go, and the stone, if the game has one there, is for the player to look for by the entrance.", name, line)
 	}
-	rows, err := ds.Filter("instances", store.Range{Column: "map_id", Min: int64(0)})
-	if err == nil {
-		for _, r := range rows {
-			if n, _ := r["name"].(string); n != name {
-				continue
-			}
-			zone, _ := r["entrance_zone_name"].(string)
-			if zone == "" {
-				break
-			}
-			fmt.Fprintf(&b, "What the data holds for %s: its entrance is in %s (level %d-%d, %d players). Give that as where to go, and the stone, if the game has one there, is for the player to look for by the entrance.", name, zone, numOf(r["min_level"]), numOf(r["max_level"]), dungeons.PartySize(name, r["instance_type"] == "raid", int(numOf(r["max_players"]))))
-			return b.String()
+	if lv := ritualOfSummoningLevel(ds); lv > 0 {
+		fmt.Fprintf(&b, " A warlock's own way to summon the party is the spell Ritual of Summoning (class_spells: learnable at level %d); it is a spell of the warlock and no stone; what it takes is the class reagents line's, and the data holds no more.", lv)
+	}
+	return b.String()
+}
+
+// ritualOfSummoningLevel is the level the warlock's Ritual of Summoning is learnable at, from class_spells; 0 when the dataset has none.
+func ritualOfSummoningLevel(ds store.DataStore) int {
+	if ds == nil {
+		return 0
+	}
+	rows, err := ds.Filter("class_spells", store.Range{Column: "name", Min: "Ritual of Summoning", Max: "Ritual of Summoning"})
+	if err != nil {
+		return 0
+	}
+	for _, r := range rows {
+		if lv := int(numOf(r["level"])); lv > 0 {
+			return lv
 		}
 	}
-	fmt.Fprintf(&b, "%s is in the data but its row names no entrance zone, so name none.", name)
-	return b.String()
+	return 0
 }
 
 func numOf(v any) int64 {
