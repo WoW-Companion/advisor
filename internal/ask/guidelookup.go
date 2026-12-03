@@ -21,6 +21,7 @@ var guideLookupRE = []*regexp.Regexp{
 	regexp.MustCompile(`(?i)\b(recipes?|schematics?|formulas?|patterns?)\b.*\b(where|learn|source|get|come|drops?|vendor)\b`),
 	regexp.MustCompile(`(?i)\b(where|learn|source|get|come|drops?|vendor)\b.*\b(recipes?|schematics?|formulas?|patterns?)\b`),
 	regexp.MustCompile(`(?i)\bclass quests?\b`),
+	regexp.MustCompile(`(?i)\bhow much (?:xp|exp|experience)\b[^.?!]{0,40}\b(?:give|gives|reward|rewards|worth|grant|grants)\b`),
 	regexp.MustCompile(`(?i)\bsteps?\b.*\bquests?\b`),
 	regexp.MustCompile(`(?i)\bquests?\b.*\bsteps?\b`),
 }
@@ -32,7 +33,7 @@ func GuideLookup(text string) bool {
 		return true
 	}
 	text = currentText(text)
-	if levelRouteQuestion(text) || limitGuideQuestion(text) || ResistanceGearAsked(text) || ammoVendorAsk(text) {
+	if levelRouteQuestion(text) || limitGuideQuestion(text) || ResistanceGearAsked(text) || ammoVendorAsk(text) || gatherGuideQuestion(text) {
 		return true
 	}
 	for _, re := range guideLookupRE {
@@ -45,11 +46,12 @@ func GuideLookup(text string) bool {
 
 // limitGuideMarks start the limit facts whose answer a guide holds where the data holds none: the size of a bag and the price of a bank slot, the key or attunement of a dungeon or raid, the
 // way into a heroic dungeon, what riding and a mount cost, the class quests that teach a spell, a pet or a mount, the skill a lock needs and when a rogue learns Pick Lock, a rogue's poisons, what a
-// bandage heals, what a food restores, what a profession tool adds, the flight paths, the hearthstone's rules, a holiday event's dates and rewards, a raid's lockout and reset, the roles a group needs, the experience a level needs, how rested XP builds, what a repair or the Auction House and the post cost and allow, which side holds a zone, how long a craft's cooldown is and how a profession specialization is chosen.
+// bandage heals, what a food restores, what a profession tool adds, the flight paths, the hearthstone's rules, a holiday event's dates and rewards, a raid's lockout and reset, the roles a group needs, the experience a level needs, how rested XP builds, what a repair or the Auction House and the post cost and allow, which side holds a zone, a quest's XP, its group size and the level it takes, where a rare or an elite stands, what an item set gives and where it drops, a drop's chance and the rules of group loot, how long a craft's cooldown is and how a profession specialization is chosen.
 var limitGuideMarks = []string{"Bag and bank size:", "Dungeon keys and attunements:", "Heroic dungeon access:", "Riding and mounts:", "Class quest chains:",
 	"Lockpicking:", "Rogue poisons:", "First Aid bandages:", "Cooking fires and food effects:", "Profession tool effects:",
 	"Flight paths:", "Hearthstone:", "Holiday and world events:", "Raid lockouts and resets:", "Group roles and threat:",
-	"Experience per level:", "Rested XP:", "Repair and durability:", "Gold and fees:", "Auction House:", "Mail:", "Zone territory:", "Crafting cooldowns:", "Profession specializations:"}
+	"Experience per level:", "Rested XP:", "Repair and durability:", "Gold and fees:", "Auction House:", "Mail:", "Zone territory:",
+	"Quest XP rewards:", "Elite and group quests:", "Quest minimum level:", "Rare spawns and named elites:", "Item set bonuses:", "Drop chances and world drops:", "Group loot rules:", "Crafting cooldowns:", "Profession specializations:"}
 
 // fishingGuideAsk is a question about fishing the data holds nothing on beyond a few zones' catches: the skill a zone or a catch needs, the best place, a pool, a lure or bait, a bite.
 var fishingGuideAsk = regexp.MustCompile(`(?i)\b(?:skill|levels?|pools?|spots?|where|zones?|best|bites?|bite time|lures?|baits?|bobbers?|baubles?|nightcrawlers?|catch\w*|casts?|poles?|rods?|worms?|attractors?|rare|bonus|minimum|required?|needs?)\b`)

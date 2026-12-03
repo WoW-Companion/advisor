@@ -294,6 +294,7 @@ var limitTopics = []struct {
 		"Gear checkpoints: the game data holds no target gear, item level or stat total a character should have at a level or before a dungeon. Say so; give no list of what to wear by a level from memory. What it holds is each item's required level, slot, quality and stats and where it drops or is sold: judge the character's own gear only by the upgrades the facts list."},
 	{regexp.MustCompile(`(?i)\btrade (window|slots?)\b|\b(trade|trading)\b.*\b(how many|limit|max\w*|slots?|gold|distance|range)\b`),
 		"Trade window: the game data holds no trade window rules (items or gold per trade, range). Say so; give no figure from memory. What the data does hold is an item's binding, which decides whether it can be traded."},
+	{lootRuleAsk, lootRuleFact},
 	{regexp.MustCompile(`(?i)\b(battlegrounds?|bgs?|wsg|warsong gulch|arathi basin|alterac valley)\b`),
 		"Battlegrounds: the game data holds no battleground row (no entry level, level bracket, team size, queue or objective rule, map or reward). Say so; give no level or bracket from memory. What the data does hold is the level, class and binding of a battleground's consumable or rank item."},
 	{worldBossAsk,
@@ -361,7 +362,7 @@ var limitTopics = []struct {
 	{regexp.MustCompile(`(?i)\bmacros?\b|/cast\b|/use\b|/castsequence\b`),
 		"Macros: the game data holds no macro commands or macro text and the advisor has no macro advice. Say so; do not write a macro and present it as from the game data."},
 	{questXPAsk,
-		"Quest XP rewards: the game data holds no XP reward for any quest (quests has no XP column). A quest's XP comes only from the player's own quest XP table when the game folder has one; otherwise it is an estimate from the quest's level, and the answer must call it an estimate. Say so; name no quest's XP from memory beyond what the facts give."},
+		questXPFact},
 	{questGroupAsk,
 		"Elite and group quests: the game data holds no elite flag and no suggested group size for any quest (the group size column of quests_observed is empty); it holds only a few players' tags, \"group\" or \"dungeon\", on some quests, and nothing for a quest no player tagged. Say so; state no group size, elite status or number of players for a quest from memory, and do not call an untagged quest solo."},
 	{questMinLevelAsk,
@@ -390,13 +391,18 @@ var limitTopics = []struct {
 }
 
 // questXPAsk is a question about the XP a quest gives (its reward, or how much of it a character keeps below the quest's level).
-var questXPAsk = regexp.MustCompile(`(?i)\b(?:xp|exp|experience)\b.{0,30}\b(?:from|for|of|does|do|will|would|per|gives?|rewards?)\b.{0,25}\bquests?\b|\bquests?\b.{0,40}\b(?:gives?|giving|rewards?|worth|pays?|yields?|grants?|awards?)\b.{0,30}\b(?:xp|exp|experience)\b|\bhow much (?:xp|exp|experience)\b.{0,40}\bquests?\b`)
+var questXPAsk = regexp.MustCompile(`(?i)\b(?:xp|exp|experience)\b.{0,30}\b(?:from|for|of|does|do|will|would|per|gives?|rewards?)\b.{0,25}\bquests?\b|\bquests?\b.{0,40}\b(?:gives?|giving|rewards?|worth|pays?|yields?|grants?|awards?)\b.{0,30}\b(?:xp|exp|experience)\b|\bhow much (?:xp|exp|experience)\b.{0,40}\bquests?\b|` +
+	`\bquests?'?s? (?:xp|exp|experience)\b|\b(?:xp|exp|experience) (?:rewards?|values?|amounts?)\b[^.?!]{0,30}\bquests?\b`)
+
+// questXPFact says the data holds no quest XP.
+const questXPFact = "Quest XP rewards: the game data holds no XP reward for any quest (quests has no XP column). A quest's XP comes only from the player's own quest XP table when the game folder has one; otherwise it is an estimate from the quest's level, and the answer must call it an estimate. Say so; name no quest's XP from memory beyond what the facts give."
 
 // questGroupAsk is a question about whether a quest is elite or needs a group, or how many players it is meant for.
 var questGroupAsk = regexp.MustCompile(`(?i)\b(?:elite|group|party) quests?\b|\bquests?\b.{0,40}\b(?:elite|needs? (?:a )?(?:group|party)|requires? (?:a )?(?:group|party)|(?:suggested|recommended) (?:group|players?)|how many (?:players|people))\b|\bhow many (?:players|people)\b.{0,30}\bquests?\b|\b(?:suggested|recommended) (?:group|players?)\b.{0,30}\bquests?\b|\bsolo(?:able|ed)?\b.{0,30}\bquests?\b|\bquests?\b.{0,30}\bsolo(?:able|ed)?\b`)
 
 // questMinLevelAsk is a question about the level needed to pick up or start a quest.
-var questMinLevelAsk = regexp.MustCompile(`(?i)\b(?:min(?:imum)?|lowest|required|requirement)\b.{0,20}\blevels?\b.{0,30}\bquests?\b|\bquests?\b.{0,40}\b(?:min(?:imum)?|lowest|required|requirement)\b.{0,15}\blevels?\b|\bwhat level\b.{0,30}\b(?:to|do i need to|can i|must i)\b.{0,15}\b(?:pick up|accept|start|take|get)\b.{0,20}\bquests?\b|\bquests?\b.{0,30}\b(?:available|offered|open)\b.{0,20}\b(?:at|from) level\b|\bhow low\b.{0,40}\bquests?\b`)
+var questMinLevelAsk = regexp.MustCompile(`(?i)\b(?:min(?:imum)?|lowest|required|requirement)\b.{0,20}\blevels?\b.{0,30}\bquests?\b|\bquests?\b.{0,40}\b(?:min(?:imum)?|lowest|required|requirement)\b.{0,15}\blevels?\b|\bwhat level\b.{0,30}\b(?:to|do i need to|can i|must i)\b.{0,15}\b(?:pick up|accept|start|take|get)\b.{0,20}\bquests?\b|\bquests?\b.{0,30}\b(?:available|offered|open)\b.{0,20}\b(?:at|from) level\b|\bhow low\b.{0,40}\bquests?\b|` +
+	`\bwhat level\b[^.?!]{0,30}\b(?:should|must|do|can|would|need)\b[^.?!]{0,20}\b(?:be|have|reach)\b[^.?!]{0,25}\b(?:to|for)\b[^.?!]{0,20}\b(?:do|doing|attempt|start|begin|take on|pick up|accept|complete)\b[^.?!]{0,25}\bquests?\b|\bcan (?:a |an |my )?(?:level|lvl) ?\d+\b[^.?!]{0,30}\b(?:take|accept|do|start|pick up)\b[^.?!]{0,25}\bquests?\b`)
 
 // classReagentNames are the class reagents the advisor lists (package classreagent), as a player names them.
 const classReagentNames = `soul shards?|infernal stones?|demonic figurines?|(?:maple|stranglethorn|ashwood|hornbeam|ironwood) seeds?|wild (?:berries|thornroot)|symbols? of (?:kings|divinity)|runes? of (?:teleportation|portals)|arcane powder|light feathers?|(?:holy|sacred) candles?|flash powder|blinding powder|ankhs?`
@@ -790,16 +796,31 @@ func LimitFacts(text string) string {
 
 // rareAsk is a question about a rare spawn or a named elite: where it stands or how to find it, its level and strength, whether a group is needed, its faction, whether a creature is a rare or
 // an elite, what makes it spawn and when it respawns. rareNotCreature is cut from the question first: a rare item, a rare herb, an elite quest or elite gear is no creature.
-var rareAsk = regexp.MustCompile(`(?i)\b(?:rare|named|world) (?:spawns?|elites?|mobs?|creatures?|npcs?|monsters?)\b|\brare elites?\b|\belites? (?:mobs?|creatures?|npcs?|monsters?)\b|\b(?:respawns?|respawning|spawn(?:s|ed|ing)?|placeholders?)\b|\b(?:where|which zone|what zone|what level|which faction|what faction)\b.{0,40}\b(?:rare|elite)s?\b.{0,30}\b(?:spawns?|stands?|is|are|lives?|found|level|faction)\b|\b(?:a|an) (?:rare|elite)\s*[?.!]?\s*$|\b(?:where|what zone|which zone|what area|which area|find|locate|location|camp|farm)\w*\b.{0,60}\b(?:rares?|elites?)\b|\b(?:rares?|elites?)\b.{0,50}\b(?:located|location|found|stands?|lives?|roams?|patrols?|levels?|strong|tough|hard|difficult|dangerous|solo\w*|groups?|part(?:y|ies)|always up|up all the time|camp\w*|how many (?:people|players)|which faction|what faction)\b|\b(?:what level|which level|how strong|how hard|how tough|how many (?:people|players)|solo\w*|groups?|part(?:y|ies)|camp\w*|faction)\b.{0,50}\b(?:rares?|elites?)\b|\b(?:what level|which level|how strong)\b.{0,40}\bbosse?s?\b`)
+var rareAsk = regexp.MustCompile(`(?i)\b(?:rare|named|world) (?:spawns?|elites?|mobs?|creatures?|npcs?|monsters?)\b|\brare elites?\b|\belites? (?:mobs?|creatures?|npcs?|monsters?)\b|\b(?:respawns?|respawning|spawn(?:s|ed|ing)?|placeholders?)\b|\b(?:where|which zone|what zone|what level|which faction|what faction)\b.{0,40}\b(?:rare|elite)s?\b.{0,30}\b(?:spawns?|stands?|is|are|lives?|found|level|faction)\b|\b(?:a|an) (?:rare|elite)\s*[?.!]?\s*$|\b(?:where|what zone|which zone|what area|which area|find|locate|location|camp|farm)\w*\b.{0,60}\b(?:rares?|elites?)\b|\b(?:rares?|elites?)\b.{0,50}\b(?:located|location|found|stands?|lives?|roams?|patrols?|levels?|strong|tough|hard|difficult|dangerous|solo\w*|groups?|part(?:y|ies)|always up|up all the time|camp\w*|how many (?:people|players)|which faction|what faction)\b|\b(?:what level|which level|how strong|how hard|how tough|how many (?:people|players)|solo\w*|groups?|part(?:y|ies)|camp\w*|faction)\b.{0,50}\b(?:rares?|elites?)\b|\b(?:what level|which level|how strong)\b.{0,40}\bbosse?s?\b|` +
+	`\b(?:strongest|toughest|hardest|biggest|most dangerous|highest level)\b[^.?!]{0,25}\b(?:elites?|rares?)\b|\bwhich\b[^.?!]{0,30}\b(?:elites?|rares?)\b|\b(?:elites?|rares?)\b[^.?!]{0,10}\b(?:in|around|near|of|at)\b`)
 
 // rareNotCreature is a use of "rare" or "elite" that names no creature: the rare quality of an item, a rare herb or recipe, an elite quest, elite gear or an elite status.
 var rareNotCreature = regexp.MustCompile(`(?i)\brare (?:quality|items?|gear|weapons?|armou?r|recipes?|patterns?|plans?|schematics?|formulas?|herbs?|ores?|gems?|loot|blues?|bows?|swords?|axes?|daggers?|staffs?|wands?|rings?|trinkets?|cloaks?|mounts?|pets?|materials?|reagents?|dyes?|finds?)\b|\b(?:elite|rare) quests?\b|\bquests?\b.{0,25}\b(?:elite|rare)\b|\belite (?:gear|armou?r|sets?|weapons?|status|badges?|titles?|ranks?)\b|\bblue rares?\b`)
 
 // setBonusAsk is a question about what an item set gives: its bonus, the piece counts that unlock one, or its tier.
-var setBonusAsk = regexp.MustCompile(`(?i)\bset bonus(?:es)?\b|\bset effects?\b|\b(?:\d|two|three|four|five|six|eight)[- ]?(?:piece|pieces|pc|pcs)\b|\bpieces?\b.{0,30}\b(?:bonus(?:es)?|unlock\w*|gives?|grants?|needed|required)\b|\b(?:bonus(?:es)?)\b.{0,30}\b(?:from|of|for) (?:the |a |an )?(?:[a-z' ]{1,30} )?(?:set|armou?r set|raiment|regalia|battlegear)\b|\btier ?\d{1,2}\b|\bwhat does (?:the |a |an )?[a-z' ]{1,30} set (?:give|do|grant)\b`)
+var setBonusAsk = regexp.MustCompile(`(?i)\bset bonus(?:es)?\b|\bset effects?\b|\b(?:\d|two|three|four|five|six|eight)[- ]?(?:piece|pieces|pc|pcs)\b|\bpieces?\b.{0,30}\b(?:bonus(?:es)?|unlock\w*|gives?|grants?|needed|required)\b|\b(?:bonus(?:es)?)\b.{0,30}\b(?:from|of|for) (?:the |a |an )?(?:[a-z' ]{1,30} )?(?:set|armou?r set|raiment|regalia|battlegear)\b|\btier ?\d{1,2}\b|\bwhat does (?:the |a |an )?[a-z' ]{1,30} set (?:give|do|grant)\b|` +
+	`\b(?:where|which (?:dungeon|raid|boss|zone)|what (?:dungeon|raid|boss)|who)\b[^.?!]{0,40}\b(?:drops?|dropped|comes?|come|get|obtain|find|farm|sells?)\b[^.?!]{0,30}\b(?:set|raiment|regalia|battlegear|armou?r set)\b|\b(?:set|raiment|regalia|battlegear)\b[^.?!]{0,25}\b(?:drops?|dropped|comes? from|sold|source)\b|\b(?:best|worth|good|better)\b[^.?!]{0,25}\b(?:item |armou?r |class |tier )?sets?\b|\bsets?\b[^.?!]{0,25}\b(?:worth it|worth getting|worth farming)\b`)
 
 // dropRateAsk is a question about a drop chance, a guaranteed drop or a world drop.
 var dropRateAsk = regexp.MustCompile(`(?i)\bworld drops?\b|\bdrop (?:rates?|chances?|tables?)\b|\b(?:guaranteed|bonus)\b.{0,20}\bdrops?\b|\bdrops?\b.{0,25}\b(?:guaranteed|every time|always)\b|\bhow (?:many|often|likely)\b.{0,30}\b(?:kills?|runs?|tries|attempts?)\b.{0,30}\bdrops?\b|\bchance\b.{0,25}\b(?:to drop|drops?|of dropping)\b|\b(?:to drop|drops?|dropping)\b.{0,25}\bchance\b|\bwhat (?:percent|percentage|%)\b.{0,30}\bdrops?\b`)
+
+// lootRuleAsk is a question about the rules of group loot: need before greed, a loot method or threshold, a roll's timer or range, who may roll Need, and trading a bound drop to a groupmate.
+var lootRuleAsk = regexp.MustCompile(`(?i)\bneed (?:before|or|vs\.?|versus|and) ?greed\b|\bneed ?/ ?greed\b|\b(?:group|party|personal|master|free[- ]for[- ]all|round[- ]robin|ffa) loot(?:er|ing)?\b|\bmaster ?loot(?:er|ing)?\b|\bround[- ]robin\b|` +
+	`\bloot (?:methods?|thresholds?|rules?|rolls?|rolling|timers?|settings?|options?|distribution|councils?|masters?)\b|\b(?:rolls?|rolling|rolled)\b[^.?!]{0,30}\b(?:need|greed|pass|loot|drops?|items?|gear)\b|\b(?:need|greed)(?:ed|ing)?\b[^.?!]{0,20}\b(?:rolls?|rolling)\b|` +
+	`\b(?:can|could|may|should|must|does|do|did|am|is|are)\b[^.?!]{0,30}\b(?:need|greed|pass)(?:ing)? on\b|\b(?:need|greed|pass) on (?:a |an |the |this |that |any |every |all )?(?:items?|loot|drops?|gear|armou?r|cloth|leather|mail|plate|weapons?|bind)|` +
+	`\b(?:can|could|may|must) (?:a |an |the |my |our |any )?(?:\w+ )?(?:\w+ )?(?:need|greed) (?:a|an|the|on|this|that|those|these)\b|\bif (?:everyone|everybody|nobody|no ?one|all) (?:passes|pass|rolls|rolled|greeds|needs)\b|` +
+	`\b(?:rolls?|rolling)\b[^.?!]{0,25}\b(?:same|tie|tied|highest|range|timer|time limit|seconds)\b|\b(?:bind on pickup|bop|soulbound|bound)\b[^.?!]{0,50}\b(?:trade[ds]?|trading|tradeable|tradable|trade window|groupmates?|party members?)\b|` +
+	`\b(?:trade|trading|give|hand)\b[^.?!]{0,40}\b(?:bind on pickup|bop|soulbound)\b|\btrade\b[^.?!]{0,30}\b(?:loot|drops?)\b[^.?!]{0,30}\b(?:after|boss|dungeon|raid)\b|\b(?:loot|drops?)\b[^.?!]{0,30}\b(?:trade|trading|tradeable|tradable)\b`)
+
+// lootRuleFact says the data holds no group loot rule.
+const lootRuleFact = "Group loot rules: the game data holds no loot method (group loot, need before greed, master looter, round robin, free for all), no loot threshold, roll timer, roll range or tie rule, no rule for which class may roll Need on which armor or weapon type " +
+	"and no rule on trading a Bind on Pickup drop to a groupmate or on any trade window after a drop; an item row holds its binding (Bind on Pickup, Bind on Equip), its type and the classes that can use it only. Say so; give no roll rule, timer, range or trade window from memory. " +
+	"What the data does hold is a linked [item]'s binding and whether the character's class can use it, which the loot roll facts give."
 
 // currencyFact is said for a question about a token, coin, mark or card a reward costs, or how many one can hold.
 const currencyFact = "Tokens and currencies: the game data holds no currency, token, coin, mark or card: no Scourgestone, Coin of Zul'Gurub, bijou, idol, Righteous Orb, Zandalarian token, Darkmoon card or badge, no amount of one that a reward or vendor asks for and no limit on how many a character holds; an item row holds a gold price only (the buy price and a vendor's price). " +

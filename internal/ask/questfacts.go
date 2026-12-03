@@ -38,6 +38,7 @@ var (
 	questGiverLoose  = regexp.MustCompile(`(?i)\b(?:who|which npc|what npc|where)\b.{0,25}\b(?:gives?|offers?|starts?|begins?|picks? up|pick up|accepts?|get)\b|\bwho\b.{0,15}\bgave\b`)
 	questTurnInLoose = regexp.MustCompile(`(?i)\b(?:who|where|which npc)\b.{0,30}\b(?:turn(?:ed|ing)?|hand(?:ed|ing)?|takes?|accepts?|finish(?:es)?|ends?)\b`)
 	questPrereqLoose = regexp.MustCompile(`(?i)\b(?:before|after|leads? to|unlocks?|comes? (?:before|after)|needed first|first)\b`)
+	questXPLoose     = regexp.MustCompile(`(?i)\b(?:xp|exp|experience)\b`)
 )
 
 const (
@@ -80,7 +81,7 @@ const questTitleMinRune = 8
 // does not already give. The prerequisite line is left out for a quest that sits in one of the dataset's quest lines, whose order the quest tool gives. "" when the text names no quest of
 // quests_observed or asks none of these things.
 func NamedQuestFacts(ds store.DataStore, text string) string {
-	if ds == nil || !(questRewardsLoose.MatchString(text) || questLevelLoose.MatchString(text) || questGiverLoose.MatchString(text) || questTurnInLoose.MatchString(text) || questPrereqLoose.MatchString(text)) {
+	if ds == nil || !(questXPLoose.MatchString(text) || questRewardsLoose.MatchString(text) || questLevelLoose.MatchString(text) || questGiverLoose.MatchString(text) || questTurnInLoose.MatchString(text) || questPrereqLoose.MatchString(text)) {
 		return ""
 	}
 	ids := namedQuests(ds, text)
@@ -98,6 +99,7 @@ func NamedQuestFacts(ds store.DataStore, text string) string {
 			want = append(want, line)
 		}
 	}
+	add(questXPLoose.MatchString(text), questXPFact)
 	add(questRewardsLoose.MatchString(text) && !questRewardAsk.MatchString(text) && !questXPAsk.MatchString(text), questRewardsFact)
 	add(questLevelLoose.MatchString(text), questMinLevelFact)
 	add(questGiverLoose.MatchString(text), questGiverFact)

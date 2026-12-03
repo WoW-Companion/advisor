@@ -38,6 +38,28 @@ var (
 	recipeAsk = regexp.MustCompile(`(?i)\b(skill|skills|learn|learned|train|trained|need|needs|require|requires|required|unlock|rank|when|level|make|makes|craft|crafts|cook|cooks|high|yet)\b`)
 )
 
+// gatherNames are the herbs and ores of the game by name alone (no skill, zone or number): a question that names one the node table and the guide route hold no row for still gets the line that
+// says the data has none, so no skill or zone is named from memory.
+var gatherNames = regexp.MustCompile(`(?i)\b(?:peacebloom|silverleaf|earthroot|mageroyal|briarthorn|stranglekelp|bruiseweed|wild steelbloom|grave moss|kingsblood|liferoot|fadeleaf|goldthorn|khadgar'?s whisker|wintersbite|firebloom|purple lotus|arthas'? tears|sungrass|blindweed|ghost mushroom|gromsblood|golden sansam|dreamfoil|mountain silversage|plaguebloom|icecap|black lotus|swiftthistle|incendicite|indurium|(?:small |rich )?thorium (?:veins?|ore)|(?:copper|tin|silver|gold|iron|mithril|truesilver|dark iron) (?:ore|veins?|deposits?))\b`)
+
+// gatherGuideWords and gatherProfWords make a question about a node's skill or zone one a guide page may answer where the node table holds no row.
+var (
+	gatherGuideWords = regexp.MustCompile(`(?i)\b(?:skill|levels?|high|zones?|where|find|picks?|picking|gather\w*|nodes?|spawns?|needs?|needed|requires?|required)\b`)
+	gatherProfWords  = regexp.MustCompile(`(?i)\b(?:herbalism|mining|herbs?|veins?|ores?)\b`)
+)
+
+// gatherGuideQuestion is true for a question about the skill or the zones of an ore or herb node: the node table holds a handful of nodes, and a guide page lists the rest.
+func gatherGuideQuestion(text string) bool {
+	t := metalGear.ReplaceAllString(depositVerb.ReplaceAllString(strings.ToLower(text), " "), " metal-gear ")
+	return (gatherProfWords.MatchString(t) || mineDo.MatchString(t) || gatherNames.MatchString(t)) && gatherGuideWords.MatchString(t)
+}
+
+// depositVerb is "deposit" as the bank's verb and a gold or item deposit, which is no ore deposit; metalGear is a thing made of a metal ("a copper ring"), which is no vein.
+var (
+	depositVerb = regexp.MustCompile(`\bdeposit(?:s|ing|ed)? (?:my |the |your |some |all |any )?(?:gold|money|silver|copper|items?|stuff|bags?|goods?|mats?|materials?)\b|\bdeposit(?:s|ing|ed)? (?:it |them |these |those )?(?:in|into|at|to) (?:the |my |a )?(?:bank|guild|vault|mailbox)\b|\bbank deposits?\b`)
+	metalGear   = regexp.MustCompile(`\b(?:copper|tin|silver|gold|iron|mithril|truesilver|thorium) (?:rings?|rods?|swords?|shortswords?|broadswords?|axes?|daggers?|maces?|hammers?|helms?|helmets?|shields?|bucklers?|boots?|bracers?|belts?|gloves?|gauntlets?|leggings|pants|shoulders?|breastplates?|chestpieces?|armou?r|weapons?|coins?|keys?|wires?|nuggets?|necklaces?|amulets?|pickaxes?)\b`)
+)
+
 // maxNodeZones caps the zones listed for one node.
 const maxNodeZones = 6
 
@@ -373,6 +395,7 @@ func skillUpLines(ds store.DataStore, t string, named []gatherNode, gnamed []gui
 // profession), and what the data does not hold.
 func nodeFacts(ds store.DataStore, t string) string {
 	// Dark Iron Ore is an ore of its own, not Iron Ore with a word before it: the data holds no node, skill or zone for it, so the Iron Ore row must not answer for it.
+	t = metalGear.ReplaceAllString(depositVerb.ReplaceAllString(t, " "), " metal-gear ")
 	darkIron := darkIronOre.MatchString(t)
 	t = mithrilTrout.ReplaceAllString(darkIronOre.ReplaceAllString(t, " dark-iron "), " mithrilheadtrout ")
 	nodes := gatherNodes(ds)
@@ -414,6 +437,14 @@ func nodeFacts(ds store.DataStore, t string) string {
 			}
 		}
 	case darkIron:
+	case gatherNames.MatchString(t) && (nodeAsk.MatchString(t) || skillAt.MatchString(t)):
+		seen := map[string]bool{}
+		for _, name := range gatherNames.FindAllString(t, 4) {
+			if !seen[name] {
+				seen[name] = true
+				lines = append(lines, "- "+name+": the node table and the wow-professions guide route hold no row for it, so state no skill or zone for it")
+			}
+		}
 	default:
 		return ""
 	}
