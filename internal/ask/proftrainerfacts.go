@@ -37,7 +37,7 @@ var trainerProfessions = []struct {
 // trainerRankWord is a rank a question may put between "learn" and the profession ("learn journeyman alchemy").
 const trainerRankWord = `(?:(?:apprentice|journeyman|expert|artisan|master) )?`
 
-var trainerWhereWord = regexp.MustCompile(`\b(?:where|who|which|find|locat\w*|nearest|closest|directions?|how (?:do|can) i get to)\b`)
+var trainerWhereWord = regexp.MustCompile(`\b(?:where|who|which|find|locat\w*|nearest|closest|directions?|how (?:do|can) i get to)\b|\bhow (?:do|can|could|would|should|to) (?:i |we |you )?(?:learn|train)\b|\bcan (?:i|we) (?:learn|train|start|pick up|take up)\b`)
 
 // trainerAskers are, for each profession, the question shapes that ask its trainer: "the alchemy trainer", "trainer for alchemy" and "learn
 // alchemy" (not "learn alchemy patterns", which asks a recipe).

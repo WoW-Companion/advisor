@@ -41,8 +41,12 @@ func zoneOrderQuestion(text string) bool {
 	return zoneAfterAsk.MatchString(text) && learn.ZoneIn(text)
 }
 
+// professionSkillLevel is a profession's "level": the skill rank of a gathering or secondary profession, not a character level.
+var professionSkillLevel = regexp.MustCompile(`(?i)\b(?:fishing|cooking|first aid|herbalism|mining|skinning|lockpicking|riding)(?: skill)? levels?\b`)
+
 // zoneLevelQuestion is true for a question about the level a zone is for, or where to level at a level.
 func zoneLevelQuestion(text string) bool {
+	text = professionSkillLevel.ReplaceAllString(text, " skill ") // "what fishing level do I need to fish in Tanaris" asks a profession skill, not a zone's level
 	return zoneLevelAsk.MatchString(text) && (zoneWord.MatchString(text) || learn.ZoneIn(text)) || zoneWhereAsk.MatchString(text) || zoneWhereLooseAsk(text)
 }
 
