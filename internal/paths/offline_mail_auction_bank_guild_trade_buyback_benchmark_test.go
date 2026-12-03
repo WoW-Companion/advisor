@@ -59,9 +59,15 @@ type mxCase struct {
 
 func mxRun(t *testing.T, area, title string, cases []mxCase) {
 	t.Helper()
+	mxRunWith(t, mxFacts, area, title, cases)
+}
+
+// mxRunWith checks each case against the facts the function gives for its question.
+func mxRunWith(t *testing.T, factsFor func(string) string, area, title string, cases []mxCase) {
+	t.Helper()
 	var out []benchRow
 	for _, tc := range cases {
-		facts := mxFacts(tc.q)
+		facts := factsFor(tc.q)
 		bad, got := "", ""
 		for _, w := range tc.want {
 			if !strings.Contains(facts, w) {

@@ -11,13 +11,18 @@ import (
 )
 
 // disenchantAsk is a question about disenchanting an item: whether it can be, and what it gives.
-var disenchantAsk = regexp.MustCompile(`(?i)\bdis-?enchant\w*|\bde'?(?:d|ing)\b|\bshatter\w*\b|\b(?:turn|break|crack)\w*\b.{0,20}\binto\b.{0,20}\b(?:dust|essences?|shards?)\b`)
+var disenchantAsk = regexp.MustCompile(`(?i)\bdis-?enchant\w*|\bde'?(?:d|ing)\b|\bshatter\w*\b|\b(?:turn|break|crack)\w*\b.{0,20}\binto\b.{0,20}\b(?:dust|essences?|shards?)\b|\b(?:which|what) (?:dust|essences?|shards?)\b.{0,30}\b(?:green|uncommon|blue|rare|epic|purple)\b.{0,20}\b(?:give|gives|drop|drops|yield|yields)\b|` + disenchantSource)
+
+// disenchantSource is where a disenchant material comes from, asked without the word: "what does Strange Dust come from", "how do I get Large Glimmering Shards", "where do I farm Dream Dust".
+const disenchantSource = `\b(?:come|comes|coming|drop|drops|obtain\w*|get|gets|getting|farm\w*|source of|sources of)\b.{0,30}\b(?:strange|soul|vision|dream|illusion) dust\b|\b(?:strange|soul|vision|dream|illusion) dust\b.{0,30}\b(?:come|comes|drop|drops|from|obtain\w*|get|farm\w*)\b|` +
+	`\b(?:come|comes|coming|drop|drops|obtain\w*|get|gets|getting|farm\w*|source of|sources of)\b.{0,30}\b(?:(?:lesser|greater) (?:magic|astral|mystic|nether|eternal) essence|(?:small|large) (?:glimmering|glowing|radiant|brilliant) shard)s?\b|\b(?:(?:lesser|greater) (?:magic|astral|mystic|nether|eternal) essence|(?:small|large) (?:glimmering|glowing|radiant|brilliant) shard)s?\b.{0,30}\b(?:come|comes|drop|drops|from|obtain\w*|get|farm\w*)\b`
 
 // disenchantBreakDown is "what does [Item] break down into": the words of a disenchant question with no disenchant word, taken for one only when the question links an item.
 var disenchantBreakDown = regexp.MustCompile(`(?i)\bbreak(?:s|ing)?\b.{0,20}\bdown\b.{0,12}\binto\b`)
 
 // disenchantSkillGuide is a question about the Enchanting skill a disenchant takes: the data holds none, a guide page may.
-var disenchantSkillGuide = regexp.MustCompile(`(?i)\b(?:skill|levels?|need\w*|require\w*|minimum|how (?:high|much))\b.{0,40}\benchanting\b|\benchanting\b.{0,40}\b(?:skill|levels?|need\w*|require\w*|minimum)\b`)
+var disenchantSkillGuide = regexp.MustCompile(`(?i)\b(?:skill|levels?|need\w*|require\w*|minimum|how (?:high|much))\b.{0,40}\benchanting\b|\benchanting\b.{0,40}\b(?:skill|levels?|need\w*|require\w*|minimum)\b|` +
+	`\bskill\b.{0,40}\bdis-?enchant\w*|\bdis-?enchant\w*.{0,40}\bskill\b|\bdis-?enchant(?:s|ing)?\s+(?:need|require)s?\b|\bwhat\b.{0,25}\b(?:need|require)\w*\b.{0,15}\bto dis-?enchant\b`)
 
 // DisenchantSkillAsked is true for a question about the Enchanting skill a disenchant needs.
 func DisenchantSkillAsked(text string) bool {

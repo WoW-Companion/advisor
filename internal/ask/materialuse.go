@@ -18,7 +18,8 @@ var materialUseAsk = regexp.MustCompile(`(?i)\b(?:used|use|uses|using)\b.{0,12}\
 var recipeSkillAsk = regexp.MustCompile(`(?i)\b(?:what|which)\b.{0,30}\b(?:skill|level)\b|\bskill\b.{0,25}\b(?:needed|required|to (?:make|craft|learn|transmute))\b|` +
 	`\bhow (?:much|high)\b.{0,30}\b(?:alchemy|blacksmithing|enchanting|engineering|leatherworking|tailoring|cooking|first aid|smithing)\b|` +
 	`\b(?:how (?:do|can|would) (?:i|you)|can i|could i|am i able to)\b.{0,15}\b(?:make|craft|create|transmute|learn|brew|sew|smelt|forge)\b|` +
-	`\b(?:who|which (?:profession|trade)|what (?:profession|trade))\b.{0,30}\b(?:makes?|crafts?|creates?|sews?|forges?|brews?)\b`)
+	`\b(?:who|which (?:profession|trade)|what (?:profession|trade))\b.{0,30}\b(?:makes?|crafts?|creates?|sews?|forges?|brews?)\b|` +
+	`\bsmelt\w*\b.{0,40}\b(?:skill|needs?|requires?|requirements?|levels?)\b|\b(?:what|which) (?:ores?|bars?)\b.{0,25}\b(?:makes?|gives?|smelts?)\b`)
 
 // transmuteName turns "transmute Arcanite" and "transmuting an Iron to Gold" into the recipe's own spelling "transmute: arcanite", so the recipe is found by its name.
 var transmuteName = regexp.MustCompile(`transmut(?:e|ing)\s+(?:an?\s+|the\s+)?`)
