@@ -52,7 +52,7 @@ func GuideLookup(text string) bool {
 		return true
 	}
 	text = currentText(text)
-	if levelRouteQuestion(text) || limitGuideQuestion(text) || DisenchantSkillAsked(text) || ResistanceGearAsked(text) || resistGuideAsk(text) || ammoVendorAsk(text) || gatherGuideQuestion(text) || summonAsk.MatchString(text) || summonPeopleAsk.MatchString(text) || worldBossAsk.MatchString(text) || raidLootAsked(text) || tierTokenAsked(text) || raidConsumableAsked(text) || resurrectWhoAsk.MatchString(text) || effectGuideAsk(text) || xpGuideAsk(text) || statGuideAsk(text) || tabardGuideAsk.MatchString(text) {
+	if levelRouteQuestion(text) || limitGuideQuestion(text) || DisenchantSkillAsked(text) || ResistanceGearAsked(text) || resistGuideAsk(text) || ammoVendorAsk(text) || gatherGuideQuestion(text) || summonAsk.MatchString(text) || summonPeopleAsk.MatchString(text) || worldBossAsk.MatchString(text) || raidLootAsked(text) || tierTokenAsked(text) || raidConsumableAsked(text) || repGuideAsk(text) || resurrectWhoAsk.MatchString(text) || effectGuideAsk(text) || xpGuideAsk(text) || statGuideAsk(text) || tabardGuideAsk.MatchString(text) {
 		return true
 	}
 	for _, re := range guideLookupRE {
@@ -64,7 +64,7 @@ func GuideLookup(text string) bool {
 }
 
 // tabardGuideAsk is a question about what a tabard does for reputation, where one is sold or what it is worth: the data holds the tabard's item row (its price and binding) and no effect, no reputation it gives and no list of the factions that have one, so a guide page may be read.
-var tabardGuideAsk = regexp.MustCompile(`(?i)\btabards?\b[^.?!]{0,60}\b(?:reputations?|reps?|standing|dungeons?|instances?|raids?|factions?|vendors?|sold|sells?|buy|buying|purchase|worth|effects?|proc|glow|dye|dyed|dyes|obtain|get|source|quartermasters?|requirements?|exalted|honou?red|revered|friendly)\b|\b(?:reputations?|reps?|standing|vendors?|sold|buy|buying|purchase|worth|requirements?|obtain|get)\b[^.?!]{0,40}\btabards?\b`)
+var tabardGuideAsk = regexp.MustCompile(`(?i)\btabards?\b[^.?!]{0,60}\b(?:reputations?|reps?|standing|dungeons?|instances?|raids?|factions?|vendors?|sold|sells?|buy|buying|purchase|worth|gives?|grants?|effects?|proc|glow|dye|dyed|dyes|obtain|get|source|quartermasters?|requirements?|exalted|honou?red|revered|friendly)\b|\b(?:reputations?|reps?|standing|vendors?|sold|buy|buying|purchase|worth|requirements?|obtain|get)\b[^.?!]{0,40}\btabards?\b`)
 
 // limitGuideMarks start the limit facts whose answer a guide holds where the data holds none: the size of a bag and the price of a bank slot, the key or attunement of a dungeon or raid, the
 // way into a heroic dungeon, what riding and a mount cost, the class quests that teach a spell, a pet or a mount, the skill a lock needs and when a rogue learns Pick Lock, a rogue's poisons, what a

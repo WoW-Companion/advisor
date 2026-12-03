@@ -26,7 +26,9 @@ const pvpRepRewardAsk = `\b(?:stormpike battle charger|horn of the frostwolf how
 var standingLadderAsk = regexp.MustCompile(`(?i)\b(?:how (?:much|many)|what(?:'s| is| are)?)\b[^.?!]{0,40}\b(?:reputation|rep|points?|standing)\b[^.?!]{0,60}\b(?:neutral|friendly|honou?red|revered|exalted|next (?:standing|level|rank)|each (?:standing|level|rank)|to (?:reach|get|hit|go from|rank up)|cap|max(?:imum)?)\b|` +
 	`\b(?:reputation|rep|standing)s? (?:levels?|ranks?|tiers?|ladder|thresholds?|brackets?|steps?)\b|\b(?:levels?|ranks?|tiers?|stages?) of (?:reputation|rep|standing)\b|` +
 	`\b(?:reputation|rep|standing)s?\b[^.?!]{0,30}\b(?:cap|maximum|max|limit)\b|\b(?:neutral|friendly|honou?red|revered) (?:to|until|->) (?:friendly|honou?red|revered|exalted)\b|` +
-	`\b(?:hated|hostile|unfriendly|neutral|friendly|honou?red|revered|exalted)\b[^.?!]{0,30}\b(?:in order|order)\b|\bhow many (?:standings|reputation (?:levels|ranks))\b`)
+	`\b(?:hated|hostile|unfriendly|neutral|friendly|honou?red|revered|exalted)\b[^.?!]{0,30}\b(?:in order|order)\b|\bhow many (?:standings|reputation (?:levels|ranks))\b|` +
+	// The ends and the neighbours of the ladder: the highest or lowest standing, what comes after or before one, whether Exalted is the most.
+	`\b(?:highest|top|maximum|max|lowest|final|last|worst)\b[^.?!]{0,15}\b(?:reputation|rep|standing)(?: (?:standing|rank|level))?s?\b|\b(?:comes?|is|are|was)\b[^.?!]{0,10}\b(?:after|before|below|above|under|over|next to)\b[^.?!]{0,6}\b(?:hated|hostile|unfriendly|neutral|friendly|honou?red|revered|exalted)\b|\bexalted\b[^.?!]{0,25}\b(?:max|maximum|highest|top|cap|last|final)\b|\b(?:reputation|rep|standing)s? (?:level|rank|standing)s? (?:is |are )?(?:below|above|after|before)\b`)
 
 // NoStandingGrindFacts is said for a reputation question: the game data holds no faction, no standing a vendor or an item asks for and
 // no reputation grind route, so the advisor names none.
