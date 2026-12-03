@@ -77,18 +77,18 @@ func TestOfflineBenchmarkRaidBossLoot(t *testing.T) {
 		return egCase{q: q, want: append([]string{rdLootMark}, want...), guide: 1, game: game, src: rdLootSrc, data: rdNoLoot, before: before}
 	}
 	rdRun(t, "raidgear-boss-loot", "Offline raid boss loot", []egCase{
-		l("What does Ragnaros drop in Molten Core?", "Ragnaros drops the Eye of Sulfuras pieces, Perdition's Blade and tier 1 gear", true, "Molten Core"),
-		l("What does Nefarian drop?", "Nefarian drops the Blackwing Lair tier 2 pieces and Dragon's Claw", true, "Blackwing Lair"),
-		l("What does Chromaggus drop?", "Chromaggus drops the Blackwing Lair weapons and the tier 2 shoulder tokens", true, "Blackwing Lair"),
-		l("What does Razorgore the Untamed drop?", "Razorgore drops Blackwing Lair gear", true, "Blackwing Lair"),
-		l("What does Hakkar drop?", "Hakkar drops Zul'Gurub gear", true),
-		l("What does Kel'Thuzad drop?", "Kel'Thuzad drops Naxxramas gear", true, "Naxxramas"),
-		l("What does Sapphiron drop?", "Sapphiron drops Naxxramas gear", true, "Naxxramas"),
-		l("What does C'Thun drop?", "C'Thun drops Ahn'Qiraj Temple gear", true, "Ahn'Qiraj Temple"),
-		l("What loot does Majordomo Executus give?", "Majordomo Executus drops Molten Core gear", false, "Molten Core"),
-		l("Which boss gives the Onyxia Scale Cloak?", "Onyxia drops the Onyxia Scale Cloak", true, "Onyxia's Lair"),
-		l("Which raid has the best loot?", "the guides rank the raids", true),
-		l("Which Molten Core boss drops the best weapon?", "the guides name the boss", false, "Molten Core"),
+		l("What does Ragnaros drop in Molten Core?", "the guides list what Ragnaros drops", true, "Molten Core"),
+		l("What does Nefarian drop?", "the guides list what Nefarian drops", true, "Blackwing Lair"),
+		l("What does Chromaggus drop?", "the guides list what Chromaggus drops", true, "Blackwing Lair"),
+		l("What does Razorgore the Untamed drop?", "the guides list what Razorgore drops", true, "Blackwing Lair"),
+		l("What does Hakkar drop?", "the guides list what Hakkar drops", true),
+		l("What does Kel'Thuzad drop?", "the guides list what Kel'Thuzad drops", true, "Naxxramas"),
+		l("What does Sapphiron drop?", "the guides list what Sapphiron drops", true, "Naxxramas"),
+		l("What does C'Thun drop?", "the guides list what C'Thun drops", true, "Ahn'Qiraj Temple"),
+		l("What loot does Majordomo Executus give?", "the guides list what Majordomo Executus drops", false, "Molten Core"),
+		l("Which boss gives the Onyxia Scale Cloak?", "the guides name the boss that drops the cloak", true, "Onyxia's Lair"),
+		l("Which raid has the best loot?", "the guides compare the raids' loot", true),
+		l("Which Molten Core boss drops the best weapon?", "the guides name the boss and the weapon", false, "Molten Core"),
 	})
 }
 
@@ -98,19 +98,19 @@ func TestOfflineBenchmarkTierSetTokens(t *testing.T) {
 		return egCase{q: q, want: []string{rdTierMark, "name no token, boss, NPC, tier number or piece pairing from memory"}, not: not, guide: 1, game: game, src: rdTierSrc, data: "the dataset holds no token, no token-to-boss link and no exchange or turn-in row", before: before}
 	}
 	rdRun(t, "raidgear-tier-tokens", "Offline tier set tokens", []egCase{
-		k("Which boss drops the Tier 1 tokens?", "tier 1 pieces come from Molten Core bosses", true),
-		k("What boss drops Giantstalker tokens?", "a Giantstalker piece comes from a Molten Core boss", true),
-		k("Which boss drops the Onyxia tier token?", "Onyxia drops a tier 2 token", true),
-		k("Which boss drops the Tier 2 shoulder token?", "a Blackwing Lair boss drops the shoulder token", true),
-		k("What are the tier 3 tokens in Naxxramas?", "the Naxxramas bosses drop the tier 3 tokens", true),
-		k("Where do I turn in tier set tokens?", "a token is turned in to an NPC the guides name", true, rdQuestMark),
-		k("Who do I turn in my Desecrated tokens to?", "a Desecrated token is turned in to an NPC the guides name", true, rdQuestMark),
-		k("Which NPC exchanges Qiraji tokens for gear?", "a Qiraji token is traded to an NPC in Ahn'Qiraj", true),
-		{q: "What boss drops Cenarion tier pieces in AQ?", want: []string{rdLootMark}, guide: 1, game: "the Ahn'Qiraj bosses drop the Cenarion tokens", src: rdLootSrc, data: rdNoLoot, before: true},
-		{q: "Which Naxxramas boss drops the Dreadnaught set?", want: []string{rdLootMark, "Naxxramas (level 60"}, guide: 1, game: "the Naxxramas bosses drop the Dreadnaught tokens", src: rdLootSrc, data: rdNoLoot, before: true},
-		{q: "Does Magmadar drop a tier set piece?", want: []string{rdLootMark}, guide: 1, game: "Magmadar drops a tier 1 piece", src: rdLootSrc, data: rdNoLoot, before: true},
-		{q: "Where does the Dragonstalker set come from?", want: []string{rdSetMark}, guide: 1, game: "the Dragonstalker set drops in Blackwing Lair", src: rdTierSrc, data: "item_sets holds no source of a set"},
-		{q: "Which boss in Blackwing Lair drops the Tier 2 helm?", want: []string{rdSetMark, rdLootMark, "Blackwing Lair (level 60"}, guide: 1, game: "a Blackwing Lair boss drops the tier 2 helm", src: rdTierSrc, data: rdNoLoot},
+		k("Which boss drops the Tier 1 tokens?", "the guides list which boss drops each tier 1 token or piece", true),
+		k("What boss drops Giantstalker tokens?", "the guides list which boss drops each Giantstalker token or piece", true),
+		k("Which boss drops the Onyxia tier token?", "the guides say which boss drops the Onyxia tier token", true),
+		k("Which boss drops the Tier 2 shoulder token?", "the guides say which boss drops the tier 2 shoulder token", true),
+		k("What are the tier 3 tokens in Naxxramas?", "the guides list which Naxxramas boss drops each tier 3 token", true),
+		k("Where do I turn in tier set tokens?", "the guides name the NPC that takes a tier set token in", true, rdQuestMark),
+		k("Who do I turn in my Desecrated tokens to?", "the guides name the NPC that takes a Desecrated token in", true, rdQuestMark),
+		k("Which NPC exchanges Qiraji tokens for gear?", "the guides name the NPC that takes a Qiraji token in", true),
+		{q: "What boss drops Cenarion tier pieces in AQ?", want: []string{rdLootMark}, guide: 1, game: "the guides list which Ahn'Qiraj boss drops each Cenarion tier piece", src: rdLootSrc, data: rdNoLoot, before: true},
+		{q: "Which Naxxramas boss drops the Dreadnaught set?", want: []string{rdLootMark, "Naxxramas (level 60"}, guide: 1, game: "the guides say which Naxxramas boss drops each Dreadnaught piece or token", src: rdLootSrc, data: rdNoLoot, before: true},
+		{q: "Does Magmadar drop a tier set piece?", want: []string{rdLootMark}, guide: 1, game: "the guides list what Magmadar drops", src: rdLootSrc, data: rdNoLoot, before: true},
+		{q: "Where does the Dragonstalker set come from?", want: []string{rdSetMark}, guide: 1, game: "the guides say where the Dragonstalker set drops", src: rdTierSrc, data: "item_sets holds no source of a set"},
+		{q: "Which boss in Blackwing Lair drops the Tier 2 helm?", want: []string{rdSetMark, rdLootMark, "Blackwing Lair (level 60"}, guide: 1, game: "the guides say which Blackwing Lair boss drops the tier 2 helm", src: rdTierSrc, data: rdNoLoot},
 	})
 }
 
@@ -120,14 +120,14 @@ func TestOfflineBenchmarkRaidEntryGates(t *testing.T) {
 		return egCase{q: q, want: append([]string{rdKeyMark}, want...), guide: 1, game: game, src: rdAttSrc, data: "the dataset links no key, attunement quest or reputation to an instance"}
 	}
 	rdRun(t, "raidgear-entry-gates", "Offline raid attunement and entry", []egCase{
-		a("What do I need to be attuned for Molten Core?", "the Molten Core attunement chain starts in Blackrock Depths", "Molten Core (level 60; entrance in Searing Gorge; 40 players)"),
-		a("How do I get attuned to Blackwing Lair?", "the Blackwing Lair attunement is a quest chain in Upper Blackrock Spire", "Blackwing Lair (level 60; entrance in Burning Steppes; 40 players)"),
-		a("What is the Naxxramas attunement?", "Naxxramas needs reputation with the Argent Dawn", "Naxxramas (level 60; entrance in Eastern Plaguelands; 40 players)"),
-		a("How do I attune to Onyxia's Lair?", "Onyxia's Lair has an attunement quest chain", "Onyxia's Lair (level 60; entrance in Dustwallow Marsh; 40 players)"),
-		a("Do I need to be attuned to loot Onyxia?", "the attunement gates the entry, not the loot", rdLootMark, "Onyxia's Lair (level 60"),
-		a("Does Zul'Gurub need attunement?", "Zul'Gurub needs no attunement", "Zul'Gurub (level 60; entrance in Stranglethorn Vale; 20 players)"),
-		a("Which raid gear needs attunement?", "attunement gates entry to a raid, not a piece of its gear", rdLootMark),
-		a("What reputation do I need to enter Naxxramas?", "Naxxramas wants standing with the Argent Dawn", "Naxxramas (level 60"),
+		a("What do I need to be attuned for Molten Core?", "the guides give the Molten Core attunement steps", "Molten Core (level 60; entrance in Searing Gorge; 40 players)"),
+		a("How do I get attuned to Blackwing Lair?", "the guides give the Blackwing Lair attunement steps", "Blackwing Lair (level 60; entrance in Burning Steppes; 40 players)"),
+		a("What is the Naxxramas attunement?", "the guides give what Naxxramas needs to enter", "Naxxramas (level 60; entrance in Eastern Plaguelands; 40 players)"),
+		a("How do I attune to Onyxia's Lair?", "the guides give the Onyxia's Lair attunement steps", "Onyxia's Lair (level 60; entrance in Dustwallow Marsh; 40 players)"),
+		a("Do I need to be attuned to loot Onyxia?", "the guides say whether attunement affects the loot", rdLootMark, "Onyxia's Lair (level 60"),
+		a("Does Zul'Gurub need attunement?", "the guides say whether Zul'Gurub needs an attunement", "Zul'Gurub (level 60; entrance in Stranglethorn Vale; 20 players)"),
+		a("Which raid gear needs attunement?", "the guides say which raids need attunement", rdLootMark),
+		a("What reputation do I need to enter Naxxramas?", "the guides give the reputation Naxxramas asks for", "Naxxramas (level 60"),
 		{q: "How do I get to the Molten Core entrance?", want: []string{"Molten Core (level 60; entrance in Searing Gorge; 40 players)"}, game: "the entrance is in Searing Gorge", src: rdAttSrc},
 	})
 }
@@ -141,19 +141,19 @@ func TestOfflineBenchmarkRaidConsumablesResistance(t *testing.T) {
 		return egCase{q: q, want: append([]string{rdResMark}, want...), guide: 1, game: game, src: rdResistSrc, data: "the dataset holds no resistance a boss needs or deals"}
 	}
 	rdRun(t, "raidgear-consumables-resistance", "Offline raid consumables and resistance", []egCase{
-		c("What consumables should a raid tank bring?", "a raid tank brings flasks, elixirs and potions the guides name", true),
-		c("Which potions do I need for Molten Core?", "Molten Core wants Fire Protection and healing potions", true, "Molten Core (level 60; entrance in Searing Gorge; 40 players)"),
-		c("Do I need Greater Fire Protection Potion for Ragnaros?", "a fire protection potion helps against Ragnaros", true),
-		c("What consumables do I need for raiding as a priest?", "a priest raider brings mana potions and food", true),
-		c("What food do raiders eat?", "raiders eat well fed food the guides name", true),
-		c("Which flask do I need for Blackwing Lair?", "a flask the guides name", true, "Blackwing Lair (level 60; entrance in Burning Steppes; 40 players)"),
-		c("What flasks should I bring to Naxxramas?", "a flask the guides name", true, "Naxxramas (level 60"),
-		c("Which elixirs are recommended for Ahn'Qiraj?", "elixirs the guides name", true),
-		r("What fire resistance do I need for Molten Core?", "a fire resistance figure the guides give", "Molten Core (level 60"),
-		r("How much frost resistance for Sapphiron?", "a frost resistance figure the guides give", rdBossMark),
-		r("How much nature resistance do I need for Ahn'Qiraj?", "a nature resistance figure the guides give"),
-		r("What should I use for fire resistance in Molten Core?", "resistance gear and fire protection potions the guides name"),
-		r("Do I need Frost resistance for Sapphiron?", "frost resistance gear for Sapphiron", rdBossMark),
+		c("What consumables should a raid tank bring?", "the guides name the consumables a raid tank brings", true),
+		c("Which potions do I need for Molten Core?", "the guides name the potions Molten Core wants", true, "Molten Core (level 60; entrance in Searing Gorge; 40 players)"),
+		c("Do I need Greater Fire Protection Potion for Ragnaros?", "the guides say whether a fire protection potion is needed for Ragnaros", true),
+		c("What consumables do I need for raiding as a priest?", "the guides name the consumables a priest raider brings", true),
+		c("What food do raiders eat?", "the guides name the food raiders eat", true),
+		c("Which flask do I need for Blackwing Lair?", "the guides name the flask a raid wants", true, "Blackwing Lair (level 60; entrance in Burning Steppes; 40 players)"),
+		c("What flasks should I bring to Naxxramas?", "the guides name the flask a raid wants", true, "Naxxramas (level 60"),
+		c("Which elixirs are recommended for Ahn'Qiraj?", "the guides name the elixirs a raid wants", true),
+		r("What fire resistance do I need for Molten Core?", "the guides give the fire resistance Molten Core wants", "Molten Core (level 60"),
+		r("How much frost resistance for Sapphiron?", "the guides give the frost resistance Sapphiron wants", rdBossMark),
+		r("How much nature resistance do I need for Ahn'Qiraj?", "the guides give the nature resistance Ahn'Qiraj wants"),
+		r("What should I use for fire resistance in Molten Core?", "the guides name the resistance gear and potions for Molten Core"),
+		r("Do I need Frost resistance for Sapphiron?", "the guides say how much frost resistance Sapphiron wants", rdBossMark),
 	})
 }
 
