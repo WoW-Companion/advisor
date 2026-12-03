@@ -356,10 +356,25 @@ var tradeNotWindow = regexp.MustCompile(`(?i)\btrade ?(?:chat|channels?|skills?|
 var weaponRankAsk = regexp.MustCompile(`(?i)\bweapon skills?\b[^.?!]{0,40}\b(?:cap|capped|max|maximum|limit|ranks?|points?|raise|increase|improve|levels? (?:up|by)|leveling|levelling|go(?:es)? up|gains?|skill-?ups?|progress\w*)\b|` +
 	`\b(?:cap|max|maximum|raise|increase|improve|level(?:ing|ling)? up|train up|gain|skill-?ups?)\b[^.?!]{0,25}\b(?:weapon skills?|(?:my )?(?:sword|axe|mace|dagger|bow|gun|staff|polearm|fist|unarmed|crossbow|thrown|wand|defense)s? skills?)\b|` +
 	`\b(?:sword|axe|mace|dagger|bow|gun|staff|polearm|crossbow|unarmed|defense)s?\b[^.?!]{0,10}\bskill\b[^.?!]{0,30}\b(?:level|cap|max|go up|raise|increase)\b|` +
-	`\bhow (?:do|does|can)\b[^.?!]{0,20}\bweapon skills?\b[^.?!]{0,20}\b(?:work|increase|improve|level|rise|go up)\b`)
+	`\bhow (?:do|does|can)\b[^.?!]{0,20}\bweapon skills?\b[^.?!]{0,20}\b(?:work|increase|improve|level|rise|go up)\b|` +
+	`\b(?:highest|best|top|how high|how far|how much)\b[^.?!]{0,25}\b(?:weapon skills?|(?:my )?(?:sword|axe|mace|dagger|bow|gun|staff|polearm|fist|unarmed|crossbow|thrown|wand|defense)s? skills?)\b|` +
+	`\bweapon skills?\b[^.?!]{0,30}\b(?:at|by|for) (?:level|lvl) ?\d+\b|\bskill points?\b[^.?!]{0,20}\b(?:per|each|every) level\b`)
 
 // weaponRankFact says the data holds the weapon skills a class learns and their masters, and no weapon skill rank, cap or rule for how it rises.
 const weaponRankFact = "Weapon skill levels: the game data holds which weapon skills a class can learn and where a Weapon Master teaches them, and no weapon skill rank, no cap by level and no rule for how a skill rises (by character level, by use). Say so; give no cap, rank or gain rule from memory."
+
+// combatRatingAsk is a question about a combat rating's cap or worth: the hit cap (melee, ranged, spell), how much hit a boss needs, the defense skill or rating that makes a tank
+// immune to crits, what resilience does and whether it matters, the expertise cap, a rating's worth against another ("hit or crit"), and which stats a class or spec should prioritise.
+var combatRatingAsk = regexp.MustCompile(`(?i)\bhit (?:cap|capped|rating|ratings|chance|percent|percentage|%)|\b(?:melee|ranged|spell|physical|dual[- ]?wield|yellow|white) hit\b|\bhit (?:and|or|vs\.?|versus|over|than) (?:crit|haste|expertise|spell power|attack power|agility|strength|stamina|intellect)\b|\b(?:crit|haste|expertise) (?:or|vs\.?|versus|over|than) hit\b|\bhit\b[^.?!]{0,15}\b(?:better|worse|worth|matters?|important|useful)\b|` +
+	`\bhow much hit\b|\b(?:need|needs|needed|stack|stacking|cap|capping|capped|enough)\s+(?:\d+%?\s+)?hit(?:\s*(?:rating|[?.!,]|$)|\s+(?:to|for|or|and|vs|against|on)\b)|\b(?:miss chance|chance to miss|miss(?:ing)? (?:a |the )?boss(?:es)?)\b|` +
+	`\bdefen[cs]e\b[^.?!]{0,20}\b(?:cap|capped|rating|ratings|needed|immun\w*|uncrit\w*)\b|\b(?:crit(?:ical)?(?: strike)?s?|crushing|crush(?:es)?) (?:immun\w+|cap|capped)\b|\b(?:immune|immunity) (?:to|from) (?:crit\w*|crushing)\b|\buncrit\w*\b|\bcrit immune\b|` +
+	`\bresilien(?:ce|t)\b|\bexpertise (?:cap|rating|capped)\b|\b(?:parry|dodge|block) cap\b|\bstat priorit\w+|\bprioriti[sz]\w*\b[^.?!]{0,20}\bstats?\b|\bstats?\b[^.?!]{0,25}\b(?:prioriti[sz]\w*|priority)\b|\bwhat stats? (?:should|do|does|to)\b`)
+
+// combatRatingNot is cut from a question before the combat rating line is matched: a talent named for resilience is a talent.
+var combatRatingNot = regexp.MustCompile(`(?i)\barcane resilience\b`)
+
+// combatRatingFact says the data holds the amounts of the ratings an item carries and nothing about their caps, conversions or worth.
+const combatRatingFact = "Combat ratings and caps: the game data holds the amount of Hit, Crit, Defense, Resilience, Expertise and the other ratings an item carries, and nothing else about them: no hit cap (melee, ranged or spell), no defense skill or defense rating that makes a tank immune to crits, no resilience effect or PvP target, no expertise cap, no conversion of a rating to a percentage at a level, no miss chance by level difference, and no stat priority for a class or spec. Say so; give no cap, percentage, rating or skill figure from memory; only a guide page that was read may. The advisor's own gear advice counts a rating as wanted or not and never says how much is enough."
 
 // languageAsk is a question about a language of the game: what a race speaks, whether a language is learned and from whom, or whether the two factions understand each other's chat.
 // The game's own interface language, a translation and a programming language are none.
@@ -434,6 +449,7 @@ var limitTopics = []struct {
 		"Class trainer prices: the game data holds no training cost for a class spell or ability and no class trainer's name or position. Say so; give no price from memory. What it does hold is the level a spell is learned at."},
 	{languageAsk, languageFact},
 	{weaponRankAsk, weaponRankFact},
+	{combatRatingAsk, combatRatingFact},
 	{racialAsk,
 		"Racial traits: the game data holds no race table, no racial ability or passive, no weapon skill, profession skill or resistance bonus by race, and no race requirement on a spell or item; the advisor knows only the race and faction the capture reports. Say so; give no racial ability, bonus or percentage from memory. A priest's racial spells (Fear Ward, Desperate Prayer, Feedback, Chastise, Elune's Grace, Starshards, Hex of Weakness, Shadowguard, Touch of Weakness, Devouring Plague) are in class_spells as plain priest rows with a level and no race: the row does not say which race may learn it. Give no race for one and no weapon-skill, resistance or profession bonus of a race from memory; when asked which race suits a class, rest no answer on a racial figure from memory."},
 	{regexp.MustCompile(`(?i)\b(bankers?|auctioneers?|mail ?box(?:es)?|innkeepers?|stable ?masters?|battlemasters?|barbers?|portals?|teleport(?:s|ation)? trainers?)\b|\b(where|find|nearest|closest|locat\w+|which)\b.{0,40}\b(bank|auction house|ah|inn|mail ?box|stables?)\b|\b(bank|auction house|ah|inn|mail ?box)\b.{0,30}\b(in|at|of)\b.{0,15}\b(orgrimmar|undercity|thunder bluff|stormwind|ironforge|darnassus|silvermoon|exodar|capital|capitals|city|cities)\b|\b(nearest|closest)\b[^.?!]{0,20}\b(capital|major city|city|cities)\b|\b(?:which|what) (?:capital|city)\b[^.?!]{0,30}\b(?:closest|nearest|near)\b|\bneutral (auction|ah|city|cities|goblin|town)\w*\b|\bpost ?office\b|\b(?:is|are) there\b[^.?!]{0,15}\b(?:inns?|innkeepers?|banks?|bankers?|auction houses?|mail ?box(?:es)?|stable ?masters?|stables)\b|\b(?:what|which) (?:inn|innkeeper)\b|\b(?:inns?|innkeepers?)\b[^.?!]{0,30}\b(?:closest|nearest|near|next to)\b`),
@@ -916,6 +932,12 @@ func LimitFacts(text string) string {
 		}
 		if (tp.about == stackSizeAsk || tp.about == raceClassAccessAsk || strings.HasPrefix(tp.fact, "Faction leaders:")) && effectGuideAsk(text) {
 			continue // a buff's stacks, who can dispel an effect, or how long Warchief's Blessing lasts are the spell effect lines' questions, no item stack, race and class pairing or faction leader
+		}
+		if tp.about == combatRatingAsk && !combatRatingAsk.MatchString(combatRatingNot.ReplaceAllString(text, " ")) {
+			continue // a talent named for resilience is a talent, no rating
+		}
+		if tp.about == stackSizeAsk && combatRatingAsk.MatchString(text) {
+			continue // to stack hit or crit is a stat question, no item stack
 		}
 		if tp.about == stackSizeAsk && stanceRuleAsk.MatchString(text) {
 			continue // an aura's or a blessing's stacking is the stance line's, no item stack
