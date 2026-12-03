@@ -18,7 +18,7 @@ var threatNot = regexp.MustCompile(`(?i)\b(?:what level|which level|at what leve
 
 // threatAsked is true for a question about threat or a taunt that gets the group roles and threat line.
 func threatAsked(text string) bool {
-	return threatWords.MatchString(text) && !threatNot.MatchString(text)
+	return threatWords.MatchString(text) && !threatNot.MatchString(text) || threatSpellAsked(text)
 }
 
 var (
@@ -87,6 +87,12 @@ func worldMechanicFacts(text string, out []string) []string {
 	}
 	if threatAsked(text) {
 		add(rolesFact)
+	}
+	if tankGearAsked(text) {
+		add(tankGearFact)
+	}
+	if groupFitAsked(text) {
+		add(groupFitFact)
 	}
 	if fallAsk.MatchString(text) && !fallNot.MatchString(text) {
 		add(fallFact)
