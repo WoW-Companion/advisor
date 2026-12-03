@@ -32,6 +32,9 @@ var (
 	skillAt   = regexp.MustCompile(`(?i)\b(?:(mining|herbalism)(?: skill)?(?: level)?(?: of| at| is| =|:)? (\d{1,3})|(\d{1,3}) (mining|herbalism)|\bskill(?: level)?(?: of| at| is| =|:)? (\d{1,3}))\b`)
 	skinWords = regexp.MustCompile(`(?i)\b(skin|skins|skinning|skinned|skinnable)\b`)
 	fishWords = regexp.MustCompile(`(?i)\b(fish|fishing|angling|angler)\b`)
+	// lureAsk are the fishing lures and baits by name: a fishing question with no fishing word in it ("how much skill does a lure give?"); lureNot keeps a mob that is lured or pulled out of it.
+	lureAsk   = regexp.MustCompile(`(?i)\b(?:lures?|baits?|bobbers?|(?:shiny|bright) baubles?|nightcrawlers?|fish attractors?|flesh eating worms?)\b`)
+	lureNot   = regexp.MustCompile(`(?i)\b(?:mobs?|pulls?|pulling|aggro|npcs?|bosse?s?|pets?|taunt\w*|agro|adds?|packs?)\b`)
 	recipeAsk = regexp.MustCompile(`(?i)\b(skill|skills|learn|learned|train|trained|need|needs|require|requires|required|unlock|rank|when|level|make|makes|craft|crafts|cook|cooks|high|yet)\b`)
 )
 
@@ -639,7 +642,7 @@ func GatherFacts(ds store.DataStore, text string) string {
 	if skinWords.MatchString(t) {
 		out = append(out, skinningFacts(ds, t))
 	}
-	if fishWords.MatchString(t) {
+	if fishWords.MatchString(t) || lureAsk.MatchString(t) && !lureNot.MatchString(t) {
 		out = append(out, fishingFacts(ds, t))
 	} else if s := fishCaughtFacts(ds, t); s != "" {
 		out = append(out, s)
@@ -666,6 +669,18 @@ func RecipeSkillFacts(ds store.DataStore, text string) string {
 		name := str(r["name"])
 		if name != "" && wordIn(t, strings.ToLower(name)) {
 			hits = append(hits, hit{name, str(r["skill_line_name"])})
+		}
+	}
+	// a dish or bandage named as the item it makes ("Mithril Head Trout", the recipe's Mithril Headed Trout) is that recipe
+	if len(hits) == 0 {
+		for _, r := range append(rows, more...) {
+			id := num(r["creates_item_id"])
+			if id <= 0 {
+				continue
+			}
+			if it, err := ds.Get("items", id); err == nil && str(it["name"]) != "" && str(r["name"]) != "" && wordIn(t, strings.ToLower(str(it["name"]))) {
+				hits = append(hits, hit{str(r["name"]), str(r["skill_line_name"])})
+			}
 		}
 	}
 	// a recipe item the question names ("Recipe: Mithril Head Trout", or linked) is the recipe it teaches, whatever that recipe is called

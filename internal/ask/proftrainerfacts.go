@@ -85,6 +85,7 @@ func ProfessionTrainerFacts(c character.Character, ds store.DataStore, text stri
 	sides := trainerSides(c, text)
 	tiers, _ := ds.Filter("profession_tiers", store.Range{Column: "profession", Min: prof, Max: prof})
 	var lines []string
+	unnamed := unnamedRanks(tiers, text, prof)
 	for _, side := range sides {
 		byTier := map[string][]string{}
 		var order []string
@@ -124,6 +125,7 @@ func ProfessionTrainerFacts(c character.Character, ds store.DataStore, text stri
 		if len(sides) == 1 {
 			label = "For " + side
 		}
+		parts = append(parts, unnamed...)
 		if len(parts) == 0 {
 			lines = append(lines, label+": the dataset names no "+prof+" trainer.")
 		} else {
@@ -194,5 +196,30 @@ func trainerZones(ds store.DataStore, prof string, sides []string) []string {
 		out = append(out, z)
 	}
 	sort.Strings(out)
+	return out
+}
+
+// unnamedRanks are the ranks the question names that the dataset gives no trainer for, one phrase each: a rank with a row and no name (Journeyman), the first rank and a rank above Artisan.
+func unnamedRanks(tiers []store.Row, text, prof string) []string {
+	t := " " + spokenForm(text) + " "
+	var out []string
+	for _, n := range rankWord.FindAllString(t, -1) {
+		tier := strings.ToUpper(n[:1]) + n[1:]
+		named, has := false, false
+		for _, r := range tiers {
+			if str(r["tier"]) == tier {
+				has = true
+				named = named || str(r["trainer_name"]) != ""
+			}
+		}
+		switch {
+		case tier == "Apprentice":
+			out = addOnce(out, "Apprentice: no row in the data, no trainer named; a new character can learn it")
+		case !has:
+			out = addOnce(out, tier+": the dataset has no "+tier+" rank for "+prof)
+		case !named:
+			out = addOnce(out, tier+": a "+prof+" trainer teaches it, the dataset names none")
+		}
+	}
 	return out
 }

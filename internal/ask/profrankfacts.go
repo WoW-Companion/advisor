@@ -61,6 +61,7 @@ func ProfessionRankFacts(c character.Character, ds store.DataStore, text string)
 		want[strings.ToUpper(n[:1])+n[1:]] = true
 	}
 	sides := trainerSides(c, text)
+	table := rankTable(ds)
 	var lines []string
 	for _, prof := range profs {
 		rows, _ := ds.Filter("profession_tiers", store.Range{Column: "profession", Min: prof, Max: prof})
@@ -68,7 +69,7 @@ func ProfessionRankFacts(c character.Character, ds store.DataStore, text string)
 			if len(want) > 0 && !want[tier] {
 				continue
 			}
-			if line := rankLine(rows, prof, tier, sides); line != "" {
+			if line := rankLine(rows, prof, tier, sides, table[tier]); line != "" {
 				lines = append(lines, line)
 			}
 		}
@@ -77,7 +78,7 @@ func ProfessionRankFacts(c character.Character, ds store.DataStore, text string)
 				lines = append(lines, fmt.Sprintf("- Master %s: the dataset has no Master rank for %s (the guide's ranks stop at Artisan); state no skill or level for it.", prof, prof))
 			}
 			if n == "Apprentice" {
-				lines = append(lines, fmt.Sprintf("- Apprentice %s: the dataset has no Apprentice row for %s (it is the rank a character starts with); state no skill or level for it.", prof, prof))
+				lines = append(lines, apprenticeLine(prof, table["Apprentice"]))
 			}
 		}
 		if len(rows) == 0 {
@@ -88,7 +89,47 @@ func ProfessionRankFacts(c character.Character, ds store.DataStore, text string)
 		return ""
 	}
 	return "Profession ranks (what each rank asks, from the wow-professions guide rows of the game data; answer from these, name no other skill, level or price from memory):\n" + strings.Join(lines, "\n") +
-		"\nThe data holds no skill range for a rank beyond these rows and no rank above Artisan. Where a row gives no character level, no trainer or no price, say the data gives none."
+		rangeLine(table, want) +
+		"\nThe data holds no rank above Artisan. Where a row gives no character level, no trainer or no price, say the data gives none."
+}
+
+// rankSpan is one rank of the dataset's rank table (profession_notes, section ranks): the skills the rank covers and the character level it is learned at.
+type rankSpan struct{ min, cap, level int64 }
+
+// rankTable is the dataset's rank table by rank name: the same skill ranges and levels for every profession.
+func rankTable(ds store.DataStore) map[string]rankSpan {
+	rows, _ := ds.Filter("profession_notes", store.Range{Column: "section", Min: "ranks", Max: "ranks"})
+	out := map[string]rankSpan{}
+	for _, r := range rows {
+		if name := str(r["subject"]); name != "" && num(r["skill_cap"]) > 0 {
+			out[name] = rankSpan{num(r["skill_min"]), num(r["skill_cap"]), num(r["min_level"])}
+		}
+	}
+	return out
+}
+
+// rangeLine is the skills each asked rank covers, from the rank table: "" when the table holds none of them. Every rank of the table when the question asks none by name.
+func rangeLine(table map[string]rankSpan, want map[string]bool) string {
+	var parts []string
+	for _, tier := range append([]string{"Apprentice"}, rankOrder...) {
+		sp, ok := table[tier]
+		if !ok || len(want) > 0 && !want[tier] {
+			continue
+		}
+		parts = append(parts, fmt.Sprintf("%s skill %d to %d", tier, sp.min, sp.cap))
+	}
+	if len(parts) == 0 {
+		return ""
+	}
+	return "\nSkill range of each rank (the dataset's rank table, the same for every profession): " + strings.Join(parts, "; ") + "."
+}
+
+// apprenticeLine is the first rank: no profession_tiers row, a character starts with it.
+func apprenticeLine(prof string, sp rankSpan) string {
+	if sp.cap == 0 {
+		return fmt.Sprintf("- Apprentice %s: the dataset has no Apprentice row for %s (it is the rank a character starts with); state no skill or level for it.", prof, prof)
+	}
+	return fmt.Sprintf("- Apprentice %s: the rank a character starts with, no trainer or character level asked; it covers skill %d to %d (the dataset's rank table).", prof, sp.min, sp.cap)
 }
 
 func hasTier(rows []store.Row, tier string) bool {
@@ -101,7 +142,7 @@ func hasTier(rows []store.Row, tier string) bool {
 }
 
 // rankLine is one rank's line: the skill and character level it asks, how it is gained, who gives it for the sides and the price.
-func rankLine(rows []store.Row, prof, tier string, sides []string) string {
+func rankLine(rows []store.Row, prof, tier string, sides []string, span rankSpan) string {
 	var skills, levels, prices, givers []string
 	how, found := "", false
 	for _, r := range rows {
@@ -149,6 +190,8 @@ func rankLine(rows []store.Row, prof, tier string, sides []string) string {
 	level := "the data gives no character level for it"
 	if len(levels) > 0 {
 		level = "character level " + strings.Join(levels, " or ")
+	} else if span.level > 0 {
+		level = fmt.Sprintf("character level %d (from the dataset's rank table; the guide row gives none)", span.level)
 	}
 	gained := "trained by its trainer"
 	switch how {
