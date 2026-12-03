@@ -35,7 +35,7 @@ func efFacts(q, class string) string {
 		c.Class = class
 	}
 	var parts []string
-	for _, f := range []string{ask.LimitFacts(q), ask.SpellFacts(c, usabStore(), q), ask.EffectFacts(c, usabStore(), q)} {
+	for _, f := range []string{ask.LimitFacts(q), ask.SpellFacts(c, usabStore(), q), ask.EffectFacts(c, usabStore(), q), ask.ResistanceTopicFacts(usabStore(), q)} {
 		if f != "" {
 			parts = append(parts, f)
 		}

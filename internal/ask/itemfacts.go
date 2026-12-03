@@ -1005,6 +1005,9 @@ func LimitFacts(text string) string {
 		if tp.about == raceClassAccessAsk && mitigationAsked(text) {
 			continue // which classes can block, parry or dodge is the mitigation line's, no race and class pairing
 		}
+		if (tp.about == stackSizeAsk || tp.about == combatRatingAsk) && resistGuideAsk(text) && (tp.about == stackSizeAsk || resistRuleAsked(text)) {
+			continue // to stack a resistance or what it does to a spell hit is the resistance lines' question, no item stack or rating
+		}
 		if tp.about == stackSizeAsk && combatRatingAsk.MatchString(text) {
 			continue // to stack hit or crit is a stat question, no item stack
 		}

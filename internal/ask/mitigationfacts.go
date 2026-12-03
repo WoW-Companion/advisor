@@ -43,7 +43,7 @@ const mitigationFact = "Mitigation and avoidance: the game data holds no armor t
 // mitigationAsked is true for a question that gets the mitigation line: a mitigation word with no armor type, kit, ability or boss mechanic beside it, a crit chance with no gear asked for, and no gear
 // question for a resistance.
 func mitigationAsked(text string) bool {
-	if !mitigationAsk.MatchString(text) || mitigationNot.MatchString(text) || ResistanceGearAsked(text) {
+	if !mitigationAsk.MatchString(text) || mitigationNot.MatchString(text) || ResistanceGearAsked(text) || resistRuleAsked(text) {
 		return false
 	}
 	if mitigationItem.MatchString(text) && !mitigationFigure.MatchString(text) {
