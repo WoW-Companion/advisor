@@ -109,7 +109,7 @@ func bossesNamed(ds store.DataStore, text string) (found []boss, anyLinked bool)
 // dungeon or raid each named boss is an encounter of, the statement that the data links no boss to a creature and so holds no loot table, item or drop rate of a boss, and for each
 // item the question names the sources loot_sources records. A boss the data does link to a creature gets the creature's drops. "" for a question that is not about boss loot.
 func BossLootFacts(ds store.DataStore, text string) string {
-	if ds == nil || !bossLootWord.MatchString(text) {
+	if ds == nil || !bossLootWord.MatchString(text) && !bossGiveAsk.MatchString(text) {
 		return ""
 	}
 	bosses, anyLinked := bossesNamed(ds, text)
