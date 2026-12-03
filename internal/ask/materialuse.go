@@ -11,7 +11,15 @@ import (
 )
 
 // materialUseAsk is a question about what a crafting material is used for: what it makes, which recipes take it, or what a player can craft with it.
-var materialUseAsk = regexp.MustCompile(`(?i)\b(?:used|use|uses|using)\b.{0,12}\b(?:for|in|by)\b|\bwhat (?:is|are|does|do)\b.{0,40}\b(?:for|used|uses?|need)\b|\b(?:craft|make|made|create|build|smith|sew|brew)\w*\b.{0,30}\b(?:with|from|out of|using)\b|\b(?:recipes?|crafts?|patterns?|plans?|formulas?|schematics?)\b.{0,30}\b(?:uses?|using|needs?|requires?|take|takes|with)\b|\bwhat\b.{0,20}\b(?:uses?|needs?|takes?|requires?)\b|\bneed\w*\b.{0,30}\bfor\b`)
+var materialUseAsk = regexp.MustCompile(`(?i)\b(?:used|use|uses|using)\b.{0,12}\b(?:for|in|by)\b|\bwhat (?:is|are|does|do)\b.{0,40}\b(?:for|used|uses?|need)\b|\b(?:craft|make|made|create|build|smith|sew|brew)\w*\b.{0,30}\b(?:with|from|out of|using)\b|\b(?:recipes?|crafts?|patterns?|plans?|formulas?|schematics?)\b.{0,30}\b(?:uses?|using|needs?|requires?|take|takes|with)\b|\bwhat\b.{0,20}\b(?:uses?|needs?|takes?|requires?)\b|\bneed\w*\b.{0,30}\bfor\b|` + materialListAsk)
+
+// materialListAsk is a question that asks for a craft's materials in the words players use for them: "what reagents does Mooncloth need", "what are the ingredients for X", "which mats for X",
+// "what is X made of", "how many Rune Thread for a Runecloth Bag", "does X need Goldthorn", "what does X require".
+const materialListAsk = `\b(?:reagents?|ingredients?|materials?|mats|components?)\b.{0,60}\b(?:for|of|does|do|need\w*|takes?|requires?|go(?:es)? into|used)\b|` +
+	`\b(?:what|which|how (?:many|much))\b.{0,40}\b(?:reagents?|ingredients?|materials?|mats|components?)\b|` +
+	`\b(?:made|crafted|created|built|brewed|sewn)\s+(?:of|from|out of|with)\b|` +
+	`\b(?:does|do|did|will|can)\b.{0,50}\b(?:need|require|take|use)s?\b|` +
+	`\bhow (?:many|much)\b.{0,40}\b(?:for|to (?:make|craft))\b`
 
 // maxUseItems is how many materials a question gets a line for; maxUseExamples is how many recipes a profession's line names.
 const (
@@ -26,6 +34,14 @@ func MaterialUseFacts(ds store.DataStore, text string) string {
 		return ""
 	}
 	lines, covered := enchantRecipeLines(ds, strings.ToLower(text))
+	if covered == nil {
+		covered = map[string]bool{}
+	}
+	for _, l := range craftRecipeLines(ds, strings.ToLower(text), covered) {
+		if len(lines) < maxUseItems {
+			lines = append(lines, l)
+		}
+	}
 	for _, id := range itemsNamed(ds, text) {
 		if len(lines) >= maxUseItems {
 			break
@@ -271,4 +287,60 @@ func enchantRecipeLines(ds store.DataStore, t string) (lines []string, covered m
 		lines = append(lines, fmt.Sprintf("- %s: an Enchanting recipe%s%s; it makes no item, the enchant goes on the gear", name, skill, reagentClause(ds, numOf(r["spell_id"]))))
 	}
 	return lines, covered
+}
+
+// craftRecipeLines is a line for each recipe the lower-case question names by a recipe name that no item bears ("Transmute: Arcanite" makes Arcanite Bar, "Smelt Thorium" makes Thorium Bar), longest
+// name first: the profession, the skill it needs, what it makes and its materials, from the recipe rows. A recipe named for the item it makes is the item lookup's, and an Enchanting formula the
+// enchant lines'. The names are added to covered, so the item lookup leaves an item of the same name out.
+func craftRecipeLines(ds store.DataStore, t string, covered map[string]bool) []string {
+	recs, err := ds.Filter("recipes", store.Range{Column: "spell_id"})
+	if err != nil {
+		return nil
+	}
+	var hits []store.Row
+	for _, r := range recs {
+		name := str(r["name"])
+		low := strings.ToLower(name)
+		if len(low) < 6 || str(r["skill_line_name"]) == "Enchanting" || !strings.Contains(t, low) || !wordIn(t, low) {
+			continue
+		}
+		if id := numOf(r["creates_item_id"]); id > 0 {
+			if it, err := ds.Get("items", id); err == nil && strings.EqualFold(str(it["name"]), name) {
+				continue
+			}
+		}
+		hits = append(hits, r)
+	}
+	sort.SliceStable(hits, func(i, j int) bool { return len(str(hits[i]["name"])) > len(str(hits[j]["name"])) })
+	var kept []string
+	var lines []string
+	for _, r := range hits {
+		name := str(r["name"])
+		low := strings.ToLower(name)
+		inside := false
+		for _, k := range kept {
+			inside = inside || strings.Contains(k, low)
+		}
+		if inside || len(lines) >= maxUseItems {
+			continue
+		}
+		kept = append(kept, low)
+		covered[low] = true
+		prof := str(r["skill_line_name"])
+		if prof == "" {
+			prof = "a"
+		}
+		skill := ""
+		if n := numOf(r["learn_skill"]); n > 1 {
+			skill = fmt.Sprintf(" (skill %d)", n)
+		}
+		makes := ""
+		if id := numOf(r["creates_item_id"]); id > 0 {
+			if it, err := ds.Get("items", id); err == nil && str(it["name"]) != "" {
+				makes = "; it makes " + str(it["name"])
+			}
+		}
+		lines = append(lines, fmt.Sprintf("- %s: %s recipe%s%s%s", name, prof, skill, makes, reagentClause(ds, numOf(r["spell_id"]))))
+	}
+	return lines
 }
