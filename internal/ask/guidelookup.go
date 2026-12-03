@@ -1,6 +1,9 @@
 package ask
 
-import "regexp"
+import (
+	"regexp"
+	"strings"
+)
 
 const lookupClassRE = `(warriors?|paladins?|hunters?|rogues?|priests?|shamans?|mages?|warlocks?|druids?|death knights?)`
 
@@ -29,11 +32,26 @@ func GuideLookup(text string) bool {
 		return true
 	}
 	text = currentText(text)
-	if levelRouteQuestion(text) {
+	if levelRouteQuestion(text) || limitGuideQuestion(text) {
 		return true
 	}
 	for _, re := range guideLookupRE {
 		if re.MatchString(text) {
+			return true
+		}
+	}
+	return false
+}
+
+// limitGuideMarks start the limit facts whose answer a guide holds where the data holds none: the size of a bag and the price of a bank slot, the key or attunement of a dungeon or raid, the
+// way into a heroic dungeon, and what riding and a mount cost.
+var limitGuideMarks = []string{"Bag and bank size:", "Dungeon keys and attunements:", "Heroic dungeon access:", "Riding and mounts:"}
+
+// limitGuideQuestion is true for a question that gets one of those limit facts, so the model may read a guide page for what the data does not hold.
+func limitGuideQuestion(text string) bool {
+	facts := LimitFacts(text)
+	for _, m := range limitGuideMarks {
+		if strings.Contains(facts, m) {
 			return true
 		}
 	}

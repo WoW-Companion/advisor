@@ -57,15 +57,40 @@ func vendorRowCount(ds store.DataStore, id int64) int {
 // classTrainer is a class's trainer by name: "mage trainer", "priest trainers".
 const classTrainer = `(?:warrior|paladin|hunter|rogue|priest|shaman|mage|warlock|druid)s?(?:'s)? trainers?`
 
-// bagWord is a container a player asks the size of: a bag, the bank, the key ring, a quiver or ammo pouch, or a class bag.
-const bagWord = `(?:bag|bags|backpack|bank|bank slots?|key ?rings?|quivers?|ammo ?pouch(?:es)?|ammo bags?|soul (?:bags?|pouch(?:es)?)|herb(?:alism)? bags?|enchanting bags?|mining bags?|gem bags?)`
+// bagWord is a container a player asks the size of: a bag (including one named for its cloth or kind, a sack, pouch, satchel or haversack), the bank, the key ring, a quiver or ammo pouch, or a class bag.
+const bagWord = `(?:\w*bags?|backpack|bank|bank slots?|key ?rings?|quivers?|sacks?|pouch(?:es)?|satchels?|haversacks?|bandoliers?|ammo ?pouch(?:es)?|ammo bags?|soul (?:bags?|pouch(?:es)?)|herb(?:alism)? bags?|enchanting bags?|mining bags?|gem bags?)`
+
+// bagSizeFact says the data holds no bag, bank or quiver size and no bank slot price.
+const bagSizeFact = "Bag and bank size: the game data holds no bag slot count, no backpack, bank or key ring size, no quiver, ammo pouch or special bag (soul, herb, enchanting) size and no bank slot price. Say so; give no slot count or price from memory."
+
+// dungeonKeyAsk is a question about the key or attunement a dungeon or raid needs: which instances need one, what opens a door or gate, how a key is made or found. A key talent, a key binding
+// or a key ring is no such question.
+var dungeonKeyAsk = regexp.MustCompile(`(?i)\b(?:dungeons?|raids?|instances?|bosses)\b[^.?!]{0,50}\b(?:keys?|attunements?)\b|\b(?:keys?|attunements?)\b[^.?!]{0,40}\b(?:dungeons?|raids?|instances?|doors?|gates?|enter|entry|entrance|open\w*|unlock\w*)\b|` +
+	`\b(?:shadowforge|skeleton|crescent|scarlet|gordok|reservoir|brazier|jail(?:er|or)'?s?|viewing room|shattered halls|flamewrought|auchenai|warpforged|master'?s|mallet|prison|workshop) keys?\b|\bkey to the city\b|\bkeys? to (?:enter|get into|open|unlock)\b|\b(?:needs?|requires?|takes?) a keys?\b|\b(?:what|which) keys?\b[^.?!]{0,30}\b(?:do|does|will|would|is|are|opens?|unlocks?|needed|required)\b|\b(?:` + instanceNames + `)\b[^.?!]{0,30}\bkeys?\b|\bkeys?\b[^.?!]{0,30}\b(?:` + instanceNames + `)\b|` +
+	`\b(?:how|where)\b[^.?!]{0,25}\b(?:attuned?|attune|attuning)\b|\battunements?\b[^.?!]{0,30}\b(?:quests?|chains?|requirements?|needed|required|raids?|dungeons?)\b|\b(?:get|got|getting|need|needs|require\w*|enter|into) (?:the |an? )?attunements?\b`)
+
+// dungeonKeyFact says the data holds no key or attunement requirement of a dungeon or raid.
+const dungeonKeyFact = "Dungeon keys and attunements: the game data holds no key or attunement requirement for any dungeon or raid: no row links a key to a door or an instance, none lists which instances need a key, an attunement or an entry quest, " +
+	"and none says how a key is made or found or what standing it needs (a key is an item row with a name, binding and required level; instances holds a level range, a group size and an entrance zone). " +
+	"Say so; name no key, door, attunement quest chain or reputation from memory; only a guide page that was read may."
+
+// heroicAbility is a warrior or paladin ability whose name carries "heroic": no dungeon mode.
+var heroicAbility = regexp.MustCompile(`(?i)\bheroic (?:strike|throw|leap|presence|bearing|fury|rank)\b`)
+
+// heroicAccessAsk is a question about getting into a heroic dungeon: the level, reputation standing or key it needs, how it is unlocked, which dungeons have one.
+var heroicAccessAsk = regexp.MustCompile(`(?i)\bheroics?\b[^.?!]{0,60}\b(?:unlock\w*|access\w*|enter\w*|entry|requir\w*|need\w*|keys?|reputation|rep|honou?red|revered|exalted|friendly|open\w*|attun\w*|qualif\w*|available|levels?|tokens?)\b|` +
+	`\b(?:unlock\w*|access\w*|enter\w*|entry|requir\w*|need\w*|keys?|reputation|rep|honou?red|revered|exalted|attun\w*|qualif\w*|levels?|open\w*|tokens?)\b[^.?!]{0,60}\bheroics?\b|\bwhich (?:dungeons?|instances?)\b[^.?!]{0,30}\bheroics?\b`)
+
+// heroicAccessFact says the data holds no heroic unlock.
+const heroicAccessFact = "Heroic dungeon access: the game data holds no heroic unlock: no level, reputation standing or key a heroic dungeon needs, no list of which dungeons have a heroic mode and no heroic key or token row. " +
+	"Say so; give no level, standing or key from memory; only a guide page that was read may."
 
 // limitTopics are the game limits and tools the game data holds nothing on: a question that touches one gets the line that says so.
 // travelTimesAsk is a question about how often the hearthstone can be used, a boat, zeppelin, tram or airship schedule or ride time, or what a flight costs or takes.
 var travelTimesAsk = regexp.MustCompile(`(?i)\bhearth(?:stone|stones|ing|ed)?\b.{0,40}\b(cooldown|cool down|cds?|timer|how often|reuse\w*|how long|minutes?)\b|\b(cooldown|cool down|cds?|timer)\b.{0,20}\bhearth|\bhow (?:often|soon|long)\b.{0,40}\bhearth(?:stone|stones|ing|ed)?\b|\b(boats?|zeppelins?|ferr(?:y|ies)|airships?|trams?)\b.{0,50}\b(schedule|how often|how long|every|minutes?|wait\w*|fares?|costs?|price|how much)\b|\b(schedule|how often|how long)\b.{0,30}\b(boats?|zeppelins?|ferr(?:y|ies)|airships?|trams?)\b|\bflight (path|master)s?\b.{0,40}\b(costs?|price|fares?|how much|how long|how many minutes)\b|\bhow (long|much)\b.{0,20}\b(is|does)\b.{0,15}\b(?:flight|tram)\b|\b(?:costs?|prices?|fares?|how much)\b.{0,30}\b(?:to fly|flying|flights?|a flight)\b|\bhow much\b.{0,20}\bto fly\b|\bwhat does it cost to fly\b|\b(?:flights?|flying|fly|gryphons?|wind ?riders?|bats?|hippogryphs?)\b[^.?!]{0,40}\b(?:costs?|prices?|fares?|discounts?|cheaper|expensive|free|gold|silver)\b|\b(?:costs?|prices?|fares?|discounts?|cheaper|expensive|free)\b[^.?!]{0,40}\b(?:flights?|flying|fly|gryphons?|wind ?riders?|hippogryphs?)\b`)
 
 // ridingAsk is a question about the riding skill or a mount: the skill, its trainer, level or cost, learning to ride, or riding a named kind of mount.
-var ridingAsk = regexp.MustCompile(`(?i)\briding\b|\b(mounts?|mounted|saddles?|bridles?|steeds?|warhorse|felsteed|dreadsteed|chargers?|frostwolf howler)\b|\bcan (?:i|we|my \w+) ride (?:at|by|yet|before|until|now|already|a mount|one)\b|\b(?:learn(?:ing)?|train(?:ing)?) to ride\b|\bride (?:a |an |the |my |your )?(?:horses?|kodos?|rams?|wolf|wolves|raptors?|mechanostriders?|striders?|sabers?|nightsabers?|frostsabers?|tigers?|skeletal)\b`)
+var ridingAsk = regexp.MustCompile(`(?i)\briding\b|\b(?:flying|flight) (?:skill|training|trainers?)\b|\b(mounts?|mounted|saddles?|bridles?|steeds?|warhorse|felsteed|dreadsteed|chargers?|frostwolf howler)\b|\bcan (?:i|we|my \w+) ride (?:at|by|yet|before|until|now|already|a mount|one)\b|\b(?:learn(?:ing)?|train(?:ing)?) to ride\b|\bride (?:a |an |the |my |your )?(?:horses?|kodos?|rams?|wolf|wolves|raptors?|mechanostriders?|striders?|sabers?|nightsabers?|frostsabers?|tigers?|skeletal)\b`)
 
 // ridingFact says the data holds no riding skill, trainer or mount vendor.
 const ridingFact = "Riding and mounts: the game data holds no riding skill, riding trainer, riding training cost or level, no mount vendor or drop, and no reputation or race requirement for a mount. What it does hold is a mount item's required level and binding. Say so; give no trainer, training or gold price, riding level or reputation from memory."
@@ -73,7 +98,7 @@ const ridingFact = "Riding and mounts: the game data holds no riding skill, ridi
 // ridingMore is a racial mount named with its trainer, its vendor or its price ("the kodo trainer", "how much is the skeletal horse", "buy a mechanostrider"). A kodo, ram, wolf or raptor
 // is a hunter's pet too, so a pet, taming or feeding word keeps the question out of it (ridingPetWords).
 var (
-	mountKind  = `(?:horses?|kodos?|rams?|wolf|wolves|raptors?|mechanostriders?|striders?|nightsabers?|frostsabers?|saber|skeletal horses?|stallions?|palominos?|mares?)`
+	mountKind  = `(?:horses?|kodos?|rams?|wolf|wolves|raptors?|mechanostriders?|striders?|battlestriders?|galestriders?|nightsabers?|frostsabers?|dawnsabers?|mistsabers?|stormsabers?|sabercats?|saber|skeletal (?:war)?horses?|warhorses?|stallions?|palominos?|mares?|war ?steeds?|sea turtles?|roosters?|prideclaws?|zulian tigers?|war tigers?)`
 	ridingMore = []*regexp.Regexp{
 		regexp.MustCompile(`(?i)\b` + mountKind + ` (?:trainers?|vendors?|masters?|breeders?|instructors?|merchants?)\b`),
 		regexp.MustCompile(`(?i)\b(?:costs?|prices?|how much|buy|buying|purchase|purchasing|sold|sells?)\b[^.?!]{0,30}\b` + mountKind + `\b`),
@@ -229,7 +254,7 @@ var limitTopics = []struct {
 	{specChoiceAsk, specChoiceFact},
 	{craftCooldownAsk, craftCooldownFact},
 	{regexp.MustCompile(`(?i)\b(?:should|shall) i\b.{0,15}\b(?:buy|get|craft|make|upgrade|replace|have)\b.{0,20}\b` + bagWord + `\b|\b(?:what|which) (?:bags?|bag sizes?|quivers?|ammo ?pouch(?:es)?)\b.{0,30}\b(?:should i|do i|is (?:better|best))\b|\b(?:best|better|good|worth)\b.{0,15}\b(?:bags?|quivers?|ammo ?pouch(?:es)?)\b|\b` + bagWord + `\b.*\b(slots?|size|sizes|space|capacity|big|bigger|biggest|large|larger|largest|many|price|cost|hold|holds|fit|fits|more)\b|\b(slots?|size|capacity|big|bigger|biggest|large|larger|largest|many|price|cost)\b.*\b` + bagWord + `\b`),
-		"Bag and bank size: the game data holds no bag slot count, no backpack, bank or key ring size, no quiver, ammo pouch or special bag (soul, herb, enchanting) size and no bank slot price. Say so; give no slot count or price from memory."},
+		bagSizeFact},
 	{stackSizeAsk,
 		"Stack size: the game data holds no maximum stack size for any item. Say so; give no stack size from memory (the capture's own counts are what the character holds)."},
 	{vendorRulesAsk, vendorRulesFact},
@@ -288,6 +313,8 @@ var limitTopics = []struct {
 		"Boss abilities and strategy: the game data holds no boss ability, spell, phase, enrage timer, health or resistance for any boss (instance_bosses has a name, an order and a mode, and no boss is linked to a creature), and no encounter strategy or interrupt list. Say so; name no ability, phase, timer or tactic from memory. What it does hold is a dungeon's or raid's bosses in order and its group size and level range."},
 	{lockoutAsk,
 		"Raid lockouts and resets: the game data holds no lockout, reset day or period, saved-instance or raid ID rule, and no limit on instances entered per hour. Say so; give no reset day, length or entry limit from memory. What it does hold is a raid's group size, level and entrance."},
+	{dungeonKeyAsk, dungeonKeyFact},
+	{heroicAccessAsk, heroicAccessFact},
 	{difficultyAsk,
 		"Dungeon difficulty and modes: the game data holds no difficulty rating, heroic or hard mode, and no gear or level recommendation beyond a dungeon's minimum and maximum level; an extra mode of a map in it is an alternate set of encounters with an id, not a named difficulty. Say so; call no dungeon heroic, easy or hard from memory. What it does hold is a dungeon's level range and group size."},
 	{rolesAsk,
@@ -640,6 +667,7 @@ var potionStack = regexp.MustCompile(`(?i)\bstack\w*\b.{0,30}\b(?:with|together|
 // holiday events, weather and time of day, quest XP rewards, elite and group quests, a quest's minimum level, escort and timed quests, quests that start from an item, race, class and faction limits on quests, zone levels, a hunter's pet diet, abilities and taming, boss abilities, raid lockouts, dungeon difficulty, group roles and threat, battlegrounds, honor ranks and honor mechanics, PvP rank pieces and insignia, world bosses, travel times, race and class combinations and faction access, content phases, releases and expansion cutoffs, riding and mounts, class trainer prices, racial traits, capital city services, faction leaders, class reagents, soul shards, totems and summoning rituals, bandage and anti-venom effects, lockpicking, cooking fires and food effects and macros, for a question that asks about one. "" for any other question.
 func LimitFacts(text string) string {
 	text = mailArmor.ReplaceAllStringFunc(rainOfFire.ReplaceAllString(valleyOfHonor.ReplaceAllString(rockscaleCod.ReplaceAllString(text, " rockscale-fish "), " "), " "), func(m string) string { return strings.ReplaceAll(m, "mail", "chainarmor") })
+	text = heroicAbility.ReplaceAllString(text, " ")
 	var out []string
 	for _, tp := range limitTopics {
 		q := text
