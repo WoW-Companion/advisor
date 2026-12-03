@@ -290,7 +290,14 @@ func firstClient(vs ...any) Client {
 
 // LoadCharacter builds one character from its record. key is the record's key in `chars`.
 func asFloat(v any) *float64 {
-	if f, ok := v.(float64); ok {
+	switch n := v.(type) {
+	case float64:
+		return &n
+	case int64:
+		f := float64(n)
+		return &f
+	case int:
+		f := float64(n)
 		return &f
 	}
 	return nil

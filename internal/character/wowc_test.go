@@ -257,3 +257,33 @@ func TestNodeNearByZonePosition(t *testing.T) {
 		t.Error("a far flight master matched")
 	}
 }
+
+func locChar(t *testing.T, loc string) Character {
+	t.Helper()
+	src := `WoWCompanionDB = { ["characters"] = { ["Realm:Mage"] = { ["name"] = "Mage", ["realm"] = "Realm", ["capturedAt"] = 2000, ["level"] = 30,
+		["location"] = ` + loc + ` } } }`
+	f, err := LoadFile(filepath.Join(sv(t, map[string]string{WoWCFile: src}), FSFile))
+	if err != nil || len(f.Characters) != 1 {
+		t.Fatalf("%v %+v", err, f)
+	}
+	return f.Characters[0]
+}
+
+func TestWholeNumberCoordinateIsRead(t *testing.T) {
+	c := locChar(t, `{ ["map"] = 1417, ["x"] = 71.2, ["y"] = 45 }`)
+	p := c.LastKnownPosition()
+	if p == nil || p.Approximate || p.X != 71.2 || p.Y != 45 || deref(p.MapID) != 1417 {
+		t.Fatalf("position = %+v", p)
+	}
+}
+
+func TestMapOnlyCaptureBeatsOlderSightings(t *testing.T) {
+	c := locChar(t, `{ ["map"] = 1417 }`)
+	x, y, seen := 62.3, 19.2, int64(100)
+	m := 1424
+	c.NPCs = []NPC{{Zone: "Hillsbrad Foothills", MapID: &m, X: &x, Y: &y, Seen: &seen}}
+	p := c.LastKnownPosition()
+	if p == nil || deref(p.MapID) != 1417 || !p.Approximate || !p.ZoneCentre {
+		t.Fatalf("position = %+v", p)
+	}
+}

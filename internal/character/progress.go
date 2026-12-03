@@ -104,12 +104,17 @@ type Position struct {
 	MapID         *int
 	X, Y          float64
 	Approximate   bool
+	ZoneCentre    bool // the capture named a map but no usable x/y: the zone centre stands in
 }
 
 // LastKnownPosition is nil when neither a located save nor any NPC sighting exists.
 func (c Character) LastKnownPosition() *Position {
 	if l := c.Location; l != nil && l.X != nil && l.Y != nil {
 		return &Position{Zone: l.Zone, Subzone: l.Subzone, MapID: l.MapID, X: *l.X, Y: *l.Y}
+	}
+	if l := c.Location; l != nil && l.MapID != nil && (l.X == nil || l.Y == nil) {
+		// The capture is newer than any sighting or merged location: never fall back past it.
+		return &Position{Zone: l.Zone, Subzone: l.Subzone, MapID: l.MapID, X: 50, Y: 50, Approximate: true, ZoneCentre: true}
 	}
 	var best *NPC
 	for i := range c.NPCs {
@@ -137,7 +142,9 @@ func (p Position) Label() string {
 		where = "unknown zone"
 	}
 	s := fmt.Sprintf("%s (%.1f, %.1f)", where, p.X, p.Y)
-	if p.Approximate {
+	if p.ZoneCentre {
+		s += " [approximate: the centre of your zone]"
+	} else if p.Approximate {
 		s += " [approximate: from the most recent NPC you talked to]"
 	}
 	return s
