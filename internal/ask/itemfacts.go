@@ -62,7 +62,7 @@ const bagWord = `(?:bag|bags|backpack|bank|bank slots?|key ?rings?|quivers?|ammo
 
 // limitTopics are the game limits and tools the game data holds nothing on: a question that touches one gets the line that says so.
 // travelTimesAsk is a question about how often the hearthstone can be used, a boat, zeppelin, tram or airship schedule or ride time, or what a flight costs or takes.
-var travelTimesAsk = regexp.MustCompile(`(?i)\bhearth(?:stone|stones)?\b.{0,40}\b(cooldown|cool down|cds?|timer|how often|reuse\w*|how long|minutes?)\b|\b(cooldown|cool down|cds?|timer)\b.{0,20}\bhearth|\bhow (?:often|soon|long)\b.{0,40}\bhearth(?:stone|stones)?\b|\b(boats?|zeppelins?|ferr(?:y|ies)|airships?|trams?)\b.{0,50}\b(schedule|how often|how long|every|minutes?|wait\w*|fares?|costs?|price|how much)\b|\b(schedule|how often|how long)\b.{0,30}\b(boats?|zeppelins?|ferr(?:y|ies)|airships?|trams?)\b|\bflight (path|master)s?\b.{0,40}\b(costs?|price|fares?|how much|how long|how many minutes)\b|\bhow (long|much)\b.{0,20}\b(is|does)\b.{0,15}\b(?:flight|tram)\b|\b(?:costs?|prices?|fares?|how much)\b.{0,30}\b(?:to fly|flying|flights?|a flight)\b|\bhow much\b.{0,20}\bto fly\b|\bwhat does it cost to fly\b`)
+var travelTimesAsk = regexp.MustCompile(`(?i)\bhearth(?:stone|stones|ing|ed)?\b.{0,40}\b(cooldown|cool down|cds?|timer|how often|reuse\w*|how long|minutes?)\b|\b(cooldown|cool down|cds?|timer)\b.{0,20}\bhearth|\bhow (?:often|soon|long)\b.{0,40}\bhearth(?:stone|stones|ing|ed)?\b|\b(boats?|zeppelins?|ferr(?:y|ies)|airships?|trams?)\b.{0,50}\b(schedule|how often|how long|every|minutes?|wait\w*|fares?|costs?|price|how much)\b|\b(schedule|how often|how long)\b.{0,30}\b(boats?|zeppelins?|ferr(?:y|ies)|airships?|trams?)\b|\bflight (path|master)s?\b.{0,40}\b(costs?|price|fares?|how much|how long|how many minutes)\b|\bhow (long|much)\b.{0,20}\b(is|does)\b.{0,15}\b(?:flight|tram)\b|\b(?:costs?|prices?|fares?|how much)\b.{0,30}\b(?:to fly|flying|flights?|a flight)\b|\bhow much\b.{0,20}\bto fly\b|\bwhat does it cost to fly\b|\b(?:flights?|flying|fly|gryphons?|wind ?riders?|bats?|hippogryphs?)\b[^.?!]{0,40}\b(?:costs?|prices?|fares?|discounts?|cheaper|expensive|free|gold|silver)\b|\b(?:costs?|prices?|fares?|discounts?|cheaper|expensive|free)\b[^.?!]{0,40}\b(?:flights?|flying|fly|gryphons?|wind ?riders?|hippogryphs?)\b`)
 
 // ridingAsk is a question about the riding skill or a mount: the skill, its trainer, level or cost, learning to ride, or riding a named kind of mount.
 var ridingAsk = regexp.MustCompile(`(?i)\briding\b|\b(mounts?|mounted|saddles?|bridles?|steeds?|warhorse|felsteed|dreadsteed|chargers?|frostwolf howler)\b|\bcan (?:i|we|my \w+) ride (?:at|by|yet|before|until|now|already|a mount|one)\b|\b(?:learn(?:ing)?|train(?:ing)?) to ride\b|\bride (?:a |an |the |my |your )?(?:horses?|kodos?|rams?|wolf|wolves|raptors?|mechanostriders?|striders?|sabers?|nightsabers?|frostsabers?|tigers?|skeletal)\b`)
@@ -99,13 +99,13 @@ func ridingMoreAsk(text string) bool {
 }
 
 // flightPathAsk is a question about which flight path to discover, where a flight master stands, which nodes connect, or what a node is called.
-var flightPathAsk = regexp.MustCompile(`(?i)\bflight (?:paths?|masters?|points?|nodes?|routes?|connections?)\b|\bfly(?:ing)? (?:from|between)\b.{0,40}\b(?:to|and)\b|\bcan (?:the )?(?:alliance|horde)\b.{0,15}\bfly\b|\bflightmasters?\b|\b(?:gryphon|wind ?rider|bat|hippogryph) (?:masters?|handlers?|paths?|routes?)\b|\btaxi (?:paths?|nodes?|masters?)\b`)
+var flightPathAsk = regexp.MustCompile(`(?i)\bflight (?:paths?|masters?|points?|nodes?|routes?|connections?)\b|\bfly(?:ing)? (?:from|between)\b.{0,40}\b(?:to|and)\b|\bcan (?:the )?(?:alliance|horde)\b.{0,15}\bfly\b|\bflightmasters?\b|\b(?:gryphon|wind ?rider|bat|hippogryph) (?:masters?|handlers?|paths?|routes?)\b|\btaxi (?:paths?|nodes?|masters?)\b|\b(?:fly|flying|flight)\b[^.?!]{0,30}\b(?:between|across|to another|to the other) (?:continents?|kalimdor|eastern kingdoms|outland|islands?)\b|\b(?:fly|flying|flight)\b[^.?!]{0,30}\bcontinents?\b|\b(?:gryphons?|wind ?riders?|hippogryphs?|bats?) (?:from|to|between|ride|rides)\b`)
 
 // transportSideAsk is a question about which faction may ride a boat, zeppelin, tram or airship, or which ports one joins.
 var transportSideAsk = regexp.MustCompile(`(?i)\b(boats?|zeppelins?|ferr(?:y|ies)|airships?|trams?)\b.{0,60}\b(horde|alliance|faction|neutral|both sides|either side|each side|my side|our side|other side)\b|\b(horde|alliance|faction|neutral|both sides|either side|each side|other side)\b.{0,60}\b(boats?|zeppelins?|ferr(?:y|ies)|airships?|trams?)\b|\bwhich (?:boats?|zeppelins?|ferr(?:y|ies)|airships?)\b|\bwhere (?:does|do) the (?:boats?|zeppelins?|ferr(?:y|ies)|airships?)\b.{0,30}\bgo\b`)
 
 // hearthstoneAsk is a question about the hearthstone itself: where it binds, how to change or replace it, what it does, or where it takes you.
-var hearthstoneAsk = regexp.MustCompile(`(?i)\bhearth(?:stone|stones)?\b`)
+var hearthstoneAsk = regexp.MustCompile(`(?i)\bhearth(?:stone|stones|ing|ed)?\b`)
 
 // levelMilestoneAsk is a question what a character should have done, learned or unlocked by a level: a level checklist or milestones, "what unlocks at 40", "what should I have by level 30".
 var levelMilestoneAsk = regexp.MustCompile(`(?i)\b(?:checklist|milestones?|to-?do list)\b.{0,30}\b(?:level|lvl|\d{1,2})\b|\b(?:level|lvl)\s*\d{1,2}\b.{0,20}\b(?:checklist|milestones?)\b|\bwhat\b.{0,30}\b(?:happens|changes|unlocks?|opens up|do i unlock|becomes? available|is available)\b.{0,20}\b(?:at|by|when i (?:hit|reach)|after)\b.{0,12}\d{1,2}\b|\bwhat\b.{0,25}\b(?:should i (?:already )?have(?: done)?|do i need to have(?: done)?)\b.{0,25}\b(?:by|at|before)\b.{0,12}\d{1,2}\b|\bbefore (?:level|lvl)\s*\d{1,2}\b.{0,40}\b(?:do|get|have|learn|buy|finish)\b|\banything (?:new|special)\b.{0,20}\b(?:ding|level up|next level)`)
@@ -199,6 +199,29 @@ var racialAsk = regexp.MustCompile(`(?i)\bracials?\b|\b(race|races)\b.{0,25}\b(b
 	`|\b(?:fear ward|desperate prayer|elune'?s grace|starshards|hex of weakness|shadowguard|touch of weakness|devouring plague|the human spirit|diplomacy)\b|(?-i:\bPerception\b)` +
 	`|\b(?:best|better|worst|optimal|top|strongest|good|right) races?\b|\bwhich races?\b.{0,30}\b(?:best|better|good|pick|choose|should|play|roll|make|suits?|is strongest)\b|\b(?:what|which) races? (?:is|are) (?:best|better|good|strongest|worst)\b`)
 
+// stackSizeAsk is a question about how many of an item fit in one stack, or how many an item holder carries.
+var stackSizeAsk = regexp.MustCompile(`(?i)\bstack(s|ed|ing|able)?\b|\bhow many\b.*\b(carry|hold|fit)\b|\bhow many\b.{0,40}\b(?:in|per|to) (?:one|a|each|every|the) (?:bag )?(?:slot|stack)\b`)
+
+// mailAsk is a question about the post: what a mail holds, costs, takes, keeps, who it can go to and where it can be read.
+var mailAsk = regexp.MustCompile(`(?i)\b(mail|mailbox|mails|postage|cod)\b.*\b(attach\w*|limit|expire\w*|days?|cost|fee|postage|cod|how many|max\w*|return\w*|stay|stays|kept|keep|last|lasts|held|wait|sent|send|sending|arrive|arrives|delay|delivered|delivery|gold|money|soulbound|bound)\b|\b(attach\w*|postage|cod)\b.*\bmail|\b(send|sending|sent|attach\w*)\b.{0,30}\b(through|by|via|in|with) (the )?(mail|mailbox)\b` + "|" + mailMoreAsk)
+
+// mailMoreAsk is the rest of the mail questions: who a mail may go to (the other faction, an alt, another realm), what it costs to send, cash on delivery, where a mailbox can be read
+// and how many mails a mailbox holds.
+const mailMoreAsk = `\b(?:mail|mails|mailbox|mailing|postage)\b[^.?!]{0,50}\b(?:other faction|opposite faction|enemy faction|horde|alliance|another realm|other realms?|alts?|own characters?|my characters?|other characters?|anywhere|any city|any town|everywhere|from anywhere|hold|holds|capacity|inbox|full|read|open|collect|free|charged?|how much|cheap|expensive)\b|` +
+	`\b(?:cost|costs|fee|fees|price|charged?|pay|free)\b[^.?!]{0,40}\b(?:mail|mailing|mailbox|send(?:ing)? (?:a )?(?:letter|mail|item|items|gold))\b|\bcash on delivery\b|\bc\.o\.d\b|\bsend(?:ing)? (?:a )?(?:mail|letters?)\b|\bhow many (?:mails|letters|messages|emails?)\b`
+
+// mailCapacityAsk is how many mails a mailbox holds: not the size of a stack.
+var mailCapacityAsk = regexp.MustCompile(`(?i)\b(?:mails?|letters?|mailbox|inbox)\b[^.?!]{0,40}\b(?:hold|holds|fit|fits|capacity|full|carry)\b`)
+
+// bankRulesAsk is a question about what the bank may be used for: who can reach it and where, what it refuses, and whether characters share it. The guild bank is a gold and fees question.
+var bankRulesAsk = regexp.MustCompile(`(?i)\b(?:banks?|bankers?)\b[^.?!]{0,60}\b(?:access\w*|shar\w*|account|alts?|other characters?|my characters?|every character|any (?:city|town|inn|capital)|anywhere|everywhere|quest items?|soulbound|bind on pickup|reach|unlock\w*|requires?|required)\b|\b(?:access\w*|shar\w*|reach|unlock\w*|open)\b[^.?!]{0,50}\b(?:my |the |a )?banks?\b|\b(?:can|could|may|am i able|is it possible)\b[^.?!]{0,40}\b(?:quest items?|soulbound(?: items?)?|bind on pickup|ammo|reagents?)\b[^.?!]{0,30}\b(?:in|into|to|from) (?:the |my |a )?banks?\b`)
+
+// guildBankWords is cut from a question before the bank rules are matched: the guild bank is the gold and fees line's.
+var guildBankWords = regexp.MustCompile(`(?i)\bguild[- ]banks?\b`)
+
+// bankRulesFact says the data holds no bank rule.
+const bankRulesFact = "Bank rules: the game data holds no bank rule: not what the bank stores or refuses (quest items, soulbound items, ammo, reagents, gold), not which cities or inns have a banker, not whether characters share it or where it can be reached, and no unlock level. Say so; give no rule from memory. What the data does hold is an item's binding, and the capture lists the bank's own items."
+
 var limitTopics = []struct {
 	about *regexp.Regexp
 	fact  string
@@ -207,13 +230,14 @@ var limitTopics = []struct {
 	{craftCooldownAsk, craftCooldownFact},
 	{regexp.MustCompile(`(?i)\b(?:should|shall) i\b.{0,15}\b(?:buy|get|craft|make|upgrade|replace|have)\b.{0,20}\b` + bagWord + `\b|\b(?:what|which) (?:bags?|bag sizes?|quivers?|ammo ?pouch(?:es)?)\b.{0,30}\b(?:should i|do i|is (?:better|best))\b|\b(?:best|better|good|worth)\b.{0,15}\b(?:bags?|quivers?|ammo ?pouch(?:es)?)\b|\b` + bagWord + `\b.*\b(slots?|size|sizes|space|capacity|big|bigger|biggest|large|larger|largest|many|price|cost|hold|holds|fit|fits|more)\b|\b(slots?|size|capacity|big|bigger|biggest|large|larger|largest|many|price|cost)\b.*\b` + bagWord + `\b`),
 		"Bag and bank size: the game data holds no bag slot count, no backpack, bank or key ring size, no quiver, ammo pouch or special bag (soul, herb, enchanting) size and no bank slot price. Say so; give no slot count or price from memory."},
-	{regexp.MustCompile(`(?i)\bstack(s|ed|ing|able)?\b|\bhow many\b.*\b(carry|hold|fit)\b|\bhow many\b.{0,40}\b(?:in|per|to) (?:one|a|each|every|the) (?:bag )?(?:slot|stack)\b`),
+	{stackSizeAsk,
 		"Stack size: the game data holds no maximum stack size for any item. Say so; give no stack size from memory (the capture's own counts are what the character holds)."},
 	{vendorRulesAsk, vendorRulesFact},
 	{uniqueAsk,
 		"Unique items: the game data holds no unique or unique-equipped flag and no per-character limit on an item. Say so; call no item unique. The advisor's own gear advice offers one copy of a ring or trinket for one slot only, never the same item for both."},
-	{regexp.MustCompile(`(?i)\b(mail|mailbox|mails|postage|cod)\b.*\b(attach\w*|limit|expire\w*|days?|cost|fee|postage|cod|how many|max\w*|return\w*|stay|stays|kept|keep|last|lasts|held|wait|sent|send|sending|arrive|arrives|delay|delivered|delivery|gold|money|soulbound|bound)\b|\b(attach\w*|postage|cod)\b.*\bmail|\b(send|sending|sent|attach\w*)\b.{0,30}\b(through|by|via|in|with) (the )?(mail|mailbox)\b`),
+	{mailAsk,
 		"Mail: the game data holds no mail rules (items per mail, postage, cash on delivery, how long a mail is kept). Say so; give no figure from memory. What the data does hold is an item's binding, which decides whether it can be mailed at all."},
+	{bankRulesAsk, bankRulesFact},
 	{regexp.MustCompile(`(?i)\b(auction|auctions|auction house|ah)\b.*\b(deposit|fee|fees|cut|duration|hours?|how long|listing|listings|limit|max\w*|price|prices|worth|cost|much|expire\w*|sell|sells|selling|sold|list|profit\w*|margin|undercut\w*|bid|bids|buyout)\b|\b(deposit|fee|fees|cut|duration|hours?|how long|listing|listings|limit|max\w*|price|prices|worth|cost|much|expire\w*|sell|sells|selling|sold|list|profit\w*|margin|undercut\w*|bid|bids|buyout)\b.*\b(auction|auctions|auction house|ah)\b`),
 		"Auction House: the game data holds no Auction House prices, deposit, cut, listing duration or listing limit. Say so; name no price or fee from memory. What the data does hold is an item's binding and quality, which decide whether it can be listed."},
 	{goldMaking,
@@ -624,6 +648,12 @@ func LimitFacts(text string) string {
 		}
 		if tp.about == rareAsk {
 			q = rareNotCreature.ReplaceAllString(q, " ")
+		}
+		if tp.about == stackSizeAsk && mailCapacityAsk.MatchString(text) {
+			continue // how many mails a mailbox holds is the mail line's
+		}
+		if tp.about == bankRulesAsk {
+			q = guildBankWords.ReplaceAllString(q, " ")
 		}
 		if tp.about == goldTargetAsk && trainMoney.MatchString(text) { // what training costs the player is answered by the money check of the spells due, not a gold target
 			continue

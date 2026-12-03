@@ -93,3 +93,22 @@ func (c Character) ReputationsNamed(text string) []Reputation {
 	}
 	return short
 }
+
+// StandingLadder is the whole ladder in words, from the same thresholds Progress counts with: where each standing starts and how many
+// points it holds, so a question about the points to a standing, between two standings or to the cap is answered from one table.
+func StandingLadder() string {
+	var starts, spans []string
+	for id := 1; id <= 8; id++ {
+		starts = append(starts, fmt.Sprintf("%s %d", standingNames[id], standingFloors[id]))
+	}
+	for id := 1; id <= 8; id++ {
+		hi := exaltedCap
+		if id < 8 {
+			hi = standingFloors[id+1]
+		}
+		spans = append(spans, fmt.Sprintf("%s %d", standingNames[id], hi-standingFloors[id]))
+	}
+	return "Reputation standings (the game's thresholds, the ones the character's own progress is counted with). A standing starts at: " + strings.Join(starts, ", ") +
+		"; the bar is full at " + fmt.Sprint(exaltedCap) + " (the cap). Points inside each standing: " + strings.Join(spans, ", ") +
+		". Quote these for the points a standing or the next one needs; they say nothing of how many points a kill, quest or turn-in gives."
+}
