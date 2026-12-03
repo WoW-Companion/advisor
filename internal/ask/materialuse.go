@@ -17,7 +17,8 @@ var materialUseAsk = regexp.MustCompile(`(?i)\b(?:used|use|uses|using)\b.{0,12}\
 // transmute Arcanite", "can I transmute Iron to Gold", "how do I make an Arcanite Bar". It only adds a line when the question names a recipe or an item a recipe makes.
 var recipeSkillAsk = regexp.MustCompile(`(?i)\b(?:what|which)\b.{0,30}\b(?:skill|level)\b|\bskill\b.{0,25}\b(?:needed|required|to (?:make|craft|learn|transmute))\b|` +
 	`\bhow (?:much|high)\b.{0,30}\b(?:alchemy|blacksmithing|enchanting|engineering|leatherworking|tailoring|cooking|first aid|smithing)\b|` +
-	`\b(?:how (?:do|can|would) (?:i|you)|can i|could i|am i able to)\b.{0,15}\b(?:make|craft|create|transmute|learn|brew|sew|smelt|forge)\b`)
+	`\b(?:how (?:do|can|would) (?:i|you)|can i|could i|am i able to)\b.{0,15}\b(?:make|craft|create|transmute|learn|brew|sew|smelt|forge)\b|` +
+	`\b(?:who|which (?:profession|trade)|what (?:profession|trade))\b.{0,30}\b(?:makes?|crafts?|creates?|sews?|forges?|brews?)\b`)
 
 // transmuteName turns "transmute Arcanite" and "transmuting an Iron to Gold" into the recipe's own spelling "transmute: arcanite", so the recipe is found by its name.
 var transmuteName = regexp.MustCompile(`transmut(?:e|ing)\s+(?:an?\s+|the\s+)?`)
@@ -57,7 +58,7 @@ func craftListAsk(text string) bool {
 	if poisonCureWord.MatchString(text) {
 		return false
 	}
-	return transmuteListAsk.MatchString(text) || bagListAsk.MatchString(text) && len(professionsNamed(" "+spokenForm(text)+" ")) > 0 ||
+	return transmuteListAsk.MatchString(text) || bagListAsk.MatchString(text) && len(professionsNamed(" "+spokenForm(text)+" ")) > 0 || enchantSlotAsk(text) || kitMakerAsk.MatchString(text) ||
 		smeltListAsk.MatchString(text) || gearListAsk.MatchString(text) && engineerWord.MatchString(text) || poisonListAsk.MatchString(text) || poisonRanksFamily(strings.ToLower(text)) != ""
 }
 
@@ -120,6 +121,19 @@ func craftListLines(ds store.DataStore, t string) []string {
 		for _, prof := range professionsNamed(" " + spokenForm(t) + " ") {
 			list(prof+" bags", prof, func(n string) bool { return bagRecipeName.MatchString(n) && !bombName.MatchString(n) })
 		}
+	}
+	if kitMakerAsk.MatchString(t) {
+		for _, prof := range []string{"Leatherworking", "Tailoring", "Blacksmithing", "Engineering"} {
+			if kitName.MatchString(t) {
+				list(prof+" armor kits", prof, func(n string) bool { return strings.HasSuffix(n, "Armor Kit") })
+			}
+			if quiverName.MatchString(t) {
+				list(prof+" quivers and ammo pouches", prof, func(n string) bool { return quiverRecipe.MatchString(n) })
+			}
+		}
+	}
+	if slot := enchantSlotList(t); slot != "" {
+		enchantSlotLine(ds, slot, &lines)
 	}
 	if smeltListAsk.MatchString(t) {
 		list("Mining smelts", "Mining", func(n string) bool { return strings.HasPrefix(n, "Smelt ") })
@@ -461,7 +475,7 @@ func enchantRecipeLines(ds store.DataStore, t string) (lines []string, covered m
 		}
 		kept = append(kept, low)
 		covered[low] = true
-		lines = append(lines, fmt.Sprintf("- %s: an Enchanting recipe%s%s; it makes no item, the enchant goes on the gear", name, skillClause(r), reagentClause(ds, numOf(r["spell_id"]))))
+		lines = append(lines, fmt.Sprintf("- %s: an Enchanting recipe%s%s; it makes no item, the enchant goes on the gear%s", name, skillClause(r), reagentClause(ds, numOf(r["spell_id"])), enchantSlotClause(name)))
 	}
 	return lines, covered
 }
@@ -532,4 +546,140 @@ func sameName(rows []store.Row, name, prof string) int {
 		}
 	}
 	return n
+}
+
+// kitMakerAsk is a question that asks which profession makes an armor kit, a quiver or an ammo pouch, or lists the armor kits there are: "which profession makes quivers", "what armor kits does
+// leatherworking make", "list the armor kits".
+var (
+	kitMakerAsk  = regexp.MustCompile(`(?i)\b(?:which|what|who)\b.{0,40}\b(?:professions?|trades?|makes?|crafts?|creates?|sews?)\b.{0,40}\b(?:quivers?|ammo pouch(?:es)?|armou?r kits?)\b|\b(?:quivers?|ammo pouch(?:es)?|armou?r kits?)\b.{0,40}\b(?:made by|crafted by|which profession|what profession)\b|\b(?:which|what|list|all)\b.{0,30}\barmou?r kits?\b.{0,40}\b(?:there|are|make|can|craft\w*|skill|exist|available)\b|\b(?:list|all)\b.{0,20}\b(?:quivers|ammo pouch(?:es)?)\b`)
+	kitName      = regexp.MustCompile(`(?i)\barmou?r kits?\b`)
+	quiverName   = regexp.MustCompile(`(?i)\bquivers?\b|\bammo pouch(?:es)?\b`)
+	quiverRecipe = regexp.MustCompile(`(?i)\bquiver\b|\bammo pouch\b`)
+)
+
+// enchantSlotWords are the words a player uses for the slot of an Enchanting formula, and the word its name gives the slot ("Enchant Bracer - Minor Stamina" is for the wrist).
+var enchantSlotWords = []struct {
+	re   *regexp.Regexp
+	slot string
+}{
+	{regexp.MustCompile(`(?i)\b(?:bracers?|wrists?|bracer slot)\b`), "Bracer"},
+	{regexp.MustCompile(`(?i)\b(?:chests?|chest ?pieces?|robes?)\b`), "Chest"},
+	{regexp.MustCompile(`(?i)\b(?:boots?|feet|foot)\b`), "Boots"},
+	{regexp.MustCompile(`(?i)\b(?:cloaks?|capes?|back)\b`), "Cloak"},
+	{regexp.MustCompile(`(?i)\b(?:gloves?|hands?|gauntlets?)\b`), "Gloves"},
+	{regexp.MustCompile(`(?i)\bshields?\b`), "Shield"},
+	{regexp.MustCompile(`(?i)\b(?:2h|two[- ]?hand(?:ed)?)\b`), "2H Weapon"},
+	{regexp.MustCompile(`(?i)\b(?:weapons?|swords?|axes?|maces?|daggers?)\b`), "Weapon"},
+	{regexp.MustCompile(`(?i)\b(?:necks?|necklaces?|amulets?)\b`), "Necklace"},
+	{regexp.MustCompile(`(?i)\brings?\b`), "Ring"},
+	{regexp.MustCompile(`(?i)\b(?:helm|helmets?|head|legs?|pants|shoulders?|belts?|waist|trinkets?|bows?|guns?|staffs?|staves)\b`), ""},
+}
+
+// enchantSlotAsk is a question about which slot an Enchanting formula is for or which formulas a slot has: "what slot is Enchant Chest - Major Health for", "which enchants can I put on bracers".
+var (
+	enchantSlotAskRE = regexp.MustCompile(`(?i)\benchant(?:s|ing|ments?)?\b`)
+	enchantSlotCtxRE = regexp.MustCompile(`(?i)\b(?:slots?|go(?:es)? on|put on|goes? onto|fits?|work(?:s)? on|which (?:piece|pieces|gear|items?)|what (?:piece|pieces|gear|items?)|which enchants?|what enchants?|enchants? (?:are there|exist|do i have)|can i (?:enchant|put))\b`)
+	enchantNotRE     = regexp.MustCompile(`(?i)\b(?:disenchant\w*|enchanting (?:skill|trainer|rod|levelling|leveling)|level(?:l)?ing)\b`)
+)
+
+func enchantSlotAsk(text string) bool {
+	return enchantSlotAskRE.MatchString(text) && enchantSlotCtxRE.MatchString(text) && !enchantNotRE.MatchString(text) && !gemBag.MatchString(text)
+}
+
+// enchantSlotClause is what an Enchanting formula's name says of its slot: the word after "Enchant" up to the dash, "" for a name without one.
+func enchantSlotClause(name string) string {
+	slot := enchantSlot(name)
+	if slot == "" {
+		return ""
+	}
+	return fmt.Sprintf(" (slot: %s, the word after \"Enchant\" in the formula's name; the data holds no other slot rule)", slot)
+}
+
+func enchantSlot(name string) string {
+	rest, ok := strings.CutPrefix(name, "Enchant ")
+	if !ok {
+		return ""
+	}
+	slot, _, ok := strings.Cut(rest, " - ")
+	if !ok {
+		return ""
+	}
+	return slot
+}
+
+// enchantSlotList is the slot a list question names, as the formulas' names spell it; "" when the question names no slot or is not the question of which enchants a slot has.
+func enchantSlotList(t string) string {
+	if !enchantSlotAsk(t) {
+		return ""
+	}
+	for _, w := range enchantSlotWords {
+		if w.re.MatchString(t) {
+			if w.slot == "" {
+				return "?"
+			}
+			return w.slot
+		}
+	}
+	return ""
+}
+
+// enchantSlotLine adds the line of the Enchanting formulas of one slot with their learn skill, from the recipe rows; a slot no formula names says so and lists the slots the formulas do name.
+func enchantSlotLine(ds store.DataStore, slot string, lines *[]string) {
+	recs, err := ds.Filter("recipes", store.Range{Column: "skill_line_name", Min: "Enchanting", Max: "Enchanting"})
+	if err != nil {
+		return
+	}
+	type rec struct {
+		name     string
+		skill    int64
+		estimate bool
+	}
+	var rs []rec
+	slots := map[string]bool{}
+	for _, r := range recs {
+		n := str(r["name"])
+		if s := enchantSlot(n); s != "" {
+			slots[s] = true
+			if s == slot {
+				rs = append(rs, rec{n, numOf(r["learn_skill"]), str(r["learn_skill_source"]) == "estimate"})
+			}
+		}
+	}
+	var have []string
+	for s := range slots {
+		have = append(have, s)
+	}
+	sort.Strings(have)
+	if len(rs) == 0 {
+		what := slot
+		if slot == "?" {
+			what = "that slot"
+		}
+		*lines = append(*lines, fmt.Sprintf("- Enchanting formulas for %s: none in the data; the formulas it holds are for %s (the slot is the word after \"Enchant\" in a formula's name)", what, strings.Join(have, ", ")))
+		return
+	}
+	sort.SliceStable(rs, func(i, j int) bool {
+		if rs[i].skill != rs[j].skill {
+			return rs[i].skill < rs[j].skill
+		}
+		return rs[i].name < rs[j].name
+	})
+	var parts []string
+	estimates := false
+	for i, r := range rs {
+		if i == maxListed {
+			parts = append(parts, fmt.Sprintf("and %d more", len(rs)-maxListed))
+			break
+		}
+		star := ""
+		if r.estimate {
+			star, estimates = "*", true
+		}
+		parts = append(parts, fmt.Sprintf("%s (skill %d)%s", r.name, r.skill, star))
+	}
+	note := ""
+	if estimates {
+		note = "; a * marks a learn skill that is the data's own estimate, not a game value: say so"
+	}
+	*lines = append(*lines, fmt.Sprintf("- Enchanting formulas for %s: %s; the recipe rows hold each one's skill and materials only, no effect%s", slot, strings.Join(parts, ", "), note))
 }

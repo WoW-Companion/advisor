@@ -52,7 +52,7 @@ var limitGuideMarks = []string{"Bag and bank size:", "Dungeon keys and attunemen
 	"Flight paths:", "Hearthstone:", "Holiday and world events:", "Raid lockouts and resets:", "Group roles and threat:",
 	"Experience per level:", "Rested XP:", "Repair and durability:", "Gold and fees:", "Auction House:", "Mail:", "Zone territory:",
 	"Quest XP rewards:", "Elite and group quests:", "Quest minimum level:", "Rare spawns and named elites:", "Item set bonuses:", "Drop chances and world drops:", "Group loot rules:", "Crafting cooldowns:", "Profession specializations:",
-	"Class reagents, soul shards, totems and rituals:", "Warlock minions:", "Jewelcrafting and prospecting:", "Racial traits:", "Hunter pets, diet, abilities and taming:"}
+	"Class reagents, soul shards, totems and rituals:", "Armor kits:", "Warlock minions:", "Jewelcrafting and prospecting:", "Racial traits:", "Hunter pets, diet, abilities and taming:"}
 
 // fishingGuideAsk is a question about fishing the data holds nothing on beyond a few zones' catches: the skill a zone or a catch needs, the best place, a pool, a lure or bait, a bite.
 var fishingGuideAsk = regexp.MustCompile(`(?i)\b(?:skill|levels?|pools?|spots?|where|zones?|best|bites?|bite time|lures?|baits?|bobbers?|baubles?|nightcrawlers?|catch\w*|casts?|poles?|rods?|worms?|attractors?|rare|bonus|minimum|required?|needs?)\b|\bfish(?:ing)? (?:in|at|from|near|around)\b|\bcan i fish\b|\bfish\b.{0,15}\b(?:live|lives|found|swim|swims|available)\b`)
