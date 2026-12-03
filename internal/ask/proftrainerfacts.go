@@ -49,7 +49,7 @@ var trainerAskers = func() []*regexp.Regexp {
 			words = append(words, regexp.QuoteMeta(w))
 		}
 		q := "(?:" + strings.Join(words, "|") + ")"
-		out[i] = regexp.MustCompile(`\b` + q + `(?: profession)? trainers?\b|\btrainers? (?:for|of|in) (?:the )?(?:profession )?` + q + `\b|\b(?:learn|train|teaches?|taught|start|pick up|take up) (?:the |my |a |an )?` +
+		out[i] = regexp.MustCompile(`\b` + q + `(?: profession)? trainers?\b|\btrainers? (?:for|of|in) (?:the )?(?:profession )?` + q + `\b|\b(?:learn|trains?|teaches?|taught|start|pick up|take up) (?:the |my |a |an )?` +
 			trainerRankWord + `(?:profession )?` + q + `\b( (?:patterns?|recipes?|schematics?|formulas?|plans?|materials?|mats?)\b)?`)
 	}
 	return out

@@ -647,7 +647,7 @@ func GatherFacts(ds store.DataStore, text string) string {
 	return strings.Join(out, "\n")
 }
 
-// RecipeSkillFacts are the Cooking and First Aid recipes the question names (by name, by the name of the recipe item that teaches
+// RecipeSkillFacts are the Cooking, First Aid and Poisons recipes the question names (by name, by the name of the recipe item that teaches
 // them, or linked as [Name]) with the skill and rank each needs and the item each makes, from the recipe rows,
 // for a question that asks what a recipe needs. A linked recipe the data lacks says so.
 func RecipeSkillFacts(ds store.DataStore, text string) string {
@@ -657,6 +657,8 @@ func RecipeSkillFacts(ds store.DataStore, text string) string {
 	t := strings.ToLower(text)
 	rows, _ := ds.Filter("recipes", store.Range{Column: "skill_line_name", Min: "Cooking", Max: "Cooking"})
 	more, _ := ds.Filter("recipes", store.Range{Column: "skill_line_name", Min: "First Aid", Max: "First Aid"})
+	poisons, _ := ds.Filter("recipes", store.Range{Column: "skill_line_name", Min: "Poisons", Max: "Poisons"})
+	more = append(more, poisons...)
 	type hit struct{ name, prof string }
 	var hits []hit
 	itemNames := map[string]bool{} // the lower-case names of the recipe items the question names
@@ -669,7 +671,7 @@ func RecipeSkillFacts(ds store.DataStore, text string) string {
 	// a recipe item the question names ("Recipe: Mithril Head Trout", or linked) is the recipe it teaches, whatever that recipe is called
 	for _, name := range recipeItemNames(text) {
 		for _, r := range learn.RecipesOfItem(ds, name) {
-			if prof := str(r["skill_line_name"]); (prof == "Cooking" || prof == "First Aid") && str(r["name"]) != "" {
+			if prof := str(r["skill_line_name"]); (prof == "Cooking" || prof == "First Aid" || prof == "Poisons") && str(r["name"]) != "" {
 				itemNames[strings.ToLower(name)] = true
 				hits = append(hits, hit{str(r["name"]), prof})
 			}
@@ -692,7 +694,11 @@ func RecipeSkillFacts(ds store.DataStore, text string) string {
 		if err != nil {
 			continue
 		}
-		lines = append(lines, fmt.Sprintf("- %s (%s): %s", h.name, h.prof, strings.Join(strings.Fields(res.Gate.Line+" "+rankSentence(res.Text)+" "+learn.MakesLine(res)), " ")))
+		rank := rankSentence(res.Text)
+		if h.prof == "Poisons" {
+			rank = "" // Poisons is a rogue class skill with no Journeyman or Expert rank
+		}
+		lines = append(lines, fmt.Sprintf("- %s (%s): %s", h.name, h.prof, strings.Join(strings.Fields(res.Gate.Line+" "+rank+" "+learn.MakesLine(res)), " ")))
 	}
 	for _, m := range itemInBrackets.FindAllStringSubmatch(text, maxLootItems) {
 		name := strings.TrimSpace(m[1])
@@ -726,7 +732,7 @@ func recipeItemNames(text string) []string {
 }
 
 // recipeTalk makes a question's linked name one about a Cooking or First Aid recipe.
-var recipeTalk = regexp.MustCompile(`(?i)\b(cook|cooks|cooking|cooked|first aid|bandage|bandages|recipe|recipes|dish|food)\b`)
+var recipeTalk = regexp.MustCompile(`(?i)\b(cook|cooks|cooking|cooked|first aid|bandage|bandages|recipe|recipes|dish|food|poison|poisons)\b`)
 
 // rankSentence is the rank sentence of a recipe answer ("Skill above 75 needs the Journeyman rank, trained from character level 10."), or "".
 func rankSentence(text string) string {
