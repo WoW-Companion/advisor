@@ -388,10 +388,12 @@ func TestOfflineBenchmarkProfessionCooldowns(t *testing.T) {
 			bad = "the recipe row holds a cooldown the advisor does not use"
 		case !vtSays(f, "Crafting cooldowns:"):
 			bad = "no line saying the data holds no crafting cooldown"
+		case !ask.GuideLookup(tc.q):
+			bad = "no guide page may be read for the length of a craft's cooldown"
 		default:
 			bad = "(data) the recipe row has no cooldown column: the advisor says so and names no length"
 		}
-		out = append(out, prRow(tc.q, pcCut(firstLine(f), 100), "the craft has a cooldown in the game; the dataset holds none", pcCoolSrc, false, bad))
+		out = append(out, prRow(tc.q, pcCut(firstLine(f), 100), "the craft has a cooldown in the game; the dataset holds none; a guide page may be read", pcCoolSrc, true, bad))
 	}
 	finish(t, "profession-cooldowns", "Offline crafting cooldowns: the data holds none, so the advisor says so", out)
 }
@@ -419,29 +421,28 @@ func TestOfflineBenchmarkProfessionSpecializations(t *testing.T) {
 		}
 	}
 	var out []benchRow
-	for _, tc := range []struct {
-		q      string
-		before bool
-	}{
-		{"Which engineering specialization should I pick?", true},
-		{"Do I need Artisan to specialize?", true},
-		{"Who trains Mooncloth Tailoring?", true},
-		{"Can a leatherworker be both Tribal and Dragonscale?", false},
-		{"Can I learn Armorsmith and Weaponsmith both?", false},
-		{"How much skill do I need to become a Dragonscale Leatherworker?", false},
-		{"What is Master Axesmith?", false},
-		{"Can I unlearn Gnomish engineering?", false},
-		{"What does the Alchemy specialization Master of Elixirs do?", false},
-		{"How do I learn Transmutation Master?", false},
+	for _, tc := range []struct{ q string }{
+		{"Which engineering specialization should I pick?"},
+		{"Do I need Artisan to specialize?"},
+		{"Who trains Mooncloth Tailoring?"},
+		{"Can a leatherworker be both Tribal and Dragonscale?"},
+		{"Can I learn Armorsmith and Weaponsmith both?"},
+		{"How much skill do I need to become a Dragonscale Leatherworker?"},
+		{"What is Master Axesmith?"},
+		{"Can I unlearn Gnomish engineering?"},
+		{"What does the Alchemy specialization Master of Elixirs do?"},
+		{"How do I learn Transmutation Master?"},
 	} {
 		f := ask.LimitFacts(tc.q)
 		bad := ""
 		if !vtSays(f, "Profession specializations:") {
 			bad = "no line saying the data holds no specialization"
+		} else if !ask.GuideLookup(tc.q) {
+			bad = "no guide page may be read for how a specialization is chosen"
 		} else if named == 0 {
 			bad = "(data) the dataset holds no specialization, requirement or trainer row: the advisor says so and names none"
 		}
-		out = append(out, prRow(tc.q, pcCut(firstLine(f), 100), fmt.Sprintf("a specialization has a skill and a quest requirement in the game; %d dataset rows name one", named), pcSpecSrc, tc.before, bad))
+		out = append(out, prRow(tc.q, pcCut(firstLine(f), 100), fmt.Sprintf("a specialization has a skill and a quest requirement in the game; %d dataset rows name one; a guide page may be read", named), pcSpecSrc, true, bad))
 	}
 	finish(t, "profession-specializations", "Offline specializations: the data holds none, so the advisor says so", out)
 }
