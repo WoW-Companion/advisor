@@ -89,6 +89,7 @@ func TestOfflineBenchmarkBreathDrowning(t *testing.T) {
 		a("What is fatigue in the game?", "fatigue is the timer for how long a character can stay in the far reaches of a zone's edge"),
 		a("How does the breath bar work?", "the breath bar empties underwater and refills at the surface"),
 		a("How do I breathe underwater?", "a Potion of Water Breathing, an Elixir, the spell Water Breathing or Unending Breath lets a character breathe"),
+		{q: "Can undead breathe underwater?", want: []string{"Racial traits:"}, not: []string{wmFallMark}, guide: 1, game: "an Undead's racial trait lets it breathe underwater", src: wmBreathSrc, data: "the dataset holds no racial trait", before: true},
 		a("Can I swim underwater forever?", "no: breath runs out unless a spell, potion or racial lets the character breathe"),
 		a("How long does the breath timer last?", "a set time that a spell or potion lengthens"),
 	})
@@ -154,7 +155,6 @@ func TestOfflineBenchmarkWorldMechanicQuiet(t *testing.T) {
 		no("How does group loot work?", "a group loot rule: the group loot line's"),
 		no("Where does the Defias Pillager patrol?", "a creature's place: the creature rows'"),
 		no("Which stance should a warrior tank use?", "a stance question: the stance line's", wmThreatMark),
-		no("Can undead breathe underwater?", "a racial trait: the racial line's"),
 		no("What is the level of the boss in Molten Core?", "a creature's level: the creature rows'"),
 		no("Where can I buy a Potion of Water Breathing?", "an item's source: the item rows'"),
 		no("How long does Water Breathing last?", "a buff's duration: the spell effect line's"),
