@@ -69,7 +69,7 @@ var tabardGuideAsk = regexp.MustCompile(`(?i)\btabards?\b[^.?!]{0,60}\b(?:reputa
 // limitGuideMarks start the limit facts whose answer a guide holds where the data holds none: the size of a bag and the price of a bank slot, the key or attunement of a dungeon or raid, the
 // way into a heroic dungeon, what riding and a mount cost, the class quests that teach a spell, a pet or a mount, the skill a lock needs and when a rogue learns Pick Lock, a rogue's poisons, what a
 // bandage heals, what a food restores, what a profession tool adds, the flight paths, the hearthstone's rules, a holiday event's dates and rewards, a raid's lockout and reset, the roles a group needs, the experience a level needs, how rested XP builds, what a repair, the Auction House, the post, the bank, a guild, the trade window and a vendor's buyback cost and allow, which side holds a zone, a quest's XP, its group size and the level it takes, where a rare or an elite stands, what an item set gives and where it drops, a drop's chance and the rules of group loot, how long a craft's cooldown is, how a profession specialization is chosen, a totem's effect or a ritual's rules, a warlock minion's abilities or quest, what Jewelcrafting, prospecting and gem cutting hold, a race's traits, and a hunter pet's diet, skills and training.
-var limitGuideMarks = []string{"Bag and bank size:", "Dungeon keys and attunements:", "Heroic dungeon access:", "Riding and mounts:", "Class quest chains:",
+var limitGuideMarks = []string{"Bag and bank size:", "Stack size:", "Dungeon keys and attunements:", "Heroic dungeon access:", "Riding and mounts:", "Class quest chains:",
 	"Best in slot gear:", "Lockpicking:", "Rogue poisons:", "Engineering devices and goggles:", "First Aid bandages:", "Cooking fires and food effects:", "Profession tool effects:",
 	"Flight paths:", "Travel times:", "Hearthstone:", "Holiday and world events:", "World buffs:", "Raid lockouts and resets:", "Group roles and threat:", "Tank gear and defense:", "Group role fit:", "Falling, breath and drowning:", "Stealth and detection:", "Tagging and loot rights:", "Leashing and evading:",
 	"Experience per level:", "Rested XP:", "Repair and durability:", "Gold and fees:", "Auction House:", "Mail:", "Zone territory:",
@@ -89,7 +89,7 @@ func limitGuideQuestion(text string) bool {
 	}
 	facts := LimitFacts(text)
 	for _, m := range limitGuideMarks {
-		if strings.Contains(facts, m) && !(m == "Honor and PvP ranks:" && setPiecesAsk.MatchString(text)) {
+		if strings.Contains(facts, m) && !(m == "Honor and PvP ranks:" && setPiecesAsk.MatchString(text)) && !(m == "Stack size:" && !stackWord.MatchString(text)) { // how many arrows to carry is no stack size asked
 			return true
 		}
 	}

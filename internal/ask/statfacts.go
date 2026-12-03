@@ -43,6 +43,12 @@ var (
 	statWeaponAsk = regexp.MustCompile(`(?i)\bweapon (?:damage|dmg|speed|speeds|dps|swing|delay|timer|range)\b|\b(?:slow|fast|slower|faster|slowest|fastest|high|low)[- ](?:speed )?(?:weapons?|main[- ]?hands?|off[- ]?hands?|daggers?|swords?|axes?|maces?|staves|staff|polearms?)\b|` +
 		`\b(?:weapons?|daggers?|swords?|axes?|maces?|staves|staff|polearms?|wands?)\b[^.?!]{0,25}\b(?:speed|swing|damage per second)\b|\bswing (?:speed|timer)\b|\bnormali[sz]\w*\b|\b(?:speed|swing)\b[^.?!]{0,20}\b(?:weapons?|daggers?|swords?|axes?|maces?|main[- ]?hands?|off[- ]?hands?)\b`)
 
+	// statWeaponKindAsk is a question about the speed or damage per hit of a kind of weapon: which kinds are slow or fast, whether two-handers swing slower than one-handers, whether a dagger hits lightly. It is read with
+	// the linked items cut out, so an item named for a kind (a Bent Staff) is no kind asked about.
+	statWeaponKindAsk = regexp.MustCompile(`(?i)\bweapon (?:types?|kinds?|classes)\b[^.?!]{0,40}\b(?:slow\w*|fast\w*|speeds?|swing\w*|damage|dmg)\b|` +
+		`\b(?:two[- ]?handers?|one[- ]?handers?|2h|1h|daggers?|staves|staff|swords?|axes?|maces?|polearms?|fist weapons?|bows?|guns?|crossbows?|wands?)\b[^.?!]{0,40}\b(?:slower|faster|slowest|fastest|swings?|swing speeds?|speeds?|per hit|per swing|hit harder|hits harder|lowest damage|highest damage)\b|` +
+		`\b(?:slower|faster|slowest|fastest)\b[^.?!]{0,30}\b(?:two[- ]?handers?|one[- ]?handers?|2h|1h|daggers?|staves|staff|swords?|axes?|maces?|polearms?|fist weapons?)\b`)
+
 	// statItemWeaponAsk is a question about a linked item's damage or speed.
 	statItemWeaponAsk = regexp.MustCompile(`(?i)\b(?:dps|damage|dmg|speed|swing\w*|hits?|slow|slower|slowest|fast|faster|fastest|delay|how hard|min|max|range)\b`)
 	statStatsWord     = regexp.MustCompile(`(?i)\bstats?\b`)
@@ -100,7 +106,7 @@ func statAsked(text string) (t statTopics, itemOnly bool) {
 	bare := itemInBrackets.ReplaceAllString(text, " ")
 	t.ap = statAPWord.MatchString(text) && !consumableWord.MatchString(text) && (!linked || statAPRatio.MatchString(bare))
 	t.haste = statHasteAsk.MatchString(text)
-	t.weapon = statWeaponAsk.MatchString(text) || statWeaponDPS.MatchString(text) && statWeaponKind.MatchString(text)
+	t.weapon = statWeaponAsk.MatchString(text) || statWeaponDPS.MatchString(text) && statWeaponKind.MatchString(text) || statWeaponKindAsk.MatchString(bare)
 	return t, linked && !statRuleWord.MatchString(bare) && !statAPRatio.MatchString(bare)
 }
 
