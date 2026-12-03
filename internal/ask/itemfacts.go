@@ -181,6 +181,9 @@ var specChoiceAsk = regexp.MustCompile(`(?i)\b(?:armou?rsmith\w*|weaponsmith\w*|
 
 var engineeringSpec = regexp.MustCompile(`(?i)\bengineering specializations?\b`)
 
+// gnomishGoblinDevice is an engineering item named Gnomish or Goblin ("Goblin Mining Helmet", "Gnomish Shrink Ray"): a question about making one is no question about the Gnomish or Goblin specialization.
+var gnomishGoblinDevice = regexp.MustCompile(`(?i)\b(?:gnomish|goblin)\s+(?:army knife|battle chicken|cloaking device|death ray|goggles|ham radio|harm prevention belt|mind control cap|net-o-matic projector|poultryizer|rocket boots|shrink ray|universal remote|weather machine|"?boom"? box|bomb dispenser|construction helmet|dragon gun|jumper cables|land mine|mining helmet|mortar|radio|rocket fuel|rocket helmet|sapper charge)\b`)
+
 // specChoiceFact says the data holds no profession specialization.
 const specChoiceFact = "Profession specializations: the game data holds no specialization, branch or specialization-trainer row: no list of which branches a profession has, what a branch " +
 	"teaches or gives up, the skill or quest that opens one, where its trainer stands or what it costs. Say so; name no branch's benefit, recipe list or requirement from memory. " +
@@ -372,6 +375,8 @@ var limitTopics = []struct {
 		"First Aid bandages: the game data holds a bandage only as an item row (name, binding, price, a required level for the battleground ones) and a recipe row (the skill it is learned at and the skills it turns yellow and grey): no heal amount, no channel time or duration, no Recently Bandaged rule, no rule on bandaging in combat, and no Anti-Venom, Strong Anti-Venom or Powerful Anti-Venom effect (what poison it cures). Say so; name no heal amount, seconds or cure from memory."},
 	{lockpickAsk,
 		"Lockpicking: the game data holds no lockpicking skill, no skill-up for it, no Pick Lock spell row (class_spells lists none for the rogue, so no level the rogue learns it), no lock table (what skill a lockbox, chest or door needs) and no lockbox or junkbox contents; a lockbox is only an item row (name, binding, no sell price). Say so; name no lockpicking skill number, rogue level or contents from memory."},
+	{engineeringUseAsk,
+		"Engineering devices and goggles: the game data holds an engineering device, goggles or helmet only as an item row (name, level, binding, price, and the armor and stats of a helm): no Engineering skill needed to use or wear it (required_level is the character level and is often 0, so it says nothing of a skill), no charges, cooldown, duration, effect or failure chance, and no rule on who may use one; a recipe row gives only the skill to make it. Say so; name no Engineering skill to use or wear one, effect, cooldown or charge from memory."},
 	{poisonAsk,
 		"Rogue poisons: the game data holds the Poisons recipe rows (the skill each is learned at, the skills it turns yellow and grey, its reagents and the poison item it makes) and two Poisons trainer NPC ids with no name or zone, but no character level at which a rogue learns Poisons, no Poisons spell in class_spells, no poison effect (damage, proc chance, duration, charges or which weapon takes it), no rule for applying a poison and no table of which poison is best. Say so; name no rogue level, poison damage, proc chance, duration or charge count from memory."},
 	{cookingAsk,
@@ -506,8 +511,12 @@ var firstAidAsk = regexp.MustCompile(`(?i)\brecently bandaged\b|\b(?:bandages?|b
 // lockpickAsk is a question about lockpicking or Pick Lock, about the skill a lockbox or a locked chest needs, or about what a lockbox or junkbox holds.
 var lockpickAsk = regexp.MustCompile(`(?i)\block ?picking\b|\block ?picks?\b|\bpick(?:ing)? (?:a |the |my )?locks?\b|\bpick lock\b|\block ?box(?:es)?\b|\bjunk ?box(?:es)?\b|\bthieves'? tools?\b|\blocked (?:chests?|doors?|boxes)\b`)
 
+// engineeringUseAsk is a question about what is needed to use or wear an engineering device, goggles or helmet: "do I need engineering to use the Goblin Mining Helmet", "can a non-engineer use a Shrink Ray".
+// Making one is the recipe rows'.
+var engineeringUseAsk = regexp.MustCompile(`(?i)\b(?:goggles|helm(?:et)?s?|devices?|gadgets?|gizmos?|engineer\w*|non-?engineers?)\b.{0,60}\b(?:use|using|wear|wearing|worn|equip\w*|operate|wield\w*)\b|\b(?:use|using|wear|wearing|equip\w*|operate)\b.{0,50}\b(?:goggles|devices?|engineer\w*|non-?engineers?)\b`)
+
 // poisonAsk is a question about a rogue's poisons: learning the Poisons skill, a poison by name, how one is applied or what it does. A bandage or an anti-venom question about poison is the First Aid line's.
-var poisonAsk = regexp.MustCompile(`(?i)\b(?:instant|deadly|wound|crippling|mind[- ]?numbing|anesthetic) poisons?\b|\b(?:rogue|rogues'?|my) poisons?\b|\bpoisons? (?:skill|trainers?|recipes?|ranks?|vendors?)\b|\b(?:which|what|best|better|good|worth)\b.{0,30}\bpoisons?\b.{0,40}\b(?:rogues?|levels?|apply|learn|make|weapons?|pvp|pve|dps|leveling|levelling)\b|\bpoisons?\b.{0,40}\b(?:at level \d+|by level|level \d+|unlock\w*|available|should i use|can i (?:use|make|learn)|should (?:a|my) rogue)\b|\brogues?\b.{0,40}\bpoisons?\b|\bapply\w*\b.{0,25}\bpoison\b|\b(?:learn|train|level|raise|skill|trainers?|make|craft|apply|use)\w*\b.{0,25}\bpoisons\b|\bpoisons?\b.{0,40}\b(?:on (?:my|your|a) weapons?|proc\w*|charges?|damage|dps|last\w*|duration|stack\w*)\b|\bblinding powder\b`)
+var poisonAsk = regexp.MustCompile(`(?i)\b(?:instant|deadly|wound|crippling|mind[- ]?numbing|anesthetic) poisons?\b|\b(?:rogue|rogues'?|my) poisons?\b|\bpoisons? (?:skill|trainers?|recipes?|ranks?|vendors?)\b|\b(?:which|what|best|better|good|worth)\b.{0,30}\bpoisons?\b.{0,40}\b(?:rogues?|levels?|apply|learn|make|weapons?|pvp|pve|dps|leveling|levelling)\b|\bpoisons?\b.{0,40}\b(?:at level \d+|by level|level \d+|unlock\w*|available|should i use|can i (?:use|make|learn)|should (?:a|my) rogue)\b|\brogues?\b.{0,40}\bpoisons?\b|\bapply\w*\b.{0,25}\bpoison\b|\b(?:learn|train|level|raise|skill|trainers?|make|craft|apply|use|get|obtain|unlock|start|begin)\w*\b.{0,25}\bpoisons\b|\bpoisons?\b.{0,40}\b(?:on (?:my|your|a) weapons?|proc\w*|charges?|damage|dps|last\w*|duration|stack\w*)\b|\bblinding powder\b`)
 
 // poisonNotRogue is the First Aid cure of a poison, which is no rogue poison question.
 var poisonNotRogue = regexp.MustCompile(`(?i)\b(?:anti-?venoms?|bandages?|bandaging|cures?|cleanse|antidote)\b`)
@@ -742,7 +751,7 @@ func LimitFacts(text string) string {
 	}
 	var out []string
 	for _, tp := range limitTopics {
-		q := text
+		q := gnomishGoblinDevice.ReplaceAllString(text, " ") // an item named Goblin or Gnomish is no branch of Engineering, and cutting it keeps the specialization cut below from taking the words beside it
 		if tp.about != specChoiceAsk && specChoiceAsk.MatchString(q) {
 			q = engineeringSpec.ReplaceAllString(specChoiceAsk.ReplaceAllString(q, " "), " ") // a branch named is no racial, weapon or armor question
 		}
