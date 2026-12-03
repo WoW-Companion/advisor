@@ -79,6 +79,9 @@ func WeaponFacts(c character.Character, ds store.DataStore, text string) string 
 		b.WriteString("- The character has learned: " + strings.Join(have, ", ") + ".\n")
 	}
 	fmt.Fprintf(&b, "- The class can learn: %s.\n", strings.Join(learn, ", "))
+	if WeaponQuestion(text) && weaponStartAsk.MatchString(text) {
+		b.WriteString(weaponStartFact(f))
+	}
 	if dualWieldWords.MatchString(text) || offHandAsk.MatchString(text) {
 		b.WriteString(dualWieldFact(c, ds))
 	}
@@ -119,6 +122,23 @@ func WeaponFacts(c character.Character, ds store.DataStore, text string) string 
 		tail += masterCityGap(f, questionCity(text))
 	}
 	return strings.TrimRight(b.String(), "\n") + tail
+}
+
+// weaponStartAsk is a question about the weapon skills a class has from the start, before any Weapon Master: "which weapon skills does a rogue start with".
+var weaponStartAsk = regexp.MustCompile(`(?i)\b(?:start|starts|starting|started|begin|begins|beginning|already (?:know|knows|have|has)|default|from the start|new character|at level 1|first level)\b`)
+
+// weaponStartFact is the line of the weapon skills the dataset marks as known from the start (weapon_skills.default_known), "" when it marks none. The dataset marks a skill known at the start for at
+// least one race of the class, and holds no race, so the line says the list is every race's together.
+func weaponStartFact(f gear.WeaponSkillFacts) string {
+	var names []string
+	for id := range f.Default {
+		names = append(names, f.Names[id])
+	}
+	if len(names) == 0 {
+		return ""
+	}
+	sort.Strings(names)
+	return "- The class starts knowing, for at least one of its races: " + strings.Join(names, ", ") + " (the data marks a skill known at the start without saying which race, so a race may start with fewer; the character's own skills are the capture's, not this list).\n"
 }
 
 // masterClauses words the masters of one skill, one clause per city and price, so "Hanashi, Sayoc in Orgrimmar, Valley of Honor" is one clause.
