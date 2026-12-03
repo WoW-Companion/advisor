@@ -49,14 +49,14 @@ func EventByKey(key string) (Event, bool) {
 // eventAliases are the whole-word phrases a player uses for each event, beside its name and key.
 var eventAliases = map[string][]string{
 	"midsummer":          {"midsummer", "fire festival"},
-	"hallows-end":        {"hallows end", "hallowsend"},
-	"winter-veil":        {"winter veil", "winters veil"},
+	"hallows-end":        {"hallows end", "hallowsend", "halloween", "candy bucket", "trick or treat"},
+	"winter-veil":        {"winter veil", "winters veil", "christmas", "greatfather winter", "gaily wrapped present"},
 	"lunar-festival":     {"lunar festival"},
-	"love-is-in-the-air": {"love is in the air"},
-	"noblegarden":        {"noblegarden", "noble garden"},
+	"love-is-in-the-air": {"love is in the air", "valentine", "valentines", "valentines day"},
+	"noblegarden":        {"noblegarden", "noble garden", "easter"},
 	"childrens-week":     {"childrens week", "children week"},
 	"harvest-festival":   {"harvest festival"},
-	"brewfest":           {"brewfest", "brew fest"},
+	"brewfest":           {"brewfest", "brew fest", "coren direbrew"},
 }
 
 // FindEvent matches free text ("Midsummer", "hallows end", "winter veil") to an event. Only whole
@@ -75,6 +75,26 @@ func FindEvent(text string) (Event, bool) {
 		}
 	}
 	return Event{}, false
+}
+
+// EventsNamed are the events a text names, in table order: every one a player's words name, where FindEvent gives the first. "Which is on, Brewfest or the Harvest Festival" names both.
+func EventsNamed(text string) []Event {
+	t := " " + normEvent(text) + " "
+	var out []Event
+	for _, e := range Events {
+		for _, p := range append([]string{normEvent(e.Name), normEvent(e.Key)}, eventAliases[e.Key]...) {
+			if strings.Contains(t, " "+p+" ") {
+				out = append(out, e)
+				break
+			}
+		}
+	}
+	return out
+}
+
+// Window is the event's usual dates as "December 16 to January 2".
+func (e Event) Window() string {
+	return fmt.Sprintf("%s %d to %s %d", time.Month(e.Start[0]), e.Start[1], time.Month(e.End[0]), e.End[1])
 }
 
 func normEvent(s string) string {

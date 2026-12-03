@@ -4,8 +4,10 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/WoW-Companion/advisor/internal/levelup"
 	"github.com/WoW-Companion/advisor/internal/names"
 	"github.com/WoW-Companion/advisor/internal/questie"
+	"github.com/WoW-Companion/advisor/internal/route"
 	"github.com/WoW-Companion/advisor/internal/store"
 )
 
@@ -79,11 +81,24 @@ func placeKnown(ds store.DataStore, qx *questie.Index, name string) bool {
 
 func rowString(r store.Row, k string) string { s, _ := r[k].(string); return s }
 
+// advisorKnown reports whether a name a question puts beside its own subject is one the advisor's own tables hold: the holiday event, the port of a boat or zeppelin, or the capital of a class trainer the
+// question is about. None is a place or an NPC the data lacks, so none is a cue to look the name up as a stranger: the event, transport and class trainer lines answer it.
+func advisorKnown(text, name string) bool {
+	text = currentText(text)
+	if holidayAsk.MatchString(text) && (holidayAsk.MatchString(name) || len(questie.EventsNamed(name)) > 0) {
+		return true
+	}
+	if transportListAsk.MatchString(text) && route.TransportNames()[strings.ToLower(name)] {
+		return true
+	}
+	return trainerWhereAsk.MatchString(text) && levelup.IsClassCity(name)
+}
+
 // missedPlaces are the names a place question asks about that no source holds.
 func missedPlaces(ds store.DataStore, qx *questie.Index, text string) []string {
 	var miss []string
 	for _, n := range placeNames(text) {
-		if !placeKnown(ds, qx, n) {
+		if !placeKnown(ds, qx, n) && !advisorKnown(text, n) {
 			miss = append(miss, n)
 		}
 	}

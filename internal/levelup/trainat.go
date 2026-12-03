@@ -22,6 +22,21 @@ var classCities = map[string]map[string][]string{
 		"HUNTER": {"Ironforge", "Darnassus"}, "SHAMAN": {"Ironforge"}, "DRUID": {"Darnassus"}},
 }
 
+// IsClassCity reports whether the name is a capital that holds a class trainer of either side, as a player writes it ("the Ironforge", "Stormwind", "stormwind city").
+func IsClassCity(name string) bool {
+	k := strings.TrimSuffix(strings.TrimPrefix(strings.ToLower(strings.TrimSpace(name)), "the "), " city")
+	for _, byClass := range classCities {
+		for _, cities := range byClass {
+			for _, c := range cities {
+				if strings.TrimSuffix(strings.ToLower(c), " city") == k {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
 // flightsTo is the flight point with a direct flight to the city, by city then the zone it stands in.
 var flightsTo = map[string]map[string]string{
 	"undercity":       {"hillsbrad foothills": "Tarren Mill", "silverpine forest": "The Sepulcher"},
