@@ -84,6 +84,13 @@ func TestOfflineBenchmarkRecheckRecipeSources(t *testing.T) {
 		case len(items) > 0:
 			ok = ok && strings.Contains(res.Text, "learned from the recipe item "+items[0])
 			ref = fmt.Sprintf("recipe item %q teaches it; %s", items[0], wantNeed)
+		case len(names) > 0:
+			named := false
+			for _, n := range names {
+				named = named || strings.Contains(res.Text, n)
+			}
+			ok = ok && strings.Contains(res.Text, "Learn it from ") && named
+			ref = fmt.Sprintf("no trainer_spells row and no recipe item: a named trainer of the profession (%s); %s", strings.Join(names, ", "), wantNeed)
 		default:
 			ref = "no trainer row and no recipe item: " + wantNeed
 		}
