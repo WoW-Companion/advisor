@@ -36,11 +36,22 @@ type mwSpell struct {
 	rank        int64
 }
 
+// mwRows are a class's class_spells rows, read once for each class (the case tables repeat them).
+var mwRows = map[string][]store.Row{}
+
+func mwClassRows(t *testing.T, class string) []store.Row {
+	t.Helper()
+	if _, ok := mwRows[class]; !ok {
+		mwRows[class] = classRows(t, classID(class), 1, 60)
+	}
+	return mwRows[class]
+}
+
 // mwLevel is the level of the spell in class_spells, the lowest of the rows of its rank.
 func mwLevel(t *testing.T, class, name string, rank int64) int64 {
 	t.Helper()
 	best := int64(-1)
-	for _, r := range classRows(t, classID(class), 1, 60) {
+	for _, r := range mwClassRows(t, class) {
 		if text(r["name"]) == name && num(r["rank"]) == rank && (best < 0 || num(r["level"]) < best) {
 			best = num(r["level"])
 		}
@@ -55,7 +66,7 @@ func mwLevel(t *testing.T, class, name string, rank int64) int64 {
 func mwFirst(t *testing.T, class, name string) string {
 	t.Helper()
 	best := int64(-1)
-	for _, r := range classRows(t, classID(class), 1, 60) {
+	for _, r := range mwClassRows(t, class) {
 		if text(r["name"]) == name && num(r["rank"]) <= 1 && (best < 0 || num(r["level"]) < best) {
 			best = num(r["level"])
 		}
@@ -242,10 +253,8 @@ func boolInt(b bool) int {
 	return 0
 }
 
-// TestOfflineBenchmarkClassUtilityShaman: the level of a totem or one of its ranks, the totems as a group (a player asks "which totems", "the first totem", "by level 20"), what an element's quest is, and the
-// totem the dataset lists as a rune.
+// TestOfflineBenchmarkClassUtilityShaman: the level of a totem or one of its ranks.
 func TestOfflineBenchmarkClassUtilityShaman(t *testing.T) {
-	group := []string{mwGroupLine, mwFirst(t, "SHAMAN", "Stoneskin Totem"), mwFirst(t, "SHAMAN", "Earthbind Totem"), mwFirst(t, "SHAMAN", "Searing Totem"), mwFirst(t, "SHAMAN", "Healing Stream Totem"), mwFirst(t, "SHAMAN", "Grounding Totem")}
 	mwRun(t, "shaman-totems", "Offline shaman totems: levels, groups and quests", []mwCase{
 		{q: "What level is Windfury Totem?", side: "Horde", class: "SHAMAN", spells: []mwSpell{{"SHAMAN", "Windfury Totem", 1}}, game: "Windfury Totem at level 32", src: mwSpellSrc},
 		{q: "At what level does a shaman get Grounding Totem?", side: "Horde", class: "SHAMAN", spells: []mwSpell{{"SHAMAN", "Grounding Totem", 0}}, game: "Grounding Totem at level 30", src: mwSpellSrc},
@@ -254,6 +263,13 @@ func TestOfflineBenchmarkClassUtilityShaman(t *testing.T) {
 		{q: "What level does a shaman learn Astral Recall?", side: "Horde", class: "SHAMAN", spells: []mwSpell{{"SHAMAN", "Astral Recall", 0}}, game: "Astral Recall at level 30", src: mwSpellSrc},
 		{q: "How many ranks does Healing Stream Totem have?", side: "Horde", class: "SHAMAN", spells: []mwSpell{{"SHAMAN", "Healing Stream Totem", 5}}, want: []string{"5 ranks, the highest Rank 5 at level 60"}, game: "Healing Stream Totem has five ranks", src: mwSpellSrc},
 		{q: "What level is Mana Tide Totem?", side: "Horde", class: "SHAMAN", spells: []mwSpell{{"SHAMAN", "Mana Tide Totem", 2}}, want: []string{"It is also a talent"}, game: "a Restoration talent; the trainer teaches rank 2 at level 38", src: mwSpellSrc},
+	})
+}
+
+// TestOfflineBenchmarkClassUtilityShamanGroups: the totems as a group, what an element's quest is, and the rune and quiet cases.
+func TestOfflineBenchmarkClassUtilityShamanGroups(t *testing.T) {
+	group := []string{mwGroupLine, mwFirst(t, "SHAMAN", "Stoneskin Totem"), mwFirst(t, "SHAMAN", "Earthbind Totem"), mwFirst(t, "SHAMAN", "Searing Totem"), mwFirst(t, "SHAMAN", "Healing Stream Totem"), mwFirst(t, "SHAMAN", "Grounding Totem")}
+	mwRun(t, "shaman-totem-groups", "Offline shaman totems: groups, element quests and runes", []mwCase{
 		{q: "At what levels do shamans get totems?", side: "Horde", class: "SHAMAN", want: group, game: "Stoneskin 4, Earthbind 6, Searing 10, Healing Stream 20, Grounding 30", src: mwGroupSrc, before: true},
 		{q: "List the shaman totems by level", side: "Horde", class: "SHAMAN", want: group, game: "the trainer's totems in order of level", src: mwGroupSrc, before: true},
 		{q: "Which totems can a level 20 shaman use?", side: "Horde", class: "SHAMAN", want: []string{mwGroupLine, "learnable by level 20:", mwFirst(t, "SHAMAN", "Healing Stream Totem"), "Not yet at level 20: " + mwFirst(t, "SHAMAN", "Poison Cleansing Totem")}, game: "the totems up to Healing Stream at level 20", src: mwGroupSrc, before: true},
@@ -269,13 +285,19 @@ func TestOfflineBenchmarkClassUtilityShaman(t *testing.T) {
 
 // TestOfflineBenchmarkClassUtilityDruid: the level of each form, the forms as a group, Moonkin Form as the talent it is, and what a form's quest is.
 func TestOfflineBenchmarkClassUtilityDruid(t *testing.T) {
-	group := []string{mwGroupLine, mwFirst(t, "DRUID", "Bear Form"), mwFirst(t, "DRUID", "Aquatic Form"), mwFirst(t, "DRUID", "Cat Form"), mwFirst(t, "DRUID", "Travel Form"), mwFirst(t, "DRUID", "Dire Bear Form"), "Moonkin Form (a talent"}
 	mwRun(t, "druid-forms", "Offline druid forms: levels, groups, Moonkin Form and quests", []mwCase{
 		{q: "At what level does a druid learn Bear Form?", side: "Alliance", class: "DRUID", spells: []mwSpell{{"DRUID", "Bear Form", 0}}, game: "Bear Form at level 10", src: mwSpellSrc},
 		{q: "What level is Cat Form?", side: "Alliance", class: "DRUID", spells: []mwSpell{{"DRUID", "Cat Form", 0}}, game: "Cat Form at level 20", src: mwSpellSrc},
 		{q: "What level does a druid get Aquatic Form?", side: "Alliance", class: "DRUID", spells: []mwSpell{{"DRUID", "Aquatic Form", 0}}, want: []string{cqClassLine}, guide: 1, game: "Aquatic Form at level 16", src: mwSpellSrc},
 		{q: "When does a druid get Travel Form?", side: "Alliance", class: "DRUID", spells: []mwSpell{{"DRUID", "Travel Form", 0}}, game: "Travel Form at level 30", src: mwSpellSrc},
 		{q: "What level do druids get Dire Bear Form?", side: "Alliance", class: "DRUID", spells: []mwSpell{{"DRUID", "Dire Bear Form", 0}}, game: "Dire Bear Form at level 40", src: mwSpellSrc},
+	})
+}
+
+// TestOfflineBenchmarkClassUtilityDruidGroups: Moonkin Form as the talent it is, the forms as a group, and what a form's quest is.
+func TestOfflineBenchmarkClassUtilityDruidGroups(t *testing.T) {
+	group := []string{mwGroupLine, mwFirst(t, "DRUID", "Bear Form"), mwFirst(t, "DRUID", "Aquatic Form"), mwFirst(t, "DRUID", "Cat Form"), mwFirst(t, "DRUID", "Travel Form"), mwFirst(t, "DRUID", "Dire Bear Form"), "Moonkin Form (a talent"}
+	mwRun(t, "druid-form-groups", "Offline druid forms: groups, Moonkin Form and quests", []mwCase{
 		{q: "What level does a druid get Moonkin Form?", side: "Alliance", class: "DRUID", want: []string{"- Moonkin Form (druid): a talent (talent_nodes)"}, not: []string{"no class_spells row"}, game: "a Balance talent, bought with a talent point; no trainer level", src: mwSpellSrc, before: true},
 		{q: "What druid forms are there and when are they learned?", side: "Alliance", class: "DRUID", want: group, game: "Bear 10, Aquatic 16, Cat 20, Travel 30, Dire Bear 40, Moonkin a talent", src: mwGroupSrc, before: true},
 		{q: "What levels do druids get shapeshift forms?", side: "Alliance", class: "DRUID", want: group, game: "Bear 10, Aquatic 16, Cat 20, Travel 30, Dire Bear 40", src: mwGroupSrc, before: true},
