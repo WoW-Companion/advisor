@@ -28,7 +28,7 @@ const effectSpellName = `(?:power word: ?(?:fortitude|shield)|prayer of (?:forti
 	`rallying cry of the dragonslayer|spirit of zandalar|songflower serenade|warchief'?s blessing|fengus'? ferocity|slip'?kik'?s savvy|mol'?dar'?s moxie|dark fortune|sayge'?s dark fortune|hakkar'?s blood|ony(?:xia)? scale cloak|world buffs?)`
 
 // effectWord are the words that name a kind of effect in general: a buff, a debuff, an effect over time, a curse or a crowd control effect.
-const effectWord = `(?:buffs?|debuffs?|dots?|hots?|damage over time|heal(?:ing)? over time|curses?|bleeds?|stuns?|stunned|fears?|feared|roots?|rooted|polymorph\w*|sheep\w*|silence[sd]?|incapacitat\w+|disorient\w*|world buffs?|crowd control|cc)`
+const effectWord = `(?:buffs?|debuffs?|seals?|stings?|dots?|hots?|damage over time|heal(?:ing)? over time|curses?|bleeds?|stuns?|stunned|fears?|feared|roots?|rooted|polymorph\w*|sheep\w*|silence[sd]?|incapacitat\w+|disorient\w*|world buffs?|crowd control|cc)`
 
 var (
 	effectSubjectRE = regexp.MustCompile(`(?i)\b(?:` + effectSpellName + `|` + effectWord + `)\b`)
@@ -37,6 +37,7 @@ var (
 	effectDurationAsk = regexp.MustCompile(`(?i)\bhow (?:long|many (?:seconds|minutes|hours|ticks))\b[^.?!]{0,60}\b(?:last|lasts|lasting|stay|stays|remain|remains|stuns?|roots?|fears?|sheeps?|incapacitat\w+|ticks?|duration)\b|` +
 		`\b(?:durations?|lengths?)\b[^.?!]{0,30}\b(?:of|for)\b|\bwhat(?:'s| is) the (?:duration|length)\b|\b(?:expires?|expiry|expiring|wear(?:s)? off|falls? off|fades?|runs? out|time left)\b|` +
 		`\b(?:persist\w*|survive\w*|stay|stays|keep|keeps|lose|lost|kept)\b[^.?!]{0,25}\b(?:death|dying|dies|die|log ?out|logging out|loading screen)\b|\b(?:after|through|when i) (?:death|dying|i die|a log ?out|logging out)\b|` +
+		`\b(?:two|2|both|more than one|multiple|several)\b[^.?!]{0,25}\b(?:` + effectSpellName + `|` + effectWord + `)\b[^.?!]{0,40}\b(?:on|at|once|same|one|apply|applied|active|together|up)\b|\b(?:overlap\w*|overwrit\w*|overrid\w*|replac\w*|strongest|highest|biggest)\b[^.?!]{0,40}\b(?:buffs?|debuffs?|curses?|seals?|stings?)\b|\b(?:buffs?|debuffs?)\b[^.?!]{0,40}\b(?:overlap\w*|overwrit\w*|overrid\w*|replac\w*|win|wins)\b|` +
 		`\bhow many (?:buffs?|debuffs?)\b|\b(?:buffs?|debuffs?) (?:limit|cap|slots?)\b|\bmax(?:imum)? (?:number of )?(?:buffs?|debuffs?)\b|\b(?:stacks?|stacking|stacked)\b|` +
 		`\b(?:which|what)\b[^.?!]{0,40}\b(?:buffs?|debuffs?|dots?)\b[^.?!]{0,40}\b(?:can|does|do|should|apply|applies|cast|use|has|have)\b`)
 
@@ -52,7 +53,7 @@ var (
 	effectCCFrame    = regexp.MustCompile(`(?i)\b(?:share|shared|sharing|immune|immunity|immunities|breaks?|categor\w+|which|what|who|list|classes? (?:have|has|can)|can (?:i|a|an|you|my|we)|do(?:es)? (?:i|a|an|you|my))\b`)
 	effectCCNot      = regexp.MustCompile(`(?i)\b(?:enchant\w*|gear|trinkets?|items?|armou?r|resist\w*)\b`) // a stun resistance enchant or an item that frees a player from a fear is no crowd control question
 	effectCCExplicit = regexp.MustCompile(`(?i)\bcrowd[- ]?control\b|\bcc\b|\bhard cc\b`)
-	effectCCAsk      = regexp.MustCompile(`(?i)\bcrowd[- ]?control\b|\bcc\b|\bdiminish\w*|\bdrs?\b|\bcc[- ]?(?:chain\w*|break\w*)\b|\bhard cc\b`)
+	effectCCAsk      = regexp.MustCompile(`(?i)\bhow many times\b[^.?!]{0,40}\b(?:before|until)\b[^.?!]{0,30}\bimmune\b|\bcrowd[- ]?control\b|\bcc\b|\bdiminish\w*|\bdrs?\b|\bcc[- ]?(?:chain\w*|break\w*)\b|\bhard cc\b`)
 
 	// effectSchoolAsk is a question about spell schools or what a school is for a spell.
 	effectSchoolAsk = regexp.MustCompile(`(?i)\bspell schools?\b|\bschools? of magic\b|\bmagic schools?\b|\b(?:what|which) school\b|\bschool (?:is|does|of)\b|\bwhich (?:schools?|damage types?)\b|\bdamage (?:school|type)s?\b|` +
@@ -69,7 +70,7 @@ var (
 		`\b(?:what|which) (?:resource|power)s?\b|\b(?:class|my|your|the) resources?\b|\b(?:resource|power type)\b[^.?!]{0,30}\b(?:use|uses|have|has|need|needs|is)\b|\bspirit\b[^.?!]{0,20}\bmana\b|\bhow much mana\b[^.?!]{0,25}\b(?:have|has|get|gets|start|pool|at (?:level )?\d+)\b|\b(?:pet|hunter) focus\b|\bfocus\b[^.?!]{0,20}\b(?:pet|hunter)\b`)
 
 	// effectLeave are the questions whose own line says the data holds none of the effect: a stance or aura, a potion, a totem, a minion or pet spell, a poison, a crafting cooldown, the hearthstone, a consumable.
-	effectLeave = []*regexp.Regexp{potionAsk, reagentAsk, petSpellEffectAsk, craftCooldownAsk, poisonAsk, hearthstoneAsk, consumableWord}
+	effectLeave = []*regexp.Regexp{trinketUseAsk, trackingAsk, moveSpeedAsk, potionAsk, reagentAsk, petSpellEffectAsk, craftCooldownAsk, poisonAsk, hearthstoneAsk, consumableWord}
 
 	// warchiefBlessing is the world buff of Orgrimmar, a blessing no paladin casts and a warchief no faction leader question asks about.
 	warchiefBlessing = regexp.MustCompile(`(?i)\bwarchief'?s blessing\b`)

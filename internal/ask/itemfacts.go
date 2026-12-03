@@ -502,6 +502,9 @@ var limitTopics = []struct {
 	{minionAsk, minionFact},
 	{stanceRuleAsk, stanceRuleFact},
 	{imbueAsk, imbueFact},
+	{trinketUseAsk, trinketFact},
+	{trackingAsk, trackingFact},
+	{moveSpeedAsk, moveSpeedFact},
 	{petSpellEffectAsk, petSpellEffectFact},
 	{classQuestAsk,
 		"Class quest chains: the game data holds no class quest line and no prerequisite, follow-up or class restriction for any quest (its three quest lines are none of them a class's), and no quest reward; players' reports name only a few class quests, by title, level and faction. Say so; name no class quest, its order, its giver or its reward from memory. The class quests the player's own Questie holds are the ones in the Next list; name none besides."},
@@ -514,7 +517,7 @@ var limitTopics = []struct {
 	{toolEffectAsk,
 		"Profession tool effects: the game data holds a profession tool only as an item row (name, binding, buy price, vendor): no skill bonus, durability, lure or bait effect, speed or charges, and no row saying what a tool is needed for. Say so; give no bonus or comparison between tools from memory. The advisor's own table of which profession needs which tool (pick, knife, hammer, spanner, rod, pole) is the only tool rule it states."},
 	{firstAidAsk,
-		"First Aid bandages: the game data holds a bandage only as an item row (name, binding, price, a required level for the battleground ones) and a recipe row (the skill it is learned at and the skills it turns yellow and grey): no heal amount, no channel time or duration, no Recently Bandaged rule, no rule on bandaging in combat, and no Anti-Venom, Strong Anti-Venom or Powerful Anti-Venom effect (what poison it cures). Say so; name no heal amount, seconds or cure from memory."},
+		"First Aid bandages: the game data holds a bandage only as an item row (name, binding, price, a required level for the battleground ones) and a recipe row (the skill it is learned at and the skills it turns yellow and grey): no heal amount, no channel time or duration, no Recently Bandaged rule (its length, or what it blocks), no rule on bandaging in combat, while moving, an ally, a pet or oneself, or two bandages back to back, and no Anti-Venom, Strong Anti-Venom or Powerful Anti-Venom effect (what poison it cures). Say so; name no heal amount, seconds or cure from memory."},
 	{lockpickAsk,
 		"Lockpicking: the game data holds no lockpicking skill, no skill-up for it, no Pick Lock spell row (class_spells lists none for the rogue, so no level the rogue learns it), no lock table (what skill a lockbox, chest or door needs) and no lockbox or junkbox contents; a lockbox is only an item row (name, binding, no sell price). Say so; name no lockpicking skill number, rogue level or contents from memory."},
 	{engineeringUseAsk,
@@ -670,7 +673,7 @@ var toolEffectAsk = regexp.MustCompile(`(?i)\b(mining picks?|pickaxes?|skinning 
 
 // firstAidAsk is a question about what a bandage or an anti-venom does: its heal, its channel time, the Recently Bandaged debuff, bandaging in combat or what poison an anti-venom cures.
 // A question about the skill a bandage needs, its price or which one to make to level First Aid is no such question: the data holds those.
-var firstAidAsk = regexp.MustCompile(`(?i)\brecently bandaged\b|\b(?:bandages?|bandaging|anti-?venoms?|tourniquets?)\b.{0,60}\b(?:heals?|healing|heal amounts?|per second|hps|channel\w*|cast time|how long|seconds?|duration|in combat|interrupt\w*|cures?|removes?|poisons?|diseases?|cooldown)\b|\b(?:heals?|healing|how long|channel\w*|cures?|removes?)\b.{0,40}\b(?:bandages?|bandaging|anti-?venoms?|tourniquets?)\b|\b(?:best|better|strongest|biggest|most)\b.{0,20}\bbandages?\b|\bwhich bandages?\b.{0,30}\b(?:use|best|better|for a level \d+|at level \d+)\b`)
+var firstAidAsk = regexp.MustCompile(`(?i)\brecently bandaged\b|\b(?:bandages?|bandaging|anti-?venoms?|tourniquets?)\b.{0,60}\b(?:heals?|healing|heal amounts?|per second|hps|channel\w*|cast time|how long|seconds?|duration|in combat|interrupt\w*|cures?|removes?|poisons?|diseases?|cooldown)\b|\b(?:heals?|healing|how long|channel\w*|cures?|removes?)\b.{0,40}\b(?:bandages?|bandaging|anti-?venoms?|tourniquets?)\b|\b(?:best|better|strongest|biggest|most)\b.{0,20}\bbandages?\b|\bwhich bandages?\b.{0,30}\b(?:use|best|better|for a level \d+|at level \d+)\b|\b(?:two|2|another|second|multiple|several)\b.{0,15}\bbandages?\b|\bbandages?\b.{0,40}\b(?:in a row|back to back|again|twice|one after|stack\w*|other players|another player|party members?|pets?|allies|ally|friends?|someone else|others)\b|\bbandag(?:e|es|ing)\b.{0,25}\b(?:on|for)\b.{0,15}\b(?:others?|another|party|friends?|allies|ally|pets?|players?|someone|group|raid|targets?)\b|\bbandage\b.{0,20}\b(?:moving|walking|running|mounted|while|stealth\w*)\b`)
 
 // lockpickAsk is a question about lockpicking or Pick Lock, about the skill a lockbox or a locked chest needs, or about what a lockbox or junkbox holds.
 var lockpickAsk = regexp.MustCompile(`(?i)\block ?picking\b|\block ?picks?\b|\bpick(?:ing)? (?:a |the |my )?locks?\b|\bpick lock\b|\block ?box(?:es)?\b|\bjunk ?box(?:es)?\b|\bthieves'? tools?\b|\blocked (?:chests?|doors?|boxes)\b|\bpick(?:ing)? (?:a |the |an |my )?(?:\w+ ){0,2}(?:chests?|doors?|boxes|box)\b`)
@@ -920,7 +923,7 @@ var (
 var rainOfFire = regexp.MustCompile(`(?i)\brain of fire\b`)
 
 // potionAsk is a question about a potion, elixir or flask's cooldown, duration, category (battle or guardian) or how it combines with others.
-var potionAsk = regexp.MustCompile(`(?i)\b(?:battle|guardian) (?:elixirs?|flasks?)\b|\b(?:potions?|elixirs?|flasks?|(?:sharpening|weight) ?stones?|(?:wizard|mana|shadow|frost|blessed|brilliant|lesser|minor|holy) oils?|scrolls?|zanza|juju\w*)\b.{0,60}\b(?:cooldowns?|cool down|shares?|shared|sharing|durations?|last|lasts|lasting|how long|replace\w*|overwrit\w*|together|same time|at once|both|categor\w*|in combat|again|ready|wait\w*|timers?|after (?:death|dying)|after (?:i |you )?(?:die|dies|dying|death)|(?:if|when) (?:i |you )?(?:die|dies|log(?:ging)? out)|log(?:ging)? ?out|logout|persist\w*|survive\w*|expire\w*|active|at a time)\b|\b(?:cooldowns?|cool down|durations?|replace\w*|overwrit\w*|how long)\b.{0,60}\b(?:potions?|elixirs?|flasks?|(?:sharpening|weight) ?stones?|(?:wizard|mana|shadow|frost|blessed|brilliant|lesser|minor|holy) oils?|scrolls?|zanza|juju\w*)\b|\b(?:drink|use|take|chug)\w*\b.{0,20}\b(?:two|2|another|more than one|multiple|several)\b.{0,20}\b(?:potions?|elixirs?|flasks?|(?:sharpening|weight) ?stones?|(?:wizard|mana|shadow|frost|blessed|brilliant|lesser|minor|holy) oils?|scrolls?|zanza|juju\w*)\b`)
+var potionAsk = regexp.MustCompile(`(?i)\b(?:battle|guardian) (?:elixirs?|flasks?)\b|\b(?:potions?|elixirs?|flasks?|(?:sharpening|weight) ?stones?|(?:wizard|mana|shadow|frost|blessed|brilliant|lesser|minor|holy) oils?|scrolls?|zanza|juju\w*)\b.{0,60}\b(?:cooldowns?|cool down|shares?|shared|sharing|durations?|last|lasts|lasting|how long|replace\w*|overwrit\w*|together|same time|at once|both|categor\w*|in combat|again|ready|wait\w*|right after|straight after|immediately after|back to back|in a row|one after another|timers?|after (?:death|dying)|after (?:i |you )?(?:die|dies|dying|death)|(?:if|when) (?:i |you )?(?:die|dies|log(?:ging)? out)|log(?:ging)? ?out|logout|persist\w*|survive\w*|expire\w*|active|at a time)\b|\b(?:cooldowns?|cool down|durations?|replace\w*|overwrit\w*|how long)\b.{0,60}\b(?:potions?|elixirs?|flasks?|(?:sharpening|weight) ?stones?|(?:wizard|mana|shadow|frost|blessed|brilliant|lesser|minor|holy) oils?|scrolls?|zanza|juju\w*)\b|\b(?:drink|use|take|chug)\w*\b.{0,20}\b(?:two|2|another|more than one|multiple|several)\b.{0,20}\b(?:potions?|elixirs?|flasks?|(?:sharpening|weight) ?stones?|(?:wizard|mana|shadow|frost|blessed|brilliant|lesser|minor|holy) oils?|scrolls?|zanza|juju\w*)\b`)
 
 // potionStack is a potion, elixir or flask "stacking" with another: a buff rule, not the size of a stack of items.
 var potionStack = regexp.MustCompile(`(?i)\bstack\w*\b.{0,30}\b(?:with|together|alongside|on top of)\b.{0,40}\b(?:potions?|elixirs?|flasks?|battle|guardian)\b|\b(?:potions?|elixirs?|flasks?)\b.{0,40}\bstack\w*\b.{0,30}\b(?:with|together|alongside|on top of|each other|another|other)\b|\b(?:battle|guardian) (?:elixirs?|flasks?)\b.{0,30}\bstack\w*|\bstack\w*\b.{0,30}\b(?:battle|guardian)\b|\b(?:(?:sharpening|weight) ?stones?|(?:wizard|mana|shadow|frost|blessed|brilliant|lesser|minor|holy) oils?|scrolls?|zanza|juju\w*)\b.{0,40}\bstack\w*\b.{0,20}\bwith\b`)
@@ -961,6 +964,9 @@ func LimitFacts(text string) string {
 		if tp.about == rareAsk {
 			q = rareNotCreature.ReplaceAllString(q, " ")
 		}
+		if (tp.about == trackingAsk || tp.about == moveSpeedAsk) && levelAsk.MatchString(text) {
+			continue // the level a tracking or speed spell is learned at is the spell level line's
+		}
 		if tp.about == setBonusAsk && talentTierAsk.MatchString(text) {
 			continue // a talent tree's tier is no item set's tier
 		}
@@ -981,6 +987,9 @@ func LimitFacts(text string) string {
 		}
 		if tp.about == stackSizeAsk && combatRatingAsk.MatchString(text) {
 			continue // to stack hit or crit is a stat question, no item stack
+		}
+		if tp.about == stackSizeAsk && (poisonAsk.MatchString(text) || trinketUseAsk.MatchString(text) || trackingAsk.MatchString(text) || moveSpeedAsk.MatchString(text) || totemStackAsk.MatchString(text)) {
+			continue // poisons, a totem's or a speed effect's stacking are those lines' questions, no item stack
 		}
 		if tp.about == stackSizeAsk && stanceRuleAsk.MatchString(text) {
 			continue // an aura's or a blessing's stacking is the stance line's, no item stack
