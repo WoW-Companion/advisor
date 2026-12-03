@@ -310,5 +310,5 @@ func dualWieldFact(c character.Character, ds store.DataStore) string {
 	if !ok {
 		return "- Dual Wield: this class cannot dual wield; name no level for it.\n"
 	}
-	return fmt.Sprintf("- Dual Wield is a class trainer spell, not a weapon skill, so a Weapon Master does not teach it: this class learns it at level %d. The game data holds no price for it, so name none.\n", level)
+	return fmt.Sprintf("- Dual Wield is a class trainer spell, not a weapon skill, so a Weapon Master does not teach it: this class learns it at level %d. It holds one-handed weapons in both hands (a two-hand weapon, a shield or a held item takes the off hand, so it cannot be dual wielded). The game data holds no price for it, so name none; it holds no dual wield hit penalty or off hand damage rule either, so name none for those.\n", level)
 }
