@@ -27,11 +27,23 @@ var offHandAsk = regexp.MustCompile(`(?i)\b(?:can|could|may|able|allowed|when|wh
 // weaponUseWords make a question that also names an enchant one about weapon skills after all.
 var weaponUseWords = regexp.MustCompile(`(?i)\b(?:wield\w*|dual|weapon (?:skills?|masters?)|train\w*|learn\w*|proficien\w*|can (?:a|an|my|the|i|we)\b.{0,40}\buse)\b`)
 
+// enchantFormulaName is an Enchanting formula named in full ("Enchant Weapon - Crusader", "Enchant 2H Weapon - Impact"): the word Weapon in it names a slot, no weapon skill.
+var enchantFormulaName = regexp.MustCompile(`(?i)\benchant\s+(?:2h\s+|two[- ]?hand(?:ed)?\s+)?[a-z]+\s+-\s+[a-z]`)
+
+// weaponBuffItem is a sharpening stone, a weightstone, a wizard or mana oil or a poison: a temporary weapon buff, named beside the weapon it goes on.
+var weaponBuffItem = regexp.MustCompile(`(?i)\b(?:sharpening ?stones?|weight ?stones?|(?:wizard|mana|shadow|frost|blessed|brilliant|lesser|minor|holy) oils?|(?:instant|deadly|crippling|wound|mind[- ]numbing|numbing|atrophic) poisons?|poisons?)\b`)
+
+// weaponSkillWords are the words that make a question about a formula, a stone or a poison one about weapon skills after all.
+var weaponSkillWords = regexp.MustCompile(`(?i)\b(?:wield\w*|dual|weapon (?:skills?|masters?|trainers?)|train\w*|proficien\w*)\b`)
+
 // WeaponQuestion reports whether a question is about which weapons a class can use or where to train a
 // weapon skill.
 func WeaponQuestion(text string) bool {
 	if enchantGemAsk(text) && !weaponUseWords.MatchString(text) {
 		return false // "which enchant for my weapon" names a weapon and asks about no weapon skill
+	}
+	if (enchantFormulaName.MatchString(text) || weaponBuffItem.MatchString(text)) && !weaponSkillWords.MatchString(text) {
+		return false // "where do I learn Enchant Weapon - Crusader", "can a rogue use a sharpening stone on a dagger" and "does Instant Poison work on daggers" ask about a formula, a stone or a poison, no weapon skill
 	}
 	return weaponWords.MatchString(text) || offHandAsk.MatchString(text)
 }
@@ -88,6 +100,9 @@ func WeaponFacts(c character.Character, ds store.DataStore, text string) string 
 	lacking := f.Lacking(c)
 	if len(lacking) == 0 {
 		named := namedMasterFacts(f, text, nil)
+		if !WeaponQuestion(text) {
+			named = "" // a question that names a weapon beside an enchant, a stone or a poison asks for no Weapon Master
+		}
 		if named == "" && WeaponQuestion(text) {
 			named = allMasterFacts(f, text)
 		} else if masterAsk.MatchString(text) {

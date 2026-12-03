@@ -13,7 +13,7 @@ import (
 )
 
 // consumableWord names a flask, elixir, potion, scroll, oil, stone, Zanza, Juju, food or an augment item. Pet food and a hunter's food are the pet diet's, not this.
-var consumableWord = regexp.MustCompile(`(?i)\b(?:flasks?|elixirs?|potions?|scrolls?|juju|zanza|(?:sharpening|weight) ?stones?|(?:wizard|mana|shadow|frost|blessed|brilliant|lesser|minor|shadowoil|holy) oils?|armou?r kits?|augment\w*|consumables?|well fed|food|foods|drinks?|dish(?:es)?|meals?|buff food|conjured (?:food|water)|healthstones?)\b`)
+var consumableWord = regexp.MustCompile(`(?i)\b(?:flasks?|elixirs?|potions?|scrolls?|juju|zanza|(?:sharpening|weight) ?stones?|(?:wizard|mana|shadow|frost|blessed|brilliant|lesser|minor|shadowoil|holy) oils?|oils?|runes?|armou?r kits?|augment\w*|consumables?|well fed|food|foods|drinks?|dish(?:es)?|meals?|buff food|conjured (?:food|water)|healthstones?)\b`)
 
 // consumablePetFood is a hunter's pet food, the pet diet's question.
 var consumablePetFood = regexp.MustCompile(`(?i)\bpets?(?:'s|s)?\b.{0,40}\b(?:foods?|eat|eats|feed\w*|diet)\b|\b(?:foods?|feed\w*|diet)\b.{0,40}\bpets?\b`)
@@ -24,7 +24,8 @@ var consumableEffectAsk = regexp.MustCompile(`(?i)\b(?:gives?|giving|gave|grants
 	`\bwhat\b.{0,40}\b(?:does|do)\b.{0,40}\b(?:do|give|add|grant|provide|restore|heal|boost)\b|\bwhat (?:\w+ ){0,3}(?:should|would|can)\b.{0,15}\b(?:use|bring|take|drink|eat|pick|choose|stock)\b|\bwhat\b.{0,15}\bto (?:use|bring|take|drink|eat|pick|choose|stock)\b|` +
 	`\bwhich\b.{0,50}\b(?:to|should i|would you)\b.{0,20}\b(?:use|bring|take|drink|eat|pick|choose|stock|raid with)\b|\bshould i\b.{0,15}\b(?:use|bring|take|drink|eat|pick|choose|stock)\b|\bwhich\b.{0,40}\bshould\b.{0,20}\b(?:i|my \w+)\b.{0,12}\b(?:use|bring|take|drink|eat|pick|choose)\b|` +
 	`\bwhich (?:flasks?|elixirs?|potions?|food|foods|scrolls?|oils?|stones?|kits?|augment\w*)\b|` +
-	`\bwhat (?:flasks?|elixirs?|potions?|foods?|scrolls?|oils?|stones?)\b.{0,25}\b(?:do|does|would)\b.{0,25}\b(?:use|take|bring|drink|eat|pick|choose)\b`)
+	`\bwhat (?:flasks?|elixirs?|potions?|foods?|scrolls?|oils?|stones?)\b.{0,25}\b(?:do|does|would)\b.{0,25}\b(?:use|take|bring|drink|eat|pick|choose)\b|` +
+	`\b(?:work|works|use|used|apply|applied)\b.{0,25}\b(?:on|onto)\b.{0,25}\b(?:weapons?|daggers?|swords?|maces?|axes?|staff|staffs|staves|bows?|guns?|crossbows?|wands?|fist|polearms?|two[- ]?hand\w*|one[- ]?hand\w*|main[- ]?hand|off[- ]?hand|ranged|thrown)\b`)
 
 // consumableLevelling is a question that picks a potion or dish to make in order to raise Alchemy or Cooking: the profession planner answers it.
 var consumableLevelling = regexp.MustCompile(`(?i)\b(?:level\w*|skill(?:ing)?[- ]ups?|grind\w*|train\w*|raise|raising)\b.{0,40}\b(?:alchemy|cooking)\b|\b(?:alchemy|cooking)\b.{0,40}\b(?:level\w*|skill(?:ing)?[- ]ups?|from \d+ to \d+)\b|\bfrom \d+ to \d+\b`)
@@ -33,7 +34,7 @@ var consumableLevelling = regexp.MustCompile(`(?i)\b(?:level\w*|skill(?:ing)?[- 
 var consumableHeldAsk = regexp.MustCompile(`(?i)\b(?:levels?|lvl|skill|requires?|required|requirements?|bind\w*|bound|soulbound|bop|boe|price|prices|priced|costs?|how much (?:is|does|do|for)|sell(?:s|ing)? for|worth|make|made|craft\w*)\b`)
 
 // consumableItemName is a lower-case item name of a potion, elixir, flask, scroll, oil, stone or the like: the kinds of consumable a player asks the level or price of.
-var consumableItemName = regexp.MustCompile(`\b(?:potions?|elixirs?|flasks?|scrolls?|oils?|stones?|juju|zanza|draught|philter|tonic|brew)\b|^spirit of zanza|\bjuju\b`)
+var consumableItemName = regexp.MustCompile(`\b(?:potions?|elixirs?|flasks?|scrolls?|oils?|stones?|weightstones?|runes?|juju|zanza|draught|philter|tonic|brew)\b|^spirit of zanza|\bjuju\b`)
 
 const maxConsumableItems = 3
 
@@ -58,7 +59,7 @@ func DishBuffGuide(ds store.DataStore, text string) bool {
 }
 
 // consumableFact says what the game data does not hold about a consumable.
-const consumableFact = "Consumables (flasks, elixirs, potions, scrolls, food, oils, stones, Zanza, Juju and augment items): the game data holds no effect for any of them: no stat or amount a flask, elixir, scroll or buff food gives, " +
+const consumableFact = "Consumables (flasks, elixirs, potions, scrolls, food, oils, stones, Zanza, Juju and augment items): the game data holds no effect for any of them: no stat or amount a flask, elixir, scroll or buff food gives, no weapon type a sharpening stone, weightstone or oil goes on, no ability an engraving rune gives, " +
 	"no heal or restore amount of a potion or a dish, no Well Fed or buff text, no duration, no ranking of which to use for a class, role or fight, and no augment item (an item row has a name, levels, binding, quality and prices only; " +
 	"items.stats is empty for every consumable). Say so; name no stat, amount, duration or best pick from memory. What the data does hold is each consumable's required level, binding and vendor price, which recipe makes it and the skill it needs."
 
@@ -91,7 +92,7 @@ func ConsumableFacts(ds store.DataStore, text string) string {
 }
 
 // potionWord is a potion, elixir, flask or scroll word: a consumable that is not a dish.
-var potionWord = regexp.MustCompile(`(?i)\b(?:flasks?|elixirs?|potions?|scrolls?|juju|zanza|oils?|stones?|kits?|healthstones?)\b`)
+var potionWord = regexp.MustCompile(`(?i)\b(?:flasks?|elixirs?|potions?|scrolls?|juju|zanza|oils?|stones?|weightstones?|runes?|kits?|healthstones?)\b`)
 
 // consumablesNamed is a line for each consumable the lower-case question names (at most maxConsumableItems): an Alchemy or Cooking recipe's product, or an Enchanting recipe's oil or stone, with what the item row
 // and the recipe hold of it. A consumable no recipe makes (a vendor's water, a scroll, Zanza) is named by no line; the generic line covers it.
