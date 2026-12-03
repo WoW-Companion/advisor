@@ -611,6 +611,9 @@ func caughtFacts(ds store.DataStore, t string, rows []store.Row) string {
 		if len(short) < minFishName || !wordIn(t, name) && !wordIn(t, short) {
 			continue
 		}
+		if !wordIn(t, name) && !catchWords.MatchString(t) && dishNamed(ds, t, short) {
+			continue // "Smoked Sagefish" is the dish, not the Raw Sagefish it is cooked from
+		}
 		var at []store.Row
 		for _, r := range rows {
 			if i64(r["item_id"]) == id && str(r["zone_name"]) != "" {
@@ -646,6 +649,31 @@ func i64(v any) int64 {
 		return int64(x)
 	}
 	return 0
+}
+
+// catchWords make a question one that asks where a fish is caught.
+var catchWords = regexp.MustCompile(`(?i)\b(?:catch\w*|caught|casts?|where|zones?|lakes?|pools?|schools?|bites?)\b`)
+
+// dishNamed is true when the question names a Cooking recipe whose name holds the fish's short name ("Smoked Sagefish" holds "sagefish"): the question is about the dish, whose catch zones are none of its answer.
+func dishNamed(ds store.DataStore, t, short string) bool {
+	recs, _ := ds.Filter("recipes", store.Range{Column: "skill_line_name", Min: "Cooking", Max: "Cooking"})
+	for _, r := range recs {
+		if n := strings.ToLower(str(r["name"])); strings.Contains(n, short) && wordIn(t, n) {
+			return true
+		}
+	}
+	return false
+}
+
+// catchAsk is a question that asks where, or whether, a fish is caught.
+var catchAsk = regexp.MustCompile(`(?i)\b(?:catch\w*|caught|where|find|get|fish\w*)\b`)
+
+// FishCatchGuide is true for a question that asks where a fish the dataset's fishing reports hold is caught: the reports cover a few zones, and a guide page lists the rest.
+func FishCatchGuide(ds store.DataStore, text string) bool {
+	if ds == nil || !catchAsk.MatchString(text) {
+		return false
+	}
+	return fishCaughtFacts(ds, strings.ToLower(text)) != ""
 }
 
 // fishCaughtFacts is the fishing section for a question that names a catch but has no fishing word ("where do I catch Longjaw Mud Snapper?"):

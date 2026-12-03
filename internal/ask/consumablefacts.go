@@ -30,6 +30,26 @@ var consumableLevelling = regexp.MustCompile(`(?i)\b(?:level\w*|skill(?:ing)?[- 
 
 const maxConsumableItems = 3
 
+// foodWord names cooked food in general, with no dish named: "which food gives the most stamina".
+var foodWord = regexp.MustCompile(`(?i)\b(?:foods?|dish(?:es)?|meals?|well fed|buff food)\b`)
+
+// DishBuffGuide is true for a question about what a cooked dish gives (its buff, stat or restore) or which food to cook or eat: the data holds a dish as an item row and a recipe row and no effect, and a
+// guide page holds the buff. The dish is named by the recipes of ds (nil: only the words food, dish or meal count).
+func DishBuffGuide(ds store.DataStore, text string) bool {
+	if !consumableEffectAsk.MatchString(text) || consumablePetFood.MatchString(text) || consumableLevelling.MatchString(text) || potionAsk.MatchString(text) || potionWord.MatchString(text) {
+		return false
+	}
+	if foodWord.MatchString(text) {
+		return true
+	}
+	for _, l := range consumablesNamed(ds, strings.ToLower(text)) {
+		if strings.Contains(l, "made with Cooking") {
+			return true
+		}
+	}
+	return false
+}
+
 // consumableFact says what the game data does not hold about a consumable.
 const consumableFact = "Consumables (flasks, elixirs, potions, scrolls, food, oils, stones, Zanza, Juju and augment items): the game data holds no effect for any of them: no stat or amount a flask, elixir, scroll or buff food gives, " +
 	"no heal or restore amount of a potion or a dish, no Well Fed or buff text, no duration, no ranking of which to use for a class, role or fight, and no augment item (an item row has a name, levels, binding, quality and prices only; " +
