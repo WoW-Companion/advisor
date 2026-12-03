@@ -44,7 +44,7 @@ var gatherNames = regexp.MustCompile(`(?i)\b(?:peacebloom|silverleaf|earthroot|m
 
 // gatherGuideWords and gatherProfWords make a question about a node's skill or zone one a guide page may answer where the node table holds no row.
 var (
-	gatherGuideWords = regexp.MustCompile(`(?i)\b(?:skill|levels?|high|zones?|where|find|picks?|picking|gather\w*|nodes?|spawns?|needs?|needed|requires?|required)\b`)
+	gatherGuideWords = regexp.MustCompile(`(?i)\b(?:skill|levels?|high|zones?|where|find|picks?|picking|gather\w*|nodes?|spawns?|needs?|needed|requires?|required|requirements?)\b|\bat (?:skill |mining |herbalism )?\d{2,3}\b|\b\d{2,3} (?:mining|herbalism)\b|\b(?:mining|herbalism) \d{2,3}\b`)
 	gatherProfWords  = regexp.MustCompile(`(?i)\b(?:herbalism|mining|herbs?|veins?|ores?)\b`)
 )
 
@@ -121,8 +121,30 @@ func gatherNodes(ds store.DataStore) []gatherNode {
 	return out
 }
 
+// unlistedOre are the ores a question may name that no node row and no guide step holds and that no other ore may stand in for: asking one gets its own "no row" line, never the list of the nodes the table has.
+var unlistedOre = regexp.MustCompile(`(?i)\b(?:small|large) obsidian chunks?\b`)
+
+// unlistedLines is a "no row for it" line for each distinct name the pattern finds in the question (at most four).
+func unlistedLines(re *regexp.Regexp, t string) []string {
+	var lines []string
+	seen := map[string]bool{}
+	for _, name := range re.FindAllString(t, 4) {
+		if !seen[name] {
+			seen[name] = true
+			lines = append(lines, "- "+name+": the node table and the wow-professions guide route hold no row for it, so state no skill or zone for it")
+		}
+	}
+	return lines
+}
+
+// processTalk are the words of a question about turning an ore into a bar or a gem; nodeIntent are the words that make it also a question about the node.
+var (
+	processTalk = regexp.MustCompile(`(?i)\b(?:smelt\w*|prospect\w*|bars?)\b`)
+	nodeIntent  = regexp.MustCompile(`(?i)\b(?:where|find|farm|dig|zones?|nodes?|veins?|deposits?|gather\w*|spawns?|picks?|herbs?)\b`)
+)
+
 // darkIronOre is the ore the Iron Ore node must not answer for.
-var darkIronOre = regexp.MustCompile(`\bdark iron ore\b`)
+var darkIronOre = regexp.MustCompile(`\bdark iron (?:ore|deposits?|veins?)\b`)
 
 // mithrilTrout is the fish and its recipe: no question about Mithril Ore, whose short name it starts with.
 var mithrilTrout = regexp.MustCompile(`\bmithril head trout\b`)
@@ -394,10 +416,15 @@ func skillUpLines(ds store.DataStore, t string, named []gatherNode, gnamed []gui
 // nodeFacts is the dataset's skill and zones for the ore or herb nodes the question names (all of a profession's when it names only the
 // profession), and what the data does not hold.
 func nodeFacts(ds store.DataStore, t string) string {
+	// A question about smelting a bar or prospecting an ore asks what the ore becomes and at what skill the recipe is learned, not what skill mines the node: no node line (its "state none" for
+	// an ore the table lacks would beside the recipe row read as the smelt's own skill) unless the question also asks where or how to mine it.
+	if processTalk.MatchString(t) && !nodeIntent.MatchString(t) && !mineDo.MatchString(t) {
+		return ""
+	}
 	// Dark Iron Ore is an ore of its own, not Iron Ore with a word before it: the data holds no node, skill or zone for it, so the Iron Ore row must not answer for it.
 	t = metalGear.ReplaceAllString(depositVerb.ReplaceAllString(t, " "), " metal-gear ")
 	darkIron := darkIronOre.MatchString(t)
-	t = mithrilTrout.ReplaceAllString(darkIronOre.ReplaceAllString(t, " dark-iron "), " mithrilheadtrout ")
+	t = mithrilTrout.ReplaceAllString(darkIronOre.ReplaceAllString(t, " darkironore "), " mithrilheadtrout ")
 	nodes := gatherNodes(ds)
 	var named []gatherNode
 	for _, n := range nodes {
@@ -430,21 +457,17 @@ func nodeFacts(ds store.DataStore, t string) string {
 		for _, g := range gnamed {
 			lines = append(lines, guideNodeLine(g))
 		}
+	case darkIron:
+	case unlistedOre.MatchString(t) && (nodeAsk.MatchString(t) || skillAt.MatchString(t)):
+		lines = append(lines, unlistedLines(unlistedOre, t)...)
 	case len(profs) > 0 && (nodeAsk.MatchString(t) || skillAt.MatchString(t)):
 		for _, n := range nodes {
 			if profs[n.prof] {
 				lines = append(lines, nodeLine(n))
 			}
 		}
-	case darkIron:
 	case gatherNames.MatchString(t) && (nodeAsk.MatchString(t) || skillAt.MatchString(t)):
-		seen := map[string]bool{}
-		for _, name := range gatherNames.FindAllString(t, 4) {
-			if !seen[name] {
-				seen[name] = true
-				lines = append(lines, "- "+name+": the node table and the wow-professions guide route hold no row for it, so state no skill or zone for it")
-			}
-		}
+		lines = append(lines, unlistedLines(gatherNames, t)...)
 	default:
 		return ""
 	}
@@ -470,6 +493,9 @@ func skinningSkill(level int) (skill int, ok bool) {
 	return 0, false
 }
 
+// skinMobLevel is a creature's level given without the word "level": "a 50 mob", "for 45 beasts", "a 30 level boar".
+var skinMobLevel = regexp.MustCompile(`\b(\d{1,2})[- ](?:level[- ])?(?:mobs?|creatures?|beasts?|animals?|monsters?|critters?|boars?|wolf|wolves|bears?|raptors?|cats?|tigers?|spiders?|scorpids?)\b`)
+
 // skinningFacts is the dataset's skinning rule and the skill it gives for each creature level the question names.
 func skinningFacts(ds store.DataStore, text string) string {
 	var rule string
@@ -485,7 +511,9 @@ func skinningFacts(ds store.DataStore, text string) string {
 	var b strings.Builder
 	b.WriteString("Skinning (the game data's rule; answer from it): " + rule + "\n")
 	seen := map[int]bool{}
-	for _, m := range atLevel.FindAllStringSubmatch(text, 4) {
+	levels := atLevel.FindAllStringSubmatch(text, 4)
+	levels = append(levels, skinMobLevel.FindAllStringSubmatch(text, 4)...)
+	for _, m := range levels {
 		lvl, _ := strconv.Atoi(m[1])
 		if seen[lvl] {
 			continue

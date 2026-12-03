@@ -239,7 +239,7 @@ const specChoiceFact = "Profession specializations: the game data holds no speci
 
 // jewelcraftAsk is a question about Jewelcrafting, prospecting an ore or cutting a gem: "what does prospecting Tin Ore give", "who teaches jewelcrafting", "what skill do I need to cut a Star Ruby".
 // A prospector (a title or a quest giver) is none.
-var jewelcraftAsk = regexp.MustCompile(`(?i)\bjewel[- ]?craft\w*|\bjewel(?:er|ler)s?\b|\bprospect(?:s|ed|ing)?\b|\bgem[- ]?(?:cut\w*|smith\w*)|` +
+var jewelcraftAsk = regexp.MustCompile(`(?i)\bjewel[- ]?craft\w*|\bjewel(?:er|ler)s?\b|\bprospect(?:s|ed|ing|able)?\b|\bgem[- ]?(?:cut\w*|smith\w*)|` +
 	`\b(?:cut|cuts|cutting)\b.{0,25}\b(?:gems?|gemstones?|malachite|tigerseye|shadowgem|moss agate|lesser moonstone|jade|citrine|aquamarine|star ruby|blue sapphire|large opal|azerothian diamond|huge emerald|black diamond)\b`)
 
 // jewelcraftFact says the data holds no Jewelcrafting.
