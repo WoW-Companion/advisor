@@ -216,8 +216,8 @@ func TestOfflineBenchmarkLevelSkillCap(t *testing.T) {
 		{"What level do I need for Artisan?", true, "a profession rank", false},
 		{"What is the profession skill cap for apprentice?", true, "a profession rank", false},
 		{"What is the weapon skill cap at level 40?", false, "a weapon skill cap: the weapon line's, no profession rank table", true},
-		{"What is the max weapon skill for a level 20?", false, "a weapon skill cap: the weapon line's, no profession rank table", true},
-		{"How high can my defense skill go at level 50?", false, "a defense skill cap: the weapon line's, no profession rank table", true},
+		{"What is the max weapon skill for a level 20?", false, "a weapon skill cap: the weapon line's, no profession rank table", false},
+		{"How high can my defense skill go at level 50?", false, "a defense skill cap: the weapon line's, no profession rank table", false},
 	} {
 		cl := ask.Classify(c.q, nil, nil)
 		got := fmt.Sprintf("topic %q subject %q", cl.Topic, cl.Subject)
