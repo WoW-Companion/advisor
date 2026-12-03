@@ -130,6 +130,72 @@ func Abilities(ds store.DataStore, class string, want map[string]bool) []Ability
 	return out
 }
 
+// Untrained is a class_spells row of a class that no class trainer teaches, and why: Kind is "talent" (a talent point buys it, so Level is the lowest it can be had at), "rune" (an
+// engraving a rune item teaches) or "effect" (the passive or effect half of another spell).
+type Untrained struct {
+	Name  string // as the dataset spells it
+	Kind  string
+	Level int
+}
+
+// UntrainedSpells lists the rows of the class's class_spells that Abilities leaves out for want of a trainer (a talent or its effect, a rune ability, a passive or effect half), by lower-cased
+// name among want (every name when want is nil), at the lowest level of the name's rows, in the dataset's order. A name Abilities lists with a rank is not here: the trainer teaches it.
+func UntrainedSpells(ds store.DataStore, class string, want map[string]bool) []Untrained {
+	cid, ok := ClassIDs[strings.ToUpper(class)]
+	if ds == nil || !ok {
+		return nil
+	}
+	rows, err := ds.Filter("class_spells", store.Range{Column: "class_id", Min: cid, Max: cid})
+	if err != nil || len(rows) == 0 {
+		return nil
+	}
+	listed := map[string]bool{}
+	for _, a := range Abilities(ds, class, nil) {
+		listed[strings.ToLower(a.Name)] = true
+	}
+	talents := talentNames(ds, cid)
+	late := lateRanked(ds, cid)
+	at := map[string]*Untrained{}
+	var order []string
+	for _, r := range rows {
+		id, _ := r["spell_id"].(int64)
+		name, _ := r["name"].(string)
+		lv, _ := r["level"].(int64)
+		rk, _ := r["rank"].(int64)
+		n := strings.ToLower(strings.TrimSpace(name))
+		if id == 0 || n == "" || listed[n] || want != nil && !want[n] {
+			continue
+		}
+		kind := ""
+		switch {
+		case isRuneAbility(id, lv):
+			kind = "rune"
+		case hiddenName(name):
+			kind = "effect"
+		case isTalentEffect(talents, name, rk, lv):
+			kind = "talent"
+		case sideEffect(late, name, rk, lv):
+			kind = "effect"
+		}
+		if kind == "" {
+			continue
+		}
+		u := at[n]
+		if u == nil {
+			u = &Untrained{Name: strings.TrimSpace(name), Kind: kind, Level: int(lv)}
+			at[n] = u
+			order = append(order, n)
+		} else if int(lv) < u.Level {
+			u.Level = int(lv)
+		}
+	}
+	var out []Untrained
+	for _, n := range order {
+		out = append(out, *at[n])
+	}
+	return out
+}
+
 // TrainerLevels are the levels at which a class has an ability or a rank to learn (class_spells, the same rows as Abilities), ascending and without a duplicate. A rank learnable
 // at level 1 is what the class starts with, not a trainer visit, and is left out; so is the first rank of a talent, which a talent point buys.
 func TrainerLevels(ds store.DataStore, class string) []int {

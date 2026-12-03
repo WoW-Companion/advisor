@@ -143,7 +143,8 @@ func SpellFacts(c character.Character, ds store.DataStore, text string) string {
 	// A class quest that teaches a spell ("how do I get Tame Beast") is a question about when the class has the spell too.
 	levelsAsk, spellAsk := trainerLevelsAsk.MatchString(text), spellLevelAsk.MatchString(text) || classQuestAsk.MatchString(text)
 	lv := askedLevel(text)
-	if !levelsAsk && !spellAsk && lv == 0 {
+	family := spellFamilyNamed(text)
+	if !levelsAsk && !spellAsk && lv == 0 && !family {
 		return strings.Join(out, "\n")
 	}
 	known := levelup.SpellClasses(ds)
@@ -156,6 +157,9 @@ func SpellFacts(c character.Character, ds store.DataStore, text string) string {
 		for _, k := range cl {
 			out = append(out, levelLine(ds, k, lv))
 		}
+	}
+	if family && len(names) == 0 {
+		out = append(out, spellFamilyLines(c, ds, text, classes)...)
 	}
 	if !levelsAsk && !spellAsk {
 		return strings.Join(out, "\n")
@@ -181,6 +185,134 @@ func SpellFacts(c character.Character, ds store.DataStore, text string) string {
 		}
 	}
 	return strings.Join(out, "\n")
+}
+
+// untrainedLine is the line for a spell the dataset lists for the class that no class trainer teaches: a talent, a rune ability, or the passive or effect half of another spell.
+func untrainedLine(class string, u levelup.Untrained) string {
+	switch u.Kind {
+	case "talent":
+		return fmt.Sprintf("- %s (%s): a talent (talent_nodes), so a talent point buys it and no class trainer teaches it; class_spells lists it at level %d, the lowest level it can be had at.", u.Name, class, u.Level)
+	case "rune":
+		return fmt.Sprintf("- %s (%s): a rune ability (class_spells lists it at level %d with a rune spell id), taught by a rune item, not by level or by a class trainer.", u.Name, class, u.Level)
+	}
+	return fmt.Sprintf("- %s (%s): the passive, effect or talent half of another spell (class_spells level %d); no class trainer teaches it as a spell of its own.", u.Name, class, u.Level)
+}
+
+// spellFamily is a group of one class's spells that a player asks for by the word for the group ("which totems does a shaman get", "what forms does a druid learn", "the warlock's summon
+// spells"), not by the name of one spell: the shaman's totems, the druid's forms, the warlock's summons.
+type spellFamily struct {
+	class  string
+	ask    *regexp.Regexp
+	suffix string // a member's name ends with it (lower case)
+	prefix string // or begins with it
+	label  string
+}
+
+var spellFamilies = []spellFamily{
+	{class: "shaman", ask: regexp.MustCompile(`(?i)\btotems?\b`), suffix: " totem", label: "totems"},
+	{class: "druid", ask: regexp.MustCompile(`(?i)\b(?:forms?|shapeshift\w*)\b`), suffix: " form", label: "forms"},
+	{class: "warlock", ask: regexp.MustCompile(`(?i)\b(?:summons?|summoning|demons?|minions?|pets?)\b`), prefix: "summon ", label: "summon spells"},
+}
+
+// spellFamilyAsk is the wording of a question about when or at what level a group of spells is learned, or which of them a level has: a level, learning, getting, listing, "all", "first".
+var spellFamilyAsk = regexp.MustCompile(`(?i)\b(?:levels?|lvl|when|learn\w*|train\w*|unlock\w*|gets?|list|all|available|first|second|next|new|which)\b`)
+
+// spellFamilyEffect is a question about what a group of spells does, which the level facts do not answer: the family list is left to the questions that ask for levels or learning.
+var spellFamilyEffect = regexp.MustCompile(`(?i)\b(?:effects?|duration|lasts?|range|cooldown|cost|mana|reagents?|works?|best|should|stack\w*|radius|tick\w*|bonus|buffs?)\b`)
+
+// spellFamilyLevel is the character level a question puts on the group: "which totems can a level 20 shaman use".
+var spellFamilyLevel = regexp.MustCompile(`(?i)\b(?:level|lvl)\s*(\d{1,2})\b`)
+
+// spellFamilyNamed is true when the question names the group of spells of a class, in the words of a question for its levels.
+func spellFamilyNamed(text string) bool {
+	if !spellFamilyAsk.MatchString(text) || spellFamilyEffect.MatchString(text) {
+		return false
+	}
+	for _, f := range spellFamilies {
+		if f.ask.MatchString(text) {
+			return true
+		}
+	}
+	return false
+}
+
+func (f spellFamily) has(name string) bool {
+	n := strings.ToLower(strings.TrimSpace(name))
+	return f.suffix != "" && strings.HasSuffix(n, f.suffix) || f.prefix != "" && strings.HasPrefix(n, f.prefix)
+}
+
+// spellFamilyLines is the lines for a question that asks for a class's group of spells by the word for it and no spell by name: every member of the group with the level of its first rank the trainer
+// teaches, the first learned first, from class_spells (a talent in the group is named as one, with the level it can first be had at); with a character level in the question, the members by that level and
+// those after it. The class is the one the question names, else the character's. Nothing for a question about what the group does, or a class that has no such group.
+func spellFamilyLines(c character.Character, ds store.DataStore, text string, classes []string) []string {
+	if !spellFamilyAsk.MatchString(text) || spellFamilyEffect.MatchString(text) {
+		return nil
+	}
+	if len(classes) == 0 && c.Class != "" {
+		classes = []string{strings.ToLower(c.Class)}
+	}
+	by := 0
+	if m := spellFamilyLevel.FindStringSubmatch(text); m != nil {
+		by, _ = strconv.Atoi(m[1])
+	}
+	var out []string
+	for _, f := range spellFamilies {
+		if !hasClass(classes, f.class) || !f.ask.MatchString(text) {
+			continue
+		}
+		type member struct {
+			text  string
+			level int
+		}
+		var all []member
+		for _, a := range levelup.Abilities(ds, f.class, nil) {
+			if !f.has(a.Name) || len(a.Ranks) == 0 {
+				continue
+			}
+			// the ranks are the trainer's: a talent's Rank 1, bought with a point, is already left out
+			first, ranks := a.Ranks[0], a.Ranks
+			s := fmt.Sprintf("%s level %d", a.Name, first.Level)
+			if last := ranks[len(ranks)-1]; last.Rank > 1 && last.Level > first.Level {
+				s += fmt.Sprintf(" (%d ranks, the highest at %d)", len(ranks), last.Level)
+			}
+			if a.Talent {
+				s += " (a talent: a point buys Rank 1, the trainer teaches the later ranks)"
+			}
+			all = append(all, member{s, first.Level})
+		}
+		for _, u := range levelup.UntrainedSpells(ds, f.class, nil) {
+			if u.Kind == "talent" && f.has(u.Name) {
+				all = append(all, member{fmt.Sprintf("%s (a talent: a point buys it, no trainer teaches it; the lowest level it can be had at is %d)", u.Name, u.Level), u.Level})
+			}
+		}
+		if len(all) == 0 {
+			continue
+		}
+		sort.SliceStable(all, func(i, j int) bool { return all[i].level < all[j].level })
+		var now, later []string
+		for _, m := range all {
+			if by > 0 && m.level > by {
+				later = append(later, m.text)
+			} else {
+				now = append(now, m.text)
+			}
+		}
+		head := fmt.Sprintf("The %s's %s in class_spells (the level a spell becomes learnable, first learned first; the data does not say whether a trainer teaches one or a class quest does, and holds no effect or cost; give no %s from memory):", f.class, f.label, strings.TrimSuffix(f.label, "s"))
+		if by > 0 {
+			have := "none"
+			if len(now) > 0 {
+				have = strings.Join(now, "; ")
+			}
+			l := fmt.Sprintf("%s learnable by level %d: %s.", head, by, have)
+			if len(later) > 0 {
+				l += " Not yet at level " + strconv.Itoa(by) + ": " + strings.Join(later, "; ") + "."
+			}
+			out = append(out, l)
+		} else {
+			out = append(out, head+" "+strings.Join(now, "; ")+".")
+		}
+	}
+	return out
 }
 
 // learnAtLevel is a verb of getting a spell, which with a level makes a question for what is learned there.
@@ -261,7 +393,10 @@ func spellLevelLines(c character.Character, ds store.DataStore, text string, cla
 		for _, k := range want {
 			ab := levelup.Abilities(ds, k, map[string]bool{n: true})
 			if len(ab) == 0 {
-				if len(classes) > 0 {
+				if u := levelup.UntrainedSpells(ds, k, map[string]bool{n: true}); len(u) > 0 {
+					lines = append(lines, untrainedLine(k, u[0]))
+					shown++
+				} else if len(classes) > 0 {
 					none = append(none, k)
 				}
 				continue
