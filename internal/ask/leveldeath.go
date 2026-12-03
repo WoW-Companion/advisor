@@ -57,7 +57,9 @@ var (
 		`\b(?:to|can|will|could|and|then|should|do|did|how do i|how to) (?:i |we |you |someone |anyone )?(?:res|ress)\b|\b(?:res|ress)\b (?:me|him|her|them|at|in|my|timer)\b|` +
 		`\bmy (?:body|ghost)\b|\b(?:release|releases|released|releasing)\b[^.?!]{0,12}\b(?:spirit|ghost|corpse|body)\b|\b(?:die|dies|died|dead|death|dying|ghost|corpse)\b[^.?!]{0,20}\breleas\w+\b|` +
 		`\bas a ghost\b|\bsoulstones?\b|\bankh\b|\breincarnat\w+|\bself[- ]res\w*|\b(?:battle|combat) res\w*|\bbrez\b|\b(?:release|releases|released|releasing)\b[^.?!]{0,25}\b(?:in|inside|into|at|from)\b[^.?!]{0,10}\b(?:dungeons?|raids?|instances?)\b|\bas a ghost\b|\bghost (?:run|form|speed)\b|\b(?:run|ran|running) back\b[^.?!]{0,25}\b(?:ghost|corpse|body|spirit|dungeon|raid)\b|` +
-		`\bdurability\b[^.?!]{0,40}\b(?:die|dies|dying|died|death|dead|spirit)\b|\b(?:die|dies|dying|died|death|dead|spirit healer)\b[^.?!]{0,40}\bdurability\b|\bdeath penalt\w+|\bdurability (?:loss|penalt\w+)\b|` +
+		`\bdurability\b[^.?!]{0,40}\b(?:die|dies|dying|died|deaths?|dead|spirit)\b|\b(?:die|dies|dying|died|deaths?|dead|spirit healer)\b[^.?!]{0,40}\bdurability\b|\bdeath penalt\w+|` +
+		`\bdying\b|\bspirit world\b|\b(?:when|after|once|if) (?:i|you|we) releas\w+|\bwhere (?:do|will|would|does|did|can) (?:i|we|you|my \w+)\b[^.?!]{0,25}\b(?:respawn|wake up|end up)\b|\bpenalt\w*\b[^.?!]{0,20}\b(?:die|dies|death)\b|` +
+		`\breleas(?:e|ing)\b[^.?!]{0,15}\b(?:or|and|before|without)\b[^.?!]{0,20}\b(?:wait\w*|res|ress|rez|resurrect\w*)\b|\b(?:without|before|instead of) releasing\b|\bwait\w*\b[^.?!]{0,10}\bfor (?:a |an |the )?(?:res|ress|rez|resurrection)\b|` +
 		`\b(?:when|if|after|before) (?:i|you|we|my \w+|a player|someone) (?:die|dies|died|dead)\b|\bwhat happens (?:when|if|after)\b[^.?!]{0,25}\b(?:die|dies|died|death|dead)\b|\bi (?:just )?died\b|\bafter dying\b|\bwhen (?:i|you) die\b`)
 	ghostWolf = regexp.MustCompile(`(?i)\bghost wolf\b`)
 	deathNot  = regexp.MustCompile(`(?i)\b(?:trainers?|ranks?|spell ?book|talents?|reagents?|learn\w*|train\w*)\b|\bwhat level\b[^.?!]{0,30}\b(?:get|have|unlock)\b`)
@@ -71,7 +73,7 @@ const deathFact = "Death and resurrection: the game data holds no graveyard, spi
 	"The plain steps (release, run back as a ghost, resurrect at the corpse or at a spirit healer) may be told in words, with no figure."
 
 // releaseSpirit is releasing the spirit after a death: no release (of content) in the sense of a phase question.
-var releaseSpirit = regexp.MustCompile(`(?i)\breleas(?:e|es|ed|ing)\b[^.?!]{0,12}\b(?:spirit|ghost|corpse|body)\b|\b(?:die|dies|died|dead|death|dying|ghost|corpse)\b[^.?!]{0,20}\breleas(?:e|es|ed|ing)\b|\b(?:after|when|before|once|if) (?:i |you |we )?releas(?:e|ed|ing)\b`)
+var releaseSpirit = regexp.MustCompile(`(?i)\breleas(?:e|ing)\b[^.?!]{0,15}\b(?:or|and|before|without)\b[^.?!]{0,20}\b(?:wait\w*|res|ress|rez|resurrect\w*)\b|\b(?:without|before|instead of) releasing\b|\breleas(?:e|es|ed|ing)\b[^.?!]{0,12}\b(?:spirit|ghost|corpse|body)\b|\b(?:die|dies|died|dead|death|dying|ghost|corpse)\b[^.?!]{0,20}\breleas(?:e|es|ed|ing)\b|\b(?:after|when|before|once|if) (?:i |you |we )?releas(?:e|ed|ing)\b`)
 
 // createSoulstone is the warlock spell that makes a soulstone: a question about its level or its trainer is a spell's (deathNot), and one about its reagent or rank no death question.
 var createSoulstone = regexp.MustCompile(`(?i)\bcreate soulstones?\b|\b(?:minor|lesser|greater|major) soulstones?\b`)
