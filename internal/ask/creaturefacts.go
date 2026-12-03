@@ -11,7 +11,7 @@ import (
 )
 
 // creatureAsk is a question about a creature by name: where it is, its zone, level, faction or rank, whether it is a rare or an elite, what it drops, or when it spawns.
-var creatureAsk = regexp.MustCompile(`(?i)\b(?:where|what zone|which zone|what area|what level|which level|what faction|which faction|how (?:strong|tough|hard)|how (?:do|can) i find|how to find|find|locate|drops?|dropped|loot\w*|gives?|spawn\w*|respawn\w*|rare|elite|boss|group)\b`)
+var creatureAsk = regexp.MustCompile(`(?i)\b(?:where|what zone|which zone|what area|what level|which level|what faction|which faction|how (?:strong|tough|hard)|how (?:do|can) i find|how to find|find|locate|drops?|dropped|loot\w*|gives?|spawn\w*|respawn\w*|rare|elite|boss|group|colou?rs?|difficulty|xp|exp|experience)\b`)
 
 // maxCreaturesAsked caps how many creatures one answer describes, maxCreatureLookups the name lookups a question costs, and maxCreatureDrops the drops listed for one.
 const (
