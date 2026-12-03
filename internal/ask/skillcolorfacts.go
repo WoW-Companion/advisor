@@ -26,6 +26,9 @@ var skillColorAsk = regexp.MustCompile(`(?i)\b(?:turn|turns|turned|turning|go|go
 // but with no recipe named it is not.
 var skillColorBare = regexp.MustCompile(`(?i)\b(?:colou?rs?|` + skillColorWord + `)\b`)
 
+// skillDifficultyBare is "difficulty" or "trivial" for a recipe at a skill ("what difficulty is Mageweave Bag at skill 200"): a recipe colour question when a recipe is named and a skill given, and no quest, mob or item word is beside it.
+var skillDifficultyBare = regexp.MustCompile(`(?i)\b(?:difficulty|trivial)\b`)
+
 // skillColorQuestWord marks a colour question about quests, mobs or items, which is not a recipe question.
 var skillColorQuestWord = regexp.MustCompile(`(?i)\b(?:quests?|mobs?|creatures?|enemies|enemy|loot|drops?|gear|items?|armou?r|weapons?|nameplates?|con)\b`)
 
@@ -42,7 +45,7 @@ const skillColorRule = "Recipe colours (from the recipe rows: each holds the ski
 // from the recipe rows, with the colour at a skill the question gives, and the rule for the colours. "" for any other question.
 func SkillColorFacts(ds store.DataStore, text string) string {
 	asked := skillColorAsk.MatchString(text)
-	if ds == nil || !asked && !skillColorBare.MatchString(text) {
+	if ds == nil || !asked && !skillColorBare.MatchString(text) && !(skillDifficultyBare.MatchString(text) && skillAtNumber.MatchString(text) && !skillColorQuestWord.MatchString(text)) {
 		return ""
 	}
 	t := strings.ToLower(text)
