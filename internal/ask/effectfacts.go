@@ -17,7 +17,7 @@ import (
 // effectSpellName names a buff, a debuff, a damage or healing over time or a crowd control spell of the classes, or a world buff. A duration or a stack count asked of one is a spell effect question.
 // The dataset names each of them (class_spells), so the benchmark checks the list against it.
 const effectSpellName = `(?:power word: ?(?:fortitude|shield)|prayer of (?:fortitude|spirit|shadow protection)|divine spirit|shadow protection|inner fire|renew|fear ward|power infusion|levitate|shadow word: ?pain|vampiric (?:embrace|touch)|devouring plague|mind flay|mind control|shackle undead|psychic scream|` +
-	`arcane (?:intellect|brilliance|power)|dampen magic|amplify magic|mage armor|ice armor|frost armor|mana shield|ice barrier|fire ward|frost ward|ice block|presence of mind|icy veins|combustion|polymorph(?:: \w+)?|frost nova|` +
+	`arcane (?:intellect|brilliance|power)|dampen magic|amplify magic|mage armor|ice armor|frost armor|mana shield|ice barrier|fire ward|frost ward|ice block|presence of mind|icy ?veins|combustion|polymorph(?:: \w+)?|frost nova|` +
 	`mark of the wild|gift of the wild|thorns|omen of clarity|barkskin|innervate|rejuvenation|regrowth|lifebloom|tiger'?s fury|frenzied regeneration|entangling roots|hibernate|faerie fire|moonfire|insect swarm|pounce|bash|rake|rip|` +
 	`battle shout|commanding shout|demoralizing shout|intimidating shout|rallying cry|shield wall|last stand|recklessness|retaliation|death wish|berserker rage|bloodrage|sweeping strikes|sunder armor|rend|deep wounds|thunder clap|hamstring|piercing howl|concussion blow|mocking blow|` +
 	`evasion|sprint|slice and dice|vanish|expose armor|garrote|rupture|blade flurry|adrenaline rush|cold blood|sap|blind|gouge|cheap shot|kidney shot|` +
