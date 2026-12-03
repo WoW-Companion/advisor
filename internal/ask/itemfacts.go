@@ -985,6 +985,9 @@ func LimitFacts(text string) string {
 		if tp.about == stackSizeAsk && buybackWords.MatchString(text) {
 			continue // how many items a vendor buys back is the vendor line's
 		}
+		if tp.about == cookingAsk && statRegenAsk.MatchString(statSpiritNot.ReplaceAllString(text, " ")) && !consumableWord.MatchString(text) {
+			continue // how much mana Spirit gives back is the mana regeneration line's, no dish's restore
+		}
 		if tp.about == restedAsk && xpAsked(text) {
 			continue // a creature's level above the character's ("bonus XP") is the gray level and kill XP line's, no rested XP question
 		}
