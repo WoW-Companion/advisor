@@ -267,7 +267,7 @@ var spellFamilies = []spellFamily{
 }
 
 // spellFamilyAsk is the wording of a question about when or at what level a group of spells is learned, or which of them a level has: a level, learning, getting, listing, "all", "first".
-var spellFamilyAsk = regexp.MustCompile(`(?i)\b(?:levels?|lvl|when|learn\w*|train\w*|unlock\w*|gets?|list|all|available|first|second|next|new|which)\b`)
+var spellFamilyAsk = regexp.MustCompile(`(?i)\bwhat are (?:the|all)\b|\b(?:levels?|lvl|when|learn\w*|train\w*|unlock\w*|gets?|list|all|available|first|second|next|new|which)\b`)
 
 // spellFamilyEffect is a question about what a group of spells does, which the level facts do not answer: the family list is left to the questions that ask for levels or learning.
 var spellFamilyEffect = regexp.MustCompile(`(?i)\b(?:effects?|duration|lasts?|range|cooldown|cost|mana|reagents?|works?|best|should|stack\w*|radius|tick\w*|bonus|buffs?|rage|lose|switch\w*|swap\w*|active)\b`)
