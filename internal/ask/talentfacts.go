@@ -157,7 +157,7 @@ func talentRuleFacts(text string) []string {
 	if q := specChoiceAsk.ReplaceAllString(text, " "); talentSpecAsk.MatchString(q) && !talentSpecNot.MatchString(q) {
 		out = append(out, talentSpecFact(text))
 	}
-	if classRoleAsk.MatchString(text) && classRoleWho.MatchString(text) && !classRoleNot.MatchString(text) {
+	if (classRoleAsk.MatchString(text) || groupFitAsked(text)) && classRoleWho.MatchString(text) && !classRoleNot.MatchString(text) {
 		out = append(out, classRolesFact(text))
 	}
 	return out

@@ -27,6 +27,12 @@ const effectSpellName = `(?:power word: ?(?:fortitude|shield)|prayer of (?:forti
 	`curse of \w+(?: \w+)?|bane of \w+|corruption|immolate|siphon life|fear|howl of terror|death coil|banish|unending breath|demon (?:armor|skin)|soulstone|health funnel|` +
 	`rallying cry of the dragonslayer|spirit of zandalar|songflower serenade|warchief'?s blessing|fengus'? ferocity|slip'?kik'?s savvy|mol'?dar'?s moxie|dark fortune|sayge'?s dark fortune|hakkar'?s blood|ony(?:xia)? scale cloak|world buffs?)`
 
+// ccVerb is a word of a crowd control spell or of what it does, ccCreature a creature type or a group of creatures a question puts beside one.
+const (
+	ccVerb     = `(?:polymorph\w*|sheep\w*|sap\w*|shackl\w*|banish\w*|hibernat\w*|traps?|trapp\w*|freez\w*|fear\w*|scare\w*|turn(?:s|ed|ing)?(?: undead)?|stun\w*|root\w*|sleep\w*|slept|enslav\w*|charm\w*|mind control\w*|seduc\w*|scatter\w*|psychic scream|howl of terror|intimidat\w*)`
+	ccCreature = `(?:beasts?|humanoids?|undead|demons?|elementals?|dragon(?:kin|s)?|giants?|mechanicals?|critters?|aberrations?|totems?|bosse?s?|elites?|players?|animals?)`
+)
+
 // effectWord are the words that name a kind of effect in general: a buff, a debuff, an effect over time, a curse or a crowd control effect.
 const effectWord = `(?:buffs?|debuffs?|seals?|stings?|dots?|hots?|damage over time|heal(?:ing)? over time|curses?|bleeds?|stuns?|stunned|fears?|feared|roots?|rooted|polymorph\w*|sheep\w*|silence[sd]?|incapacitat\w+|disorient\w*|world buffs?|crowd control|cc)`
 
@@ -54,6 +60,20 @@ var (
 	effectCCNot      = regexp.MustCompile(`(?i)\b(?:enchant\w*|gear|trinkets?|items?|armou?r|resist\w*)\b`) // a stun resistance enchant or an item that frees a player from a fear is no crowd control question
 	effectCCExplicit = regexp.MustCompile(`(?i)\bcrowd[- ]?control\b|\bcc\b|\bhard cc\b`)
 	effectCCAsk      = regexp.MustCompile(`(?i)\bhow many times\b[^.?!]{0,40}\b(?:before|until)\b[^.?!]{0,30}\bimmune\b|\bcrowd[- ]?control\b|\bcc\b|\bdiminish\w*|\bdrs?\b|\bcc[- ]?(?:chain\w*|break\w*)\b|\bhard cc\b`)
+
+	// effectCCTypeAsk is a question about which creatures a crowd control spell works on: a spell and a creature type in one question ("can I shackle an undead", "does Hibernate work on dragons"), the
+	// types a spell takes ("what can be put to sleep") or what a named spell targets ("what does Scare Beast work on").
+	effectCCTypeAsk = regexp.MustCompile(`(?i)\b(?:can|could|does|do|will|would|is|are|which|what)\b[^.?!]{0,40}\b` + ccVerb + `\b[^.?!]{0,30}\b` + ccCreature + `\b|\b` + ccCreature + `\b[^.?!]{0,30}\b(?:can|could|be|are|is|immune|work|works)\b[^.?!]{0,25}\b` + ccVerb + `\b|` +
+		`\b(?:which|what)\b[^.?!]{0,30}\b(?:creatures?|types?|mobs?|enemies|monsters?|targets?)\b[^.?!]{0,30}\b(?:can|could|be|are|is|put|work|works)\b[^.?!]{0,20}\b` + ccVerb + `\b|` +
+		`\b` + ccVerb + `\b[^.?!]{0,30}\b(?:work|works|affect|affects|target|targets|hit|hits|take|takes)\b[^.?!]{0,10}\b(?:on|against|which|what|creatures?|types?)\b|\bwhat\b[^.?!]{0,10}\b(?:does|do|can)\b[^.?!]{0,8}\b` + ccVerb + `\b[^.?!]{0,10}\b(?:work|affect|target|hit)\b|` +
+		`\b(?:put|puts|putting) (?:\w+ ){0,3}to sleep\b|\bcrowd[- ]?control(?:led)?\b[^.?!]{0,20}\b` + ccCreature + `\b`)
+
+	// effectInterruptNot is a question that uses an interrupt word for something that is no spell cast: a download, a connection, a loading screen or an addon.
+	effectInterruptNot = regexp.MustCompile(`(?i)\b(?:download\w*|connection|disconnect\w*|updates?|install\w*|loading|addons?|servers?|log ?in|login|queue|chat|voice|sleep|afk)\b`)
+
+	// effectInterruptAsk is a question about interrupting a cast or silencing a caster: the word, a spell that does it asked what it does, or who can stop a cast.
+	effectInterruptAsk = regexp.MustCompile(`(?i)\binterrupt\w*\b|\bsilenc\w+\b|\bkick(?:s|ed|ing)?\b[^.?!]{0,30}\b(?:casts?|casters?|casting|spells?|healers?|heals?)\b|\b(?:stop|prevent|counter|lock|locks|locking|cancel)\w*\b[^.?!]{0,20}\b(?:cast|casts|casting|spell|spells|heal|heals|healing)\b|` +
+		`\b(?:pummel|shield bash|counterspell|earth shock|spell lock|feral charge)\b[^.?!]{0,40}\b(?:interrupt\w*|silenc\w*|lock\w*|stop\w*|work|works|affect\w*|casts?)\b|\b(?:what|how)\b[^.?!]{0,15}\b(?:does|do)\b[^.?!]{0,5}\b(?:pummel|shield bash|counterspell|earth shock|spell lock|kick)\b[^.?!]{0,10}\b(?:do|does|work|work for)\b`)
 
 	// effectSchoolAsk is a question about spell schools or what a school is for a spell.
 	effectSchoolAsk = regexp.MustCompile(`(?i)\bspell schools?\b|\bschools? of magic\b|\bmagic schools?\b|\b(?:what|which) school\b|\bschool (?:is|does|of)\b|\bwhich (?:schools?|damage types?)\b|\bdamage (?:school|type)s?\b|` +
@@ -91,17 +111,18 @@ const (
 	effectSchool
 	effectCooldown
 	effectResource
+	effectInterrupt
 )
 
 // effectKinds are the kinds of spell effect question the text asks, in a fixed order.
 func effectKinds(text string) []effectKind {
 	text = currentText(text)
 	var out []effectKind
-	leave := false
+	leave, leaveType := false, false // leaveType: a leave other than a pet spell, which a hunter's Scare Beast is as well as a crowd control spell
 	for _, re := range effectLeave {
 		if re.MatchString(text) {
 			leave = true
-			break
+			leaveType = leaveType || re != petSpellEffectAsk
 		}
 	}
 	level := spellLevelAsk.MatchString(text) || classQuestAsk.MatchString(text)
@@ -112,8 +133,11 @@ func effectKinds(text string) []effectKind {
 	if (effectDispelAsk.MatchString(text) || effectDispelType(text)) && !(level && !effectDispelVerb.MatchString(dispelMagicSpell.ReplaceAllString(text, " "))) {
 		out = append(out, effectDispel)
 	}
-	if (effectCCAsk.MatchString(text) || effectCCWord.MatchString(text) && effectCCFrame.MatchString(text) && !level && !leave && !effectCCNot.MatchString(text)) && !(mitigationAsked(text) && !effectCCExplicit.MatchString(text)) { // dodging while stunned, or diminishing returns on dodge, is the mitigation line's
+	if (effectCCAsk.MatchString(text) || effectCCWord.MatchString(text) && effectCCFrame.MatchString(text) && !level && !leave && !effectCCNot.MatchString(text) || effectCCTypeAsk.MatchString(text) && !level && !leaveType && !effectCCNot.MatchString(text)) && !(mitigationAsked(text) && !effectCCExplicit.MatchString(text)) { // dodging while stunned, or diminishing returns on dodge, is the mitigation line's
 		out = append(out, effectCrowdControl)
+	}
+	if effectInterruptAsk.MatchString(text) && !effectInterruptNot.MatchString(text) && !level {
+		out = append(out, effectInterrupt)
 	}
 	if effectSchoolAsk.MatchString(text) && !(ResistanceGearAsked(text) && !strings.Contains(strings.ToLower(text), "school")) {
 		out = append(out, effectSchool)
@@ -148,6 +172,12 @@ const (
 	effectCCHead = "Crowd control and diminishing returns: the game data holds no crowd control type (stun, fear, root, sleep, incapacitate or silence) for any spell, no duration, no diminishing returns category or reset time, " +
 		"no rule for which creatures are immune and no rule for which effects break on damage " + effectNone + ". Say so; put no spell in a category, and give no duration or immunity from memory."
 
+	effectInterruptHead = "Interrupts and silences: the game data holds no interrupt or silence flag for any spell, no lockout or silence length, no list of which casts can be interrupted, no rule for which boss or creature is immune to one " + effectNone + ". " +
+		"Say so; call no spell an interrupt from memory beyond the list below, and give no lockout length, cooldown or immunity from memory."
+
+	effectCCTypeFact = " The data holds no rule for which creature type a spell works on: an npcs row may hold a bare creature type id (empty on many rows) with no name for the id, and no spell is linked to a type. " +
+		"Say so; name no creature type a spell works or fails on from memory, and no immune boss; only a guide page that was read may."
+
 	effectSchoolFact = "Spell schools and resistances: the game data holds no school, resistance, immunity or damage type for any spell " + effectNone + ". Say so; name no spell's school from memory. " +
 		"The game's own rule: Classic has seven schools (Physical, Holy, Fire, Nature, Frost, Shadow and Arcane), and a resistance stat covers only the five magic schools Fire, Nature, Frost, Shadow and Arcane " +
 		"(armor reduces Physical damage, and there is no Holy resistance)."
@@ -174,6 +204,10 @@ var effectDispelSpells = []struct{ name, removes string }{
 // effectCCSpells are the crowd control spells of the classes, in the order they are listed.
 var effectCCSpells = []string{"polymorph", "frost nova", "sap", "blind", "gouge", "cheap shot", "kidney shot", "fear", "howl of terror", "death coil", "banish", "psychic scream", "mind control", "shackle undead",
 	"entangling roots", "hibernate", "bash", "pounce", "hammer of justice", "repentance", "turn undead", "freezing trap", "scare beast", "scatter shot", "intimidating shout", "concussion blow"}
+
+// effectInterruptSpells are the spells of the classes that interrupt a cast, in the order they are listed: a warrior's Pummel and Shield Bash, a rogue's Kick, a mage's Counterspell and a shaman's Earth Shock. A pet's
+// spell, a talent and a rune are not class spells the data lists, so a class without one here may still have a way to interrupt.
+var effectInterruptSpells = []string{"pummel", "shield bash", "kick", "counterspell", "earth shock"}
 
 // effectClasses are the classes a spell effect question is about: the ones it names, else the character's own class for a question about "my" or "I", else all nine.
 func effectClasses(c character.Character, text string) []string {
@@ -262,6 +296,29 @@ func EffectFacts(c character.Character, ds store.DataStore, text string) string 
 			if ds != nil {
 				if s := effectSpellLines(ds, effectClasses(c, text), effectCCSpells, nil); s != "" {
 					l += " What the data does hold is which class learns a crowd control spell and at what level: " + s + ". A spell a talent point buys is not in that list."
+				}
+			}
+			if effectCCTypeAsk.MatchString(text) {
+				l += effectCCTypeFact
+			}
+			out = append(out, l)
+		case effectInterrupt:
+			l := effectInterruptHead
+			if ds != nil {
+				classes := effectClasses(c, text)
+				if s := effectSpellLines(ds, classes, effectInterruptSpells, nil); s != "" {
+					l += " What the data does hold is which class learns a spell named for an interrupt and at what level: " + s + "."
+				}
+				if len(classes) < len(classOrder) {
+					var none []string
+					for _, cl := range classes {
+						if effectSpellLines(ds, []string{cl}, effectInterruptSpells, nil) == "" {
+							none = append(none, cl)
+						}
+					}
+					if len(none) > 0 {
+						l += " It lists no spell named for an interrupt for: " + strings.Join(none, ", ") + ". A pet's spell, a talent or a rune is not in that list, so say that the data does not show how that class interrupts and a guide page may."
+					}
 				}
 			}
 			out = append(out, l)
