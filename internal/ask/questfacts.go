@@ -81,7 +81,7 @@ const questTitleMinRune = 8
 // does not already give. The prerequisite line is left out for a quest that sits in one of the dataset's quest lines, whose order the quest tool gives. "" when the text names no quest of
 // quests_observed or asks none of these things.
 func NamedQuestFacts(ds store.DataStore, text string) string {
-	if ds == nil || !(questXPLoose.MatchString(text) || questRewardsLoose.MatchString(text) || questLevelLoose.MatchString(text) || questGiverLoose.MatchString(text) || questTurnInLoose.MatchString(text) || questPrereqLoose.MatchString(text)) {
+	if ds == nil || !(questXPLoose.MatchString(text) || questRewardsLoose.MatchString(text) || questLevelLoose.MatchString(text) || questGiverLoose.MatchString(text) || questTurnInLoose.MatchString(text) || questPrereqLoose.MatchString(text) || questGroupLoose.MatchString(text)) {
 		return ""
 	}
 	ids := namedQuests(ds, text)
@@ -105,6 +105,7 @@ func NamedQuestFacts(ds store.DataStore, text string) string {
 	add(questGiverLoose.MatchString(text), questGiverFact)
 	add(questTurnInLoose.MatchString(text), questTurnInFact)
 	add(questPrereqLoose.MatchString(text) && !inLine, questPrereqFact)
+	add(questGroupLoose.MatchString(text), questGroupFact)
 	return strings.Join(want, "\n")
 }
 
