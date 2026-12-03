@@ -10,6 +10,9 @@ const lookupClassRE = `(warriors?|paladins?|hunters?|rogues?|priests?|shamans?|m
 // craftMaterialWord is a cloth, leather or thread, a crafting material whose sellers and droppers the data names few of (a vendor row with no name, a few creature reports) and a guide page lists.
 const craftMaterialWord = `\b(?:wool|linen|silk|mageweave|runecloth|felcloth|cloth|leather|hides?|scraps|(?:coarse |fine |silken |heavy silken |rune )?thread|(?:rough |coarse |heavy |solid |dense )?blasting powder|flux|dyes?)\b`
 
+// lookupGearWord is a slot or a kind of gear: a question that names one asks about a piece of gear.
+const lookupGearWord = `\b(?:armou?r|weapons?|gear|equipment|upgrades?|helms?|helmets?|chest|robes?|belts?|boots|gloves|gauntlets|bracers?|pants|leggings|legs|shoulders?|cloaks?|capes?|rings?|necklaces?|amulets?|trinkets?|shields?|swords?|axes|axe|maces?|daggers?|staves|staffs?|bows?|guns?|wands?|crossbows?|polearms?|hammers?)\b`
+
 // guideLookupRE are the kinds of question, beyond the dataset gaps of GuideGap, where the facts often lack the
 // answer and a guide page may have it: where an item comes from, where to farm a material, what a dungeon
 // drops for a class, where a recipe is learned, the steps of a class quest. They only let the model read
@@ -18,6 +21,13 @@ var guideLookupRE = []*regexp.Regexp{
 	regexp.MustCompile(`(?i)\bwhere\b.*\b(come|comes|drop|drops|dropped)\b`),
 	regexp.MustCompile(`(?i)\bwhere\b.*\b(get|obtain|learn|loot)\b`),
 	regexp.MustCompile(`(?i)\bfarm(ing)?\b`),
+	// A creature or boss named as the dropper, a vendor named as the seller and a quest named as the reward of a piece of gear: the data holds a creature's drop rows and a vendor's offers
+	// (an npc id, no name or town) and no quest reward, so the names and towns are a guide page's.
+	regexp.MustCompile(`(?i)\b(?:who|what|which \w+) (?:drops?|dropped|loots?)\b`),
+	regexp.MustCompile(`(?i)\bwhere\b[^.?!]{0,40}\b(?:buy|purchase|sold|sells?)\b`),
+	regexp.MustCompile(`(?i)\b(?:who|which (?:\w+ )?(?:vendors?|merchants?|npcs?))\b[^.?!]{0,30}\b(?:sells?|sold|stocks?)\b|\b(?:vendors?|merchants?)\b[^.?!]{0,30}\b(?:sells?|sold|stocks?)\b[^.?!]{0,40}` + lookupGearWord + `|\b(?:sold|bought|buy|purchase)\b[^.?!]{0,30}\b(?:from|by|at) (?:a |an |the )?(?:vendors?|merchants?)\b|\b(?:buy|purchase)\b[^.?!]{0,30}\b(?:vendors?|merchants?)\b[^.?!]{0,40}\b(?:or|vs\.?|versus)\b`),
+	regexp.MustCompile(`(?i)\bdrops?\b[^.?!]{0,30}\b(?:from|off)\b[^.?!]{0,20}\b(?:boss|bosses|mobs?|creatures?|elites?|rares?|trash|dungeons?|raids?|vendors?|quests?)\b`),
+	regexp.MustCompile(`(?i)\bquest[- ]rewards?\b|\bquests?\b[^.?!]{0,25}\b(?:rewards?|gives?|gave|grants?)\b[^.?!]{0,40}` + lookupGearWord),
 	regexp.MustCompile(`(?i)\bwhere\b[^.?!]{0,40}\b(?:buy|purchase|sold|sells?)\b[^.?!]{0,40}` + craftMaterialWord),
 	regexp.MustCompile(`(?i)\b(?:drops?|dropped|carr(?:y|ies))\b[^.?!]{0,30}` + craftMaterialWord + `|` + craftMaterialWord + `[^.?!]{0,30}\b(?:drops?|dropped|drop from)\b`),
 	regexp.MustCompile(`(?i)\b(loot|drops?)\b.*\b` + lookupClassRE + `\b`),

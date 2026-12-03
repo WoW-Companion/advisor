@@ -186,6 +186,10 @@ type Source struct {
 	MaxLevel *int
 	Chance   *float64 // percent, from drops / kills
 	InRange  bool     // a creature whose levels reach the character's level range
+	// Drops and Kills are the counts the chance is the share of: players' loot windows, a small sample for most creatures.
+	Drops, Kills int64
+	// Vendors is how many vendors the dataset lists for an item and names none of (sold by rows with no vendor name), said once.
+	Vendors int
 }
 
 // Candidate is an item that beats what the character wears in a slot.
@@ -593,11 +597,17 @@ func sources(ds store.DataStore, itemID int64, level int) []Source {
 		s := Source{Kind: fmt.Sprint(row["source_kind"]), ID: i64(row["source_id"])}
 		if kills := i64(row["kills"]); kills > 0 {
 			p := 100 * float64(i64(row["drops"])) / float64(kills)
-			s.Chance = &p
+			s.Chance, s.Drops, s.Kills = &p, i64(row["drops"]), kills
 		}
 		if s.Kind == "sold by" {
 			if n, err := ds.Get("npcs", s.ID); err == nil && n != nil {
 				s.Name, _ = n["name"].(string)
+			}
+		}
+		if s.Kind == "quest reward" {
+			// A quest's reward is no kill: the quest's title (players' reports) names it, with no chance.
+			if q, err := ds.Filter("quests_observed", store.Range{Column: "quest_id", Min: s.ID, Max: s.ID}); err == nil && len(q) > 0 {
+				s.Name, _ = q[0]["title"].(string)
 			}
 		}
 		if s.Kind == "creature" {
@@ -624,6 +634,7 @@ func sources(ds store.DataStore, itemID int64, level int) []Source {
 		}
 		out = append(out, s)
 	}
+	out = mergeUnnamedVendors(out)
 	sort.SliceStable(out, func(i, j int) bool {
 		a, b := out[i], out[j]
 		if a.InRange != b.InRange {
@@ -639,6 +650,24 @@ func sources(ds store.DataStore, itemID int64, level int) []Source {
 	})
 	if len(out) > MaxSources {
 		out = out[:MaxSources]
+	}
+	return out
+}
+
+// mergeUnnamedVendors folds the sold by rows that name no vendor into one source that counts them: three vendors the data does not name are one thing to say, not the same words three times.
+func mergeUnnamedVendors(in []Source) []Source {
+	var out []Source
+	first := -1
+	for _, s := range in {
+		if s.Kind != "sold by" || s.Name != "" {
+			out = append(out, s)
+			continue
+		}
+		if first < 0 {
+			first = len(out)
+			out = append(out, s)
+		}
+		out[first].Vendors++
 	}
 	return out
 }

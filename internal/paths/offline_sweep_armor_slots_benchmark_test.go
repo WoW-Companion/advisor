@@ -651,8 +651,19 @@ func TestOfflineBenchmarkSweepArmorSlotsSources(t *testing.T) {
 						t.Fatal(err)
 					}
 					bad := ""
-					if len(cd.Sources) != min(len(rows), gear.MaxSources) {
-						bad = fmt.Sprintf("%d sources listed for %d rows", len(cd.Sources), len(rows))
+					// the vendors the dataset names none of are one source that counts them
+					distinct := map[string]bool{}
+					for _, r := range rows {
+						k := fmt.Sprint(r["source_kind"], "/", r["source_id"])
+						if text(r["source_kind"]) == "sold by" {
+							if n, err := ds.Get("npcs", num(r["source_id"])); err != nil || n == nil || text(n["name"]) == "" {
+								k = "sold by/unnamed"
+							}
+						}
+						distinct[k] = true
+					}
+					if len(cd.Sources) != min(len(distinct), gear.MaxSources) {
+						bad = fmt.Sprintf("%d sources listed for %d rows (%d sources)", len(cd.Sources), len(rows), len(distinct))
 					}
 					var lines []string
 					for _, s := range cd.Sources {

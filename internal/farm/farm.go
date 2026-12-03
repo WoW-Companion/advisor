@@ -160,3 +160,37 @@ func Resolve(ds store.DataStore, text string) (id int64, name string, candidates
 	}
 	return names.Resolve(ds, names.Items, text)
 }
+
+// Elsewhere is the line for an item no creature or object drops that the dataset still lists a source of: how many vendors sell it (the dataset
+// names none of them or their town) and whether a quest rewards it. "" when it lists neither. A vendor's stock and a quest reward are no
+// drop, so the farm answer must not leave them out when it says nothing drops the item.
+func Elsewhere(ds store.DataStore, itemID int64) string {
+	rows, err := ds.Filter("loot_sources", store.Range{Column: "item_id", Min: itemID, Max: itemID})
+	if err != nil {
+		return ""
+	}
+	vendors, quests := map[int64]bool{}, map[int64]bool{}
+	for _, r := range rows {
+		switch str(r["source_kind"]) {
+		case "sold by":
+			vendors[i64(r["source_id"])] = true
+		case "quest reward":
+			quests[i64(r["source_id"])] = true
+		}
+	}
+	var parts []string
+	if n := len(vendors); n == 1 {
+		parts = append(parts, "a vendor sells it (the dataset names no vendor or town)")
+	} else if n > 1 {
+		parts = append(parts, itoa(int64(n))+" vendors sell it (the dataset names none of them or their town)")
+	}
+	if n := len(quests); n == 1 {
+		parts = append(parts, "a quest rewards it")
+	} else if n > 1 {
+		parts = append(parts, itoa(int64(n))+" quests reward it")
+	}
+	if len(parts) == 0 {
+		return ""
+	}
+	return "It is no drop, though: " + strings.Join(parts, " and ") + ".\n"
+}

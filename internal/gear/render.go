@@ -11,14 +11,33 @@ import (
 	"github.com/WoW-Companion/advisor/internal/wording"
 )
 
+// SmallSample is the number of recorded kills under which a drop share is said with its counts: it is what players saw on a few kills.
+const SmallSample = 20
+
+func dropCount(n int64) string {
+	if n == 1 {
+		return "1 drop"
+	}
+	return fmt.Sprintf("%d drops", n)
+}
+
 func (s Source) String() string {
 	// A vendor's stock and a tradeskill recipe are no drop: no kill chance to leave unknown, and no creature id to show as a bare number.
 	switch s.Kind {
 	case "sold by":
 		if s.Name == "" {
+			if s.Vendors > 1 {
+				return fmt.Sprintf("sold by %d vendors the data does not name, zone unknown", s.Vendors)
+			}
 			return "sold by a vendor the data does not name, zone unknown"
 		}
 		return "sold by " + s.Name + ", zone unknown"
+	case "quest reward":
+		// A quest reward is no drop: it has no kill chance, and the quest's zone is not in this table.
+		if s.Name == "" {
+			return "a reward of a quest the data does not name"
+		}
+		return fmt.Sprintf("a reward of the quest %q", s.Name)
 	case "crafted":
 		return "crafted by a player who knows the recipe"
 	}
@@ -44,6 +63,10 @@ func (s Source) String() string {
 	b.WriteString(", zone unknown")
 	if s.Chance != nil {
 		fmt.Fprintf(&b, ", drops %.1f%% of kills", *s.Chance)
+		if s.Kills < SmallSample {
+			// A share of a few kills is what players saw, not the game's chance: say how many kills it is of.
+			fmt.Fprintf(&b, " (%s in %d kills seen)", dropCount(s.Drops), s.Kills)
+		}
 	} else {
 		b.WriteString(", drop chance unknown")
 	}
