@@ -125,7 +125,7 @@ func Classify(text string, ds store.DataStore, c *character.Character) Class {
 			return cl
 		}
 	}
-	if professionRankAsk.MatchString(t) {
+	if professionRankAsk.MatchString(t) && !weaponRankAsk.MatchString(t) { // a weapon or defense skill's cap is no profession rank's
 		cl.Topic, cl.Subject = TopicProfession, ranksSubject
 		return cl
 	}
