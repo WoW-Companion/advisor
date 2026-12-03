@@ -157,7 +157,7 @@ func TestOfflineBenchmarkDungeonKeyNamed(t *testing.T) {
 		{q: "what key do I need for Scholomance?", want: []string{bkKey}, guide: true, inst: "Scholomance", instIs: "Key or entry requirement: not known yet", before: true},
 		{q: "do I need a key for Blackrock Depths?", want: []string{bkKey}, guide: true, inst: "Blackrock Depths", instIs: "Key or entry requirement: not known yet", before: true},
 		{q: "do I need a key for SM?", want: []string{bkKey}, guide: true, inst: "Scarlet Monastery", instIs: "Key or entry requirement: not known yet", before: true},
-		{q: "what do I need to enter Onyxia's Lair?", want: nil, inst: "Onyxia's Lair", instIs: "Lockout and attunement: not known yet"},
+		{q: "what do I need to enter Onyxia's Lair?", want: []string{bkKey}, guide: true, inst: "Onyxia's Lair", instIs: "Lockout and attunement: not known yet", before: true},
 		{q: "do I need an attunement to enter Molten Core?", want: []string{bkKey}, guide: true, inst: "Molten Core", instIs: "Lockout and attunement: not known yet", before: true},
 	})
 }
