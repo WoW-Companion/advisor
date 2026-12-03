@@ -68,7 +68,7 @@ func zdRun(t *testing.T, area, title, ref, src string, cases []zdCase) {
 		}
 		got := "no zone-route or death line"
 		if len(c.want) > 0 {
-			got = strings.Join(zdGot(facts, c.want), " | ")
+			got = strings.Join(zdGot(facts, c.want), " ; ")
 		} else if l := zdAny(facts); l != "" {
 			got = l
 		}
