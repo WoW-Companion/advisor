@@ -66,7 +66,7 @@ func (c Config) guidesFor(q Question) bool {
 // where a named fish is caught, of which the data's fishing reports cover a few zones (see FishCatchGuide).
 func (c Config) dataGuide(q Question) bool {
 	text := currentText(q.Text)
-	if !consumableEffectAsk.MatchString(text) && !catchAsk.MatchString(text) {
+	if !consumableEffectAsk.MatchString(text) && !catchAsk.MatchString(text) && !recipeSourceAsk.MatchString(text) {
 		return false
 	}
 	var ds store.DataStore
@@ -75,7 +75,7 @@ func (c Config) dataGuide(q Question) bool {
 	} else if c.Dataset != "" {
 		ds = store.NewDir(c.Dataset)
 	}
-	return DishBuffGuide(ds, text) || FishCatchGuide(ds, text)
+	return DishBuffGuide(ds, text) || FishCatchGuide(ds, text) || RecipeSourceGuide(ds, text)
 }
 
 // GuideRule is added to the prompt when the model may look guides up by itself.

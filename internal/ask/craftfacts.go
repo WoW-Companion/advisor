@@ -38,6 +38,20 @@ const toolMore = `\b(?:tools?|picks?|pickaxes?|knife|knives|hammers?|rods?|poles
 	`\b(?:without|lack\w*|missing|no) (?:a |an |the |my |any )?(?:\w+ )?(?:tools?|picks?|pickaxes?|knife|knives|hammers?|rods?|poles?|spanners?)\b|` +
 	`\b(?:has|have|had|must|got) to (?:carry|bring|equip|own|have|use)\b|\b(?:what|which)\b.{0,15}\btools?\b.{0,30}\b(?:lets?|allows?|enables?|is|are|makes?)\b`
 
+// toolMadeAsk is a question about where the tool a profession makes itself is had ("where do I get a Runed Copper Rod", "how do I make an Arclight Spanner"): an enchanter or an engineer crafts it and no
+// vendor sells it. Where a vendor sells a tool (a mining pick, a skinning knife, a blacksmith hammer, a fishing pole) the vendor lookup answers, and no tool line is added.
+var toolMadeAsk = regexp.MustCompile(`(?i)\b(?:where|how)\b[^.?!]{0,40}\b(?:get|find|obtain|make|craft|learn|source)\b[^.?!]{0,30}\b(?:runed \w+ rods?|enchant\w* rods?|arclight spanners?|spanners?)\b`)
+
+// toolNeedAsk is a question about what a practitioner of a profession needs or carries ("what does a tailor need to carry", "what do I need to start mining"); a skill, a level, a price or a
+// reagent asked beside it is another question (toolNeedNot). toolAllAsk is a question about the tools of the professions as a group, naming none: "which professions need a tool", "what tools
+// do gatherers need".
+var (
+	toolNeedAsk  = regexp.MustCompile(`(?i)\b(?:what|which)\b[^.?!]{0,30}\b(?:need\w*|requires?|required|carry|bring|equip\w*)\b`)
+	toolNeedNot  = regexp.MustCompile(`(?i)\b(?:levels?|skills?|ranks?|reputation|rep|standing|gold|silver|copper|costs?|honou?r|quests?|xp|experience|points?|materials?|mats|reagents?|ingredients?|recipes?|patterns?|plans|schematics?|formulas?|trainers?|train|learn\w*|how (?:much|many))\b`)
+	toolAllAsk   = regexp.MustCompile(`(?i)\b(?:professions?|trade ?skills?|gatherers?|crafters?|crafting)\b[^.?!]{0,40}\btools?\b|\btools?\b[^.?!]{0,40}\b(?:professions?|trade ?skills?|gatherers?|crafters?|crafting)\b`)
+	gatherersAsk = regexp.MustCompile(`(?i)\bgatherers?\b|\bgathering\b`)
+)
+
 // toolProfessions are the professions a tool question names, by the words that name each (the profession, its practitioner or its tool).
 var toolProfessions = []struct {
 	name  string
@@ -61,12 +75,23 @@ var toolProfessions = []struct {
 // item, where it is bought and for how much, or that the profession makes it itself; a profession with no tool item says none is known. "" for any other question
 // or without a dataset.
 func ProfessionToolFacts(ds store.DataStore, text string) string {
-	if ds == nil || !toolAsk.MatchString(text) {
+	if ds == nil {
+		return ""
+	}
+	if !toolAsk.MatchString(text) && !toolMadeAsk.MatchString(text) && !(toolNeedAsk.MatchString(text) && !toolNeedNot.MatchString(text)) {
 		return ""
 	}
 	var lines []string
 	for _, p := range toolProfessions {
 		if p.words.MatchString(text) {
+			lines = append(lines, "- "+professions.ToolFacts(ds, p.name))
+		}
+	}
+	if len(lines) == 0 && toolAllAsk.MatchString(text) {
+		for _, p := range toolProfessions {
+			if gatherersAsk.MatchString(text) && p.name != "Mining" && p.name != "Skinning" && p.name != "Herbalism" && p.name != "Fishing" {
+				continue
+			}
 			lines = append(lines, "- "+professions.ToolFacts(ds, p.name))
 		}
 	}
