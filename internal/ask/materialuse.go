@@ -11,7 +11,7 @@ import (
 )
 
 // materialUseAsk is a question about what a crafting material is used for: what it makes, which recipes take it, or what a player can craft with it.
-var materialUseAsk = regexp.MustCompile(`(?i)\b(?:used|use|uses|using)\b.{0,12}\b(?:for|in|by)\b|\bwhat (?:is|are|does|do)\b.{0,40}\b(?:for|used|uses?|need)\b|\b(?:craft|make|made|create|build|smith|sew|brew)\w*\b.{0,30}\b(?:with|from|out of|using)\b|\b(?:recipes?|crafts?|patterns?|plans?|formulas?|schematics?)\b.{0,30}\b(?:uses?|using|needs?|requires?|take|takes|with)\b|\bwhat\b.{0,20}\b(?:uses?|needs?|takes?|requires?)\b|\bneed\w*\b.{0,30}\bfor\b|` + materialListAsk)
+var materialUseAsk = regexp.MustCompile(`(?i)\b(?:used|use|uses|using)\b.{0,12}\b(?:for|in|by)\b|\bwhat (?:is|are|does|do)\b.{0,40}\b(?:for|used|uses?|need)\b|\b(?:craft|make|made|create|build|smith|sew|brew)\w*\b.{0,30}\b(?:with|from|out of|using)\b|\b(?:recipes?|crafts?|patterns?|plans?|formulas?|schematics?)\b.{0,30}\b(?:uses?|using|needs?|requires?|take|takes|with)\b|\bwhat\b.{0,20}\b(?:uses?|needs?|takes?|requires?)\b|\bneed\w*\b.{0,30}\bfor\b|\b(?:which|what)\b.{0,25}\b(?:enchants?|enchantments?|formulas?|recipes?|potions?|elixirs?|oils?)\b.{0,15}\b(?:needs?|uses?|takes?|requires?)\b|` + materialListAsk)
 
 // recipeSkillAsk is a question about the skill a craft is learned at or how to make one: "at what skill can I learn Transmute: Arcanite", "what tailoring skill for a Runecloth Bag", "how much alchemy do I need to
 // transmute Arcanite", "can I transmute Iron to Gold", "how do I make an Arcanite Bar". It only adds a line when the question names a recipe or an item a recipe makes.
@@ -189,13 +189,21 @@ func MaterialUseFacts(ds store.DataStore, text string) string {
 		return ""
 	}
 	useAsk := materialUseAsk.MatchString(text) || craftCostAsk.MatchString(text)
-	if !useAsk && !recipeSkillAsk.MatchString(text) && !craftListAsk(text) {
+	enchantNamed := enchantGemAsk(text) || enchantShortAsk(text) // an enchant asked about by name has its recipe's line, whatever it is asked
+	if !useAsk && !recipeSkillAsk.MatchString(text) && !craftListAsk(text) && !enchantNamed {
 		return ""
 	}
 	t := transmuteName.ReplaceAllString(strings.ToLower(text), "transmute: ")
 	lines, covered := enchantRecipeLines(ds, t)
 	if covered == nil {
 		covered = map[string]bool{}
+	}
+	lines = append(lines, enchantShortLines(ds, t, covered)...)
+	if enchantNamed && !useAsk && !recipeSkillAsk.MatchString(text) && !craftListAsk(text) {
+		if len(lines) == 0 {
+			return ""
+		}
+		return craftUsesHead + strings.Join(lines, "\n")
 	}
 	for _, l := range craftRecipeLines(ds, t, covered) {
 		if len(lines) < maxUseItems {
@@ -222,12 +230,15 @@ func MaterialUseFacts(ds store.DataStore, text string) string {
 	if len(lines) == 0 {
 		return ""
 	}
-	out := "Crafting uses (what each material named is a reagent of, and what each recipe named is made from, from the recipe rows; answer from these, name no other recipe, material or use from memory):\n" + strings.Join(lines, "\n")
+	out := craftUsesHead + strings.Join(lines, "\n")
 	if craftCostAsk.MatchString(text) {
 		out += "\n" + craftCostFact
 	}
 	return out
 }
+
+// craftUsesHead opens the crafting uses line.
+const craftUsesHead = "Crafting uses (what each material named is a reagent of, and what each recipe named is made from, from the recipe rows; answer from these, name no other recipe, material or use from memory):\n"
 
 // craftCostAsk is a question about what a craft costs: a cost or price word beside making, crafting, cooking or enchanting, or the materials of one.
 var craftCostAsk = regexp.MustCompile(`(?i)\b(?:costs?|prices?|how much|gold|cheap\w*|expensive|afford\w*|worth|profit\w*)\b.{0,50}\b(?:make|making|made|craft\w*|brew\w*|cook\w*|enchant\w*|materials?|ingredients?|reagents?)\b|\b(?:make|making|craft\w*|brew\w*|cook\w*|materials?|ingredients?|reagents?)\b.{0,50}\b(?:costs?|prices?|how much|gold|cheap\w*|expensive|afford\w*|worth|profit\w*)\b`)
@@ -476,9 +487,15 @@ func enchantRecipeLines(ds store.DataStore, t string) (lines []string, covered m
 		}
 		kept = append(kept, low)
 		covered[low] = true
-		lines = append(lines, fmt.Sprintf("- %s: an Enchanting recipe%s%s; it makes no item, the enchant goes on the gear%s", name, skillClause(r), reagentClause(ds, numOf(r["spell_id"])), enchantSlotClause(name)))
+		lines = append(lines, enchantRecipeLine(ds, r))
 	}
 	return lines, covered
+}
+
+// enchantRecipeLine is the line of one Enchanting formula: the skill it needs, the materials of its recipe row and its slot.
+func enchantRecipeLine(ds store.DataStore, r store.Row) string {
+	name := str(r["name"])
+	return fmt.Sprintf("- %s: an Enchanting recipe%s%s; it makes no item, the enchant goes on the gear%s", name, skillClause(r), reagentClause(ds, numOf(r["spell_id"])), enchantSlotClause(name))
 }
 
 // craftRecipeLines is a line for each recipe the lower-case question names by a recipe name that no item bears ("Transmute: Arcanite" makes Arcanite Bar, "Smelt Thorium" makes Thorium Bar), longest
@@ -563,6 +580,8 @@ var enchantSlotWords = []struct {
 	re   *regexp.Regexp
 	slot string
 }{
+	{regexp.MustCompile(`(?i)\boff[- ]?hands?\b`), "Off-Hand"},
+	{regexp.MustCompile(`(?i)\bmain[- ]?hands?\b`), "Weapon"},
 	{regexp.MustCompile(`(?i)\b(?:bracers?|wrists?|bracer slot)\b`), "Bracer"},
 	{regexp.MustCompile(`(?i)\b(?:chests?|chest ?pieces?|robes?)\b`), "Chest"},
 	{regexp.MustCompile(`(?i)\b(?:boots?|feet|foot)\b`), "Boots"},
@@ -579,7 +598,7 @@ var enchantSlotWords = []struct {
 // enchantSlotAsk is a question about which slot an Enchanting formula is for or which formulas a slot has: "what slot is Enchant Chest - Major Health for", "which enchants can I put on bracers".
 var (
 	enchantSlotAskRE = regexp.MustCompile(`(?i)\benchant(?:s|ing|ments?)?\b`)
-	enchantSlotCtxRE = regexp.MustCompile(`(?i)\b(?:slots?|go(?:es)? on|put on|goes? onto|fits?|work(?:s)? on|which (?:piece|pieces|gear|items?)|what (?:piece|pieces|gear|items?)|which enchants?|what enchants?|enchants? (?:are there|exist|do i have)|can i (?:enchant|put))\b`)
+	enchantSlotCtxRE = regexp.MustCompile(`(?i)\b(?:slots?|go(?:es)? on|put on|goes? onto|fits?|work(?:s)? on|which (?:piece|pieces|gear|items?)|what (?:piece|pieces|gear|items?)|which enchants?|what enchants?|enchants? (?:are there|exist|do i have)|can i (?:enchant|put)|(?:which|what) (?:enchant\w* )?formulas?|enchants? (?:for|on)|formulas? (?:for|are for))\b`)
 	enchantNotRE     = regexp.MustCompile(`(?i)\b(?:disenchant\w*|enchanting (?:skill|trainer|rod|levelling|leveling)|level(?:l)?ing)\b`)
 )
 

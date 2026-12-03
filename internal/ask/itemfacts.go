@@ -261,7 +261,7 @@ var enchantGemContext = regexp.MustCompile(`(?i)\b(?:best|better|good|great|whic
 // "which gem for my helm", "does my chest have a socket". A gem bag is a bag question.
 func enchantGemAsk(text string) bool {
 	text = gemBag.ReplaceAllString(text, " ")
-	return enchantGemWord.MatchString(text) && enchantGemContext.MatchString(text)
+	return (enchantGemWord.MatchString(text) || enchantShortAsk(text)) && enchantGemContext.MatchString(text)
 }
 
 // gemBag is a gem bag, a bag question and no gem question.
@@ -271,6 +271,17 @@ var gemBag = regexp.MustCompile(`(?i)\bgem bags?\b`)
 const enchantGemFact = "Enchants and gems: the game data holds no enchant effect (no stat or amount an enchant gives), no weapon type an enchant fits and no ranking of enchants, " +
 	"and no gem item, gem color, socket or socket bonus. Say so; name no enchant as best, no enchant stat or amount and no gem from memory, and rate none against another. " +
 	"What it does hold is each Enchanting formula as a recipe (its learn skill, where it is learned and its materials); the slot of a formula is the word after \"Enchant\" in its name (Enchant Chest - ..., Enchant Boots - ...), and a slot no formula is named for has no Enchanting formula in the data; an enchant on a worn item is left out of that item's stats."
+
+// engravingRuneAsk is a question about the engraving runes of Season of Discovery ("Rune of Aegis", "an engraving rune", "how many runes can I have"). A mage's Rune of Teleportation and Rune of Portals are spell
+// reagents (the class reagent line's), and a Runed rod, Runecloth or an Ulduar rune is none of them.
+var engravingRuneAsk = regexp.MustCompile(`(?i)\bengrav\w*|\bruneslots?\b|\brunes? slots?\b|\b(?:season of discovery|sod)\b.{0,40}\brunes?\b|\brunes?\b.{0,40}\b(?:season of discovery|sod)\b|\brune of (?:the |an? )?[a-z][a-z' ]+|\b(?:how many|which|what|where)\b.{0,30}\brunes\b|\bwhat is an? (?:\w+ )?rune\b`)
+
+// mageRuneAsk is a mage's reagent rune: Rune of Teleportation and Rune of Portals.
+var mageRuneAsk = regexp.MustCompile(`(?i)\brunes? of (?:teleportation|portals?)(?:\b[^:]|\b$)`)
+
+// engravingRuneFact says what the data holds of an engraving rune.
+const engravingRuneFact = "Engraving runes: the game data holds each rune (Rune of Aegis, Rune of Fortune and the like) as an item row with its required level, binding and vendor price, and holds no engraving rule, rune slot, limit on how many a " +
+	"character may have, ability or effect for one, no class that may use one and no teacher or source beyond a vendor row. Say so; name no rune's ability, slot, class or source from memory. The model may read a guide page for the rest."
 
 // armorKitEffectAsk is a question about what an armor kit gives or which one is best, not how to make or buy one: the armor it adds, what it fits, whether it stacks or replaces.
 var armorKitEffectAsk = regexp.MustCompile(`(?i)\barmou?r kits?\b[^.?!]{0,60}\b(?:best|better|worse|worth|gives?|giving|adds?|bonus(?:es)?|effects?|stats?|stack\w*|replace\w*|overwrit\w*|apply|applies|applied|applying|work|works|permanent\w*|last|lasts|upgrade\w*|most|more|biggest|highest|enough|useful|which slots?|all (?:items|slots)|armou?r)\b|\b(?:best|better|worth|most|biggest|highest)\b[^.?!]{0,40}\barmou?r kits?\b|\bwhat does (?:an? |the )?(?:[a-z]+ )?armou?r kits? (?:do|give|add)\b|\barmou?r kits?\b[^.?!]{0,40}\b(?:can i (?:put|use|apply)|(?:on|onto|for) (?:my|a|an|the|every|all|any)\b|go(?:es)? on)|\bcan i (?:put|use|apply)\b[^.?!]{0,20}\barmou?r kits?\b|\bwhich armou?r kits?\b[^.?!]{0,30}\b(?:for|use|gives?|adds?)\b`)
@@ -1102,6 +1113,9 @@ func LimitFacts(text string) string {
 	}
 	if enchantGemAsk(text) {
 		out = append(out, enchantGemFact)
+	}
+	if engravingRuneAsk.MatchString(mageRuneAsk.ReplaceAllString(text, " ")) {
+		out = append(out, engravingRuneFact)
 	}
 	if !deathQuestion(text) && zoneLevelQuestion(instanceWord.ReplaceAllString(portalSpellCity.ReplaceAllString(text, " "), " ")) { // where a ghost wakes is the death line's, no zone's level // a dungeon named is no zone: its level range is in instances
 		out = append(out, zoneLevelFact)
