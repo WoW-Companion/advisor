@@ -33,7 +33,7 @@ func GuideLookup(text string) bool {
 		return true
 	}
 	text = currentText(text)
-	if levelRouteQuestion(text) || limitGuideQuestion(text) || DisenchantSkillAsked(text) || ResistanceGearAsked(text) || ammoVendorAsk(text) || gatherGuideQuestion(text) || summonAsk.MatchString(text) || summonPeopleAsk.MatchString(text) || worldBossAsk.MatchString(text) || resurrectWhoAsk.MatchString(text) || effectGuideAsk(text) {
+	if levelRouteQuestion(text) || limitGuideQuestion(text) || DisenchantSkillAsked(text) || ResistanceGearAsked(text) || ammoVendorAsk(text) || gatherGuideQuestion(text) || summonAsk.MatchString(text) || summonPeopleAsk.MatchString(text) || worldBossAsk.MatchString(text) || resurrectWhoAsk.MatchString(text) || effectGuideAsk(text) || xpGuideAsk(text) {
 		return true
 	}
 	for _, re := range guideLookupRE {

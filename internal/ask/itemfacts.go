@@ -674,7 +674,10 @@ const respecCostAsk = `\b(?:reset\w*|unlearn\w*|retrain\w*|refund\w*|reallocat\w
 var auctionAsk = regexp.MustCompile(`(?i)\b(auction|auctions|auction house|auction houses|ah)\b.*\b(takes?|percent\w*|charg\w+|commission|keeps?|deposits?|fees?|cuts?|taxe?s?|durations?|hours?|how long|listing|listings|limits?|max\w*|price|prices|worth|cost|much|many|expire\w*|sell|sells|selling|sold|list|post\w*|refund\w*|cancel\w*|share\w*|neutral|both factions?|opposite faction|profit\w*|margin|undercut\w*|bid|bids|buyout)\b|\b(takes?|percent\w*|charg\w+|commission|deposits?|fees?|cuts?|taxe?s?|durations?|hours?|how long|listing|listings|limits?|max\w*|price|prices|worth|cost|much|many|expire\w*|sell|sells|selling|sold|list|post\w*|refund\w*|cancel\w*|share\w*|neutral|profit\w*|margin|undercut\w*|bid|bids|buyout)\b.*\b(auction|auctions|auction house|auction houses|ah)\b|\bbuy ?outs?\b|\b(?:starting|minimum|min) bids?\b|\bdeposits?\b[^.?!]{0,40}\b(?:refund\w*|returned?|get back|forfeit\w*)\b|\b(?:refund\w*|get back)\b[^.?!]{0,30}\bdeposits?\b|\b(?:auction houses?|ah)\b[^.?!]{0,40}\b(?:booty bay|gadgetzan|everlook|ratchet|goblin|neutral|anywhere|any (?:city|town|capital)|every (?:city|town|capital)|all (?:cities|towns|capitals)|other (?:cities|towns|capitals))\b|\b(?:booty bay|gadgetzan|everlook|ratchet|goblin|neutral)\b[^.?!]{0,40}\b(?:auction houses?|ah)\b`)
 
 // xpLevelAsk is a question about the experience a level needs or a kill gives: the points to the next level or to a level, the total, the bar, how long the leveling takes. A quest's XP and rested XP have their own lines.
-var xpLevelAsk = regexp.MustCompile(`(?i)\b(?:xp|exp|experience)\b[^.?!]{0,40}\b(?:needed|required|requirements?|to (?:reach|get to|hit|ding|level|go|make)|per level|each level|every level|(?:a|the next|next|this) level|bar|totals?|table|curve|formula|takes?|from (?:level )?\d+|for (?:level )?\d+|to (?:level )?\d+|per (?:kill|mob|creature|monster|hour))\b|\b(?:how much|how many|what(?:'s| is)(?: the)?)\b[^.?!]{0,30}\b(?:xp|exp|experience)\b[^.?!]{0,40}\b(?:level|lvl|ding|\d{1,2})\b|\b(?:xp|exp|experience) (?:points? )?(?:per|until|till|for each) (?:level|kill|mob|creature|monster)\b|\b(?:xp|exp|experience) (?:needed|required)\b|\bhow long\b[^.?!]{0,30}\b(?:level|leveling|levelling)\b[^.?!]{0,30}\b(?:from|to|1 to|up to)\b[^.?!]{0,15}\b\d{1,2}\b`)
+var xpLevelAsk = regexp.MustCompile(`(?i)\b(?:xp|exp|experience)\b[^.?!]{0,40}\b(?:needed|required|requirements?|to (?:reach|get to|hit|ding|level|go|make)|per level|each level|every level|(?:a|the next|next|this) level|bar|totals?|table|curve|formula|takes?|from (?:level )?\d+|for (?:level )?\d+|to (?:level )?\d+|per (?:kill|mob|creature|monster|hour))\b|\b(?:how much|how many|what(?:'s| is)(?: the)?)\b[^.?!]{0,30}\b(?:xp|exp|experience)\b[^.?!]{0,40}\b(?:level|lvl|ding|\d{1,2})\b|\b(?:xp|exp|experience) (?:points? )?(?:per|until|till|for each) (?:level|kill|mob|creature|monster)\b|\b(?:xp|exp|experience) (?:needed|required)\b|\bhow long\b[^.?!]{0,30}\b(?:level|leveling|levelling)\b[^.?!]{0,30}\b(?:from|to|1 to|up to)\b[^.?!]{0,15}\b\d{1,2}\b|` +
+	`\bhow (?:many|much)\b[^.?!]{0,20}\b(?:kills?|mobs?|monsters?|creatures?)\b[^.?!]{0,30}\b(?:until|to|before|till|for|needed|more)\b[^.?!]{0,15}\b(?:level|lvl|ding|next level)\w*\b|` +
+	`\b(?:percent\w*|%)[^.?!]{0,25}\b(?:next level|level up|levell?ing|ding|level)\b|\bhow close\b[^.?!]{0,25}\b(?:level\w*|ding|next level)\b|` +
+	`\b(?:what(?:'s| is)|show|tell me|check) my (?:current )?(?:xp|exp|experience)\b`)
 
 // xpLevelNot is an experience question with its own answer: rested XP, a quest's XP.
 var xpLevelNot = regexp.MustCompile(`(?i)\brested\b|\bquests?\b|\bhonou?r\b|\breputation\b|\bprofession\b|\bskill\b`)
@@ -974,6 +977,9 @@ func LimitFacts(text string) string {
 		}
 		if tp.about == stackSizeAsk && buybackWords.MatchString(text) {
 			continue // how many items a vendor buys back is the vendor line's
+		}
+		if tp.about == restedAsk && xpAsked(text) {
+			continue // a creature's level above the character's ("bonus XP") is the gray level and kill XP line's, no rested XP question
 		}
 		if tp.about == xpLevelAsk && xpLevelNot.MatchString(text) {
 			continue // rested XP, a quest's XP and the like have their own lines
