@@ -299,7 +299,7 @@ const raceNames = `(?:humans?|orcs?|dwarf|dwarves|dwarven|gnomes?|trolls?|tauren
 var racialAsk = regexp.MustCompile(`(?i)\bracials?\b|\b(race|races)\b.{0,25}\b(bonus|bonuses|traits?|abilit(y|ies)|passives?|perks?|advantages?)\b|\b(blood fury|berserking|war stomp|stoneform|shadowmeld|will of the forsaken|cannibalize|escape artist|expansive mind|cultivation|engineering specialization|beast slaying|wisp spirit|gun specialization|bow specialization|throwing specialization)\b|\b(blood fury|berserking|war stomp|stoneform|shadowmeld|will of the forsaken|cannibalize|escape artist|expansive mind|cultivation|engineering specialization|beast slaying|wisp spirit|gun specialization|bow specialization|throwing specialization|sword specialization|mace specialization|axe specialization|frost resistance|nature resistance|shadow resistance|fire resistance|underwater breathing|the human spirit|hardiness|regeneration|perception|diplomacy|quickness|endurance)\b.{0,40}\b(humans?|orcs?|dwarf|dwarves|gnomes?|trolls?|tauren|taurens|undead|forsaken|night ?elf|night ?elves)\b|\b(humans?|orcs?|dwarf|dwarves|gnomes?|trolls?|tauren|taurens|undead|forsaken|night ?elf|night ?elves)\b.{0,40}\b(blood fury|berserking|war stomp|stoneform|shadowmeld|will of the forsaken|cannibalize|escape artist|expansive mind|cultivation|engineering specialization|beast slaying|wisp spirit|gun specialization|bow specialization|throwing specialization|sword specialization|mace specialization|axe specialization|frost resistance|nature resistance|shadow resistance|fire resistance|underwater breathing|the human spirit|hardiness|regeneration|perception|diplomacy|quickness|endurance)\b` +
 	`|\b(?:humans?|orcs?|dwarf|dwarves|dwarven|gnomes?|trolls?|tauren|taurens|undead|forsaken|night ?elf|night ?elves)\b.{0,30}\b(?:bonus(?:es)?|racials?|passives?|perks?)\b` +
 	`|\b(?:fear ward|desperate prayer|elune'?s grace|starshards|hex of weakness|shadowguard|touch of weakness|devouring plague|the human spirit|diplomacy)\b|(?-i:\bPerception\b)` +
-	`|\b(?:underwater breathing|every man for himself|hardiness)\b|\b(?:at|on|from) character creation\b|\bstarting (?:bonus(?:es)?|racials?|abilit(?:y|ies)|traits?|perks?)\b` +
+	`|\b(?:underwater breathing|every man for himself|hardiness)\b|\b(?:undead|forsaken)\b[^.?!]{0,25}\bbreath\w*\b|\bbreath\w*\b[^.?!]{0,25}\b(?:undead|forsaken)\b|\b(?:at|on|from) character creation\b|\bstarting (?:bonus(?:es)?|racials?|abilit(?:y|ies)|traits?|perks?)\b` +
 	`|\b` + raceNames + `\b[^.?!]{0,25}\b(?:get|gets|have|has|receive\w*|regenerat\w*|resist\w*)\b[^.?!]{0,30}\b(?:bonus(?:es)?|resist\w*|stun|fear|health|swords?|axes?|maces?|guns?|bows?|engineering|mining|herbalism|fishing|skinning|enchanting|alchemy|cooking|first aid|lockpicking|skill|faster)\b` +
 	`|\b` + raceNames + `\b[^.?!]{0,25}\b(?:get|gets|have|has|receive\w*|resist\w*|start\w* with)\b[^.?!]{0,40}\b(?:stealth|roots?|escape|attack speed|haste|speed buff|intellect|strength|stamina|agility|spirit|mana|heals?|healing|poison|disease|frost|fire|nature|shadow|arcane|passives?|racial abilit\w+|abilit(?:y|ies))\b` +
 	`|\b(?:what|which)\b[^.?!]{0,12}\b(?:do|does|will|can)\b[^.?!]{0,12}\b` + raceNames + `\b[^.?!]{0,12}\b(?:get|gets|have|has)\b[^.?!]{0,12}\bfor (?:a |an |the )?(?:warriors?|paladins?|hunters?|rogues?|priests?|shamans?|mages?|warlocks?|druids?)\b` +
@@ -474,8 +474,7 @@ var limitTopics = []struct {
 	{heroicAccessAsk, heroicAccessFact},
 	{difficultyAsk,
 		"Dungeon difficulty and modes: the game data holds no difficulty rating, heroic or hard mode, and no gear or level recommendation beyond a dungeon's minimum and maximum level; an extra mode of a map in it is an alternate set of encounters with an id, not a named difficulty. Say so; call no dungeon heroic, easy or hard from memory. What it does hold is a dungeon's level range and group size."},
-	{rolesAsk,
-		"Group roles and threat: the game data holds no tank, healer or damage count for any dungeon or raid (instances has a group size and a level range only), no role flag on a spec, and no threat, aggro or taunt value. Say so; give no group composition or threat figure from memory. The advisor's own tables hold which talent trees fit a tank, a healer or a damage dealer and which stats each role weighs; use those for a spec or role question."},
+	{rolesAsk, rolesFact},
 	{reagentAsk,
 		"Class reagents, soul shards, totems and rituals: the game data holds no spell reagent table (recipe_reagents lists profession recipes only), no soul shard rule (how many a spell uses, how they are gained, kept or limited), no Soulstone or Healthstone size, duration or cooldown, and no totem or ritual row (class_spells has a spell's name, rank and level, and no effect, duration, range, cost, reagent, cooldown or number of players a ritual needs). Say so; give no reagent, shard count, totem effect or ritual rule from memory. What the data does hold is a spell's name, rank and level, and a reagent or stone item's binding and vendor price."},
 	{petAsk,
@@ -775,6 +774,9 @@ var (
 	rolesAsk = regexp.MustCompile(`(?i)\b(?:how many|number of|ratio of|enough|composition|comp|setup)\b.{0,50}\b(?:tanks?|healers?|dps|damage dealers?)\b|\b(?:tanks?|healers?|dps|damage dealers?)\b.{0,50}\b(?:how many|number of|composition|ratio|enough)\b|\b(?:need|needs|needed|require\w*|bring)\b.{0,30}\b(?:tanks?|healers?|dps|damage dealers?)\b.{0,40}\b(?:dungeons?|raids?|instances?|groups?|part(?:y|ies)|` + instanceNames + `)\b|\b(?:group|party|raid) (?:composition|comp|setup|makeup|roles?)\b|\b(?:threat|aggro)\b.{0,40}\b(?:how much|numbers?|table|per second|tps|multipliers?|modifiers?|generat\w*|cap|limit|\d)|` + groupMakeupRE)
 )
 
+// rolesFact says the data holds no group composition, role flag or threat value.
+const rolesFact = "Group roles and threat: the game data holds no tank, healer or damage count for any dungeon or raid (instances has a group size and a level range only), no role flag on a spec, and no threat, aggro or taunt value. Say so; give no group composition or threat figure from memory. The advisor's own tables hold which talent trees fit a tank, a healer or a damage dealer and which stats each role weighs; use those for a spec or role question."
+
 // weatherAsk is a question about weather or the time of day in the game world.
 var weatherAsk = regexp.MustCompile(`(?i)\b(weather|rain|raining|snowing|foggy|day[ /-]?(and )?night|night ?time|day ?time|sunrise|sunsets?|time of day|(at|during|in) the (night|day)|(only|spawns?|appears?|comes? out) (at|during) (night|day))\b`)
 
@@ -1034,7 +1036,7 @@ func LimitFacts(text string) string {
 	if zoneOrderQuestion(text) && !deathQuestion(text) {
 		out = append(out, zoneOrderFact)
 	}
-	if deathQuestion(text) {
+	if deathQuestion(text) && !corpseLootAsk.MatchString(text) { // how long a corpse can be looted is the tagging and loot rights line's, no death rule
 		out = append(out, deathFact)
 	}
 	if zoneSideAsk.MatchString(text) && learn.ZoneIn(text) && !zoneTerritoryAsk.MatchString(text) {
@@ -1046,7 +1048,7 @@ func LimitFacts(text string) string {
 	if ridingMoreAsk(text) && !slices.Contains(out, ridingFact) {
 		out = append(out, ridingFact)
 	}
-	return strings.Join(out, "\n")
+	return strings.Join(worldMechanicFacts(text, out), "\n")
 }
 
 // rareAsk is a question about a rare spawn or a named elite: where it stands or how to find it, its level and strength, whether a group is needed, its faction, whether a creature is a rare or
