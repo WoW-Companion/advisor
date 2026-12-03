@@ -48,10 +48,11 @@ var (
 		`\b(?:what|which)\b[^.?!]{0,20}\b(?:cures?|abolish|removes?)\b[^.?!]{0,20}\b(?:curses?|poisons?|diseases?|magic)\b|\bcancel\w*\b[^.?!]{0,15}\bbuffs?\b|\bbuffs?\b[^.?!]{0,20}\bcancel\w*\b`)
 
 	// effectCCAsk is a question about crowd control: the term, diminishing returns, or one of its effects asked of a target or of a class.
-	effectCCWord  = regexp.MustCompile(`(?i)\b(?:stuns?|stunned|fears?|feared|roots?|rooted|silence[sd]?|incapacitat\w+|polymorph\w*|sheep\w*|sap|sapped|banish\w*|hibernate|disorient\w*|mind control\w*)\b`)
-	effectCCFrame = regexp.MustCompile(`(?i)\b(?:share|shared|sharing|immune|immunity|immunities|breaks?|categor\w+|which|what|who|list|classes? (?:have|has|can)|can (?:i|a|an|you|my|we)|do(?:es)? (?:i|a|an|you|my))\b`)
-	effectCCNot   = regexp.MustCompile(`(?i)\b(?:enchant\w*|gear|trinkets?|items?|armou?r|resist\w*)\b`) // a stun resistance enchant or an item that frees a player from a fear is no crowd control question
-	effectCCAsk   = regexp.MustCompile(`(?i)\bcrowd[- ]?control\b|\bcc\b|\bdiminish\w*|\bdrs?\b|\bcc[- ]?(?:chain\w*|break\w*)\b|\bhard cc\b`)
+	effectCCWord     = regexp.MustCompile(`(?i)\b(?:stuns?|stunned|fears?|feared|roots?|rooted|silence[sd]?|incapacitat\w+|polymorph\w*|sheep\w*|sap|sapped|banish\w*|hibernate|disorient\w*|mind control\w*)\b`)
+	effectCCFrame    = regexp.MustCompile(`(?i)\b(?:share|shared|sharing|immune|immunity|immunities|breaks?|categor\w+|which|what|who|list|classes? (?:have|has|can)|can (?:i|a|an|you|my|we)|do(?:es)? (?:i|a|an|you|my))\b`)
+	effectCCNot      = regexp.MustCompile(`(?i)\b(?:enchant\w*|gear|trinkets?|items?|armou?r|resist\w*)\b`) // a stun resistance enchant or an item that frees a player from a fear is no crowd control question
+	effectCCExplicit = regexp.MustCompile(`(?i)\bcrowd[- ]?control\b|\bcc\b|\bhard cc\b`)
+	effectCCAsk      = regexp.MustCompile(`(?i)\bcrowd[- ]?control\b|\bcc\b|\bdiminish\w*|\bdrs?\b|\bcc[- ]?(?:chain\w*|break\w*)\b|\bhard cc\b`)
 
 	// effectSchoolAsk is a question about spell schools or what a school is for a spell.
 	effectSchoolAsk = regexp.MustCompile(`(?i)\bspell schools?\b|\bschools? of magic\b|\bmagic schools?\b|\b(?:what|which) school\b|\bschool (?:is|does|of)\b|\bwhich (?:schools?|damage types?)\b|\bdamage (?:school|type)s?\b|` +
@@ -110,7 +111,7 @@ func effectKinds(text string) []effectKind {
 	if (effectDispelAsk.MatchString(text) || effectDispelType(text)) && !(level && !effectDispelVerb.MatchString(dispelMagicSpell.ReplaceAllString(text, " "))) {
 		out = append(out, effectDispel)
 	}
-	if effectCCAsk.MatchString(text) || effectCCWord.MatchString(text) && effectCCFrame.MatchString(text) && !level && !leave && !effectCCNot.MatchString(text) {
+	if (effectCCAsk.MatchString(text) || effectCCWord.MatchString(text) && effectCCFrame.MatchString(text) && !level && !leave && !effectCCNot.MatchString(text)) && !(mitigationAsked(text) && !effectCCExplicit.MatchString(text)) { // dodging while stunned, or diminishing returns on dodge, is the mitigation line's
 		out = append(out, effectCrowdControl)
 	}
 	if effectSchoolAsk.MatchString(text) && !(ResistanceGearAsked(text) && !strings.Contains(strings.ToLower(text), "school")) {

@@ -450,6 +450,7 @@ var limitTopics = []struct {
 	{languageAsk, languageFact},
 	{weaponRankAsk, weaponRankFact},
 	{combatRatingAsk, combatRatingFact},
+	{mitigationAsk, mitigationFact},
 	{racialAsk,
 		"Racial traits: the game data holds no race table, no racial ability or passive, no weapon skill, profession skill or resistance bonus by race, and no race requirement on a spell or item; the advisor knows only the race and faction the capture reports. Say so; give no racial ability, bonus or percentage from memory. A priest's racial spells (Fear Ward, Desperate Prayer, Feedback, Chastise, Elune's Grace, Starshards, Hex of Weakness, Shadowguard, Touch of Weakness, Devouring Plague) are in class_spells as plain priest rows with a level and no race: the row does not say which race may learn it. Give no race for one and no weapon-skill, resistance or profession bonus of a race from memory; when asked which race suits a class, rest no answer on a racial figure from memory."},
 	{regexp.MustCompile(`(?i)\b(bankers?|auctioneers?|mail ?box(?:es)?|innkeepers?|stable ?masters?|battlemasters?|barbers?|portals?|teleport(?:s|ation)? trainers?)\b|\b(where|find|nearest|closest|locat\w+|which)\b.{0,40}\b(bank|auction house|ah|inn|mail ?box|stables?)\b|\b(bank|auction house|ah|inn|mail ?box)\b.{0,30}\b(in|at|of)\b.{0,15}\b(orgrimmar|undercity|thunder bluff|stormwind|ironforge|darnassus|silvermoon|exodar|capital|capitals|city|cities)\b|\b(nearest|closest)\b[^.?!]{0,20}\b(capital|major city|city|cities)\b|\b(?:which|what) (?:capital|city)\b[^.?!]{0,30}\b(?:closest|nearest|near)\b|\bneutral (auction|ah|city|cities|goblin|town)\w*\b|\bpost ?office\b|\b(?:is|are) there\b[^.?!]{0,15}\b(?:inns?|innkeepers?|banks?|bankers?|auction houses?|mail ?box(?:es)?|stable ?masters?|stables)\b|\b(?:what|which) (?:inn|innkeeper)\b|\b(?:inns?|innkeepers?)\b[^.?!]{0,30}\b(?:closest|nearest|near|next to)\b`),
@@ -935,6 +936,12 @@ func LimitFacts(text string) string {
 		}
 		if tp.about == combatRatingAsk && !combatRatingAsk.MatchString(combatRatingNot.ReplaceAllString(text, " ")) {
 			continue // a talent named for resilience is a talent, no rating
+		}
+		if tp.about == mitigationAsk && !mitigationAsked(text) {
+			continue // an armor type, a kit, a gear question for crit or a resistance is no mitigation question
+		}
+		if tp.about == raceClassAccessAsk && mitigationAsked(text) {
+			continue // which classes can block, parry or dodge is the mitigation line's, no race and class pairing
 		}
 		if tp.about == stackSizeAsk && combatRatingAsk.MatchString(text) {
 			continue // to stack hit or crit is a stat question, no item stack
