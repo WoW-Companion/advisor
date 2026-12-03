@@ -130,7 +130,8 @@ func SpellFacts(c character.Character, ds store.DataStore, text string) string {
 	if trainerNPCLevelAsk.MatchString(text) {
 		out = append(out, trainerNPCFact)
 	}
-	levelsAsk, spellAsk := trainerLevelsAsk.MatchString(text), spellLevelAsk.MatchString(text)
+	// A class quest that teaches a spell ("how do I get Tame Beast") is a question about when the class has the spell too.
+	levelsAsk, spellAsk := trainerLevelsAsk.MatchString(text), spellLevelAsk.MatchString(text) || classQuestAsk.MatchString(text)
 	lv := askedLevel(text)
 	if !levelsAsk && !spellAsk && lv == 0 {
 		return strings.Join(out, "\n")
