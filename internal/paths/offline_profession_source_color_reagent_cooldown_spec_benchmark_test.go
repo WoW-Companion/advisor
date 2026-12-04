@@ -137,7 +137,7 @@ func TestOfflineBenchmarkProfessionSourceVendorDrop(t *testing.T) {
 // ---- skill-up colours ----
 
 // pcColourWant is the colour bands the recipe row gives, written as the advisor writes them, and the colour at a skill (-1 for none given). A row whose yellow skill is not below its grey skill has no
-// yellow or green band: the advisor says so and the row is a data finding (its thresholds are the dataset's, not the game's).
+// yellow or green band: the advisor says the row is incomplete and names no band, and the row is a data finding (its thresholds are the dataset's, not the game's).
 func pcColourWant(rec store.Row, skill int) (bands, at string, data bool) {
 	learnAt, yellow, grey := num(rec["learn_skill"]), num(rec["yellow_skill"]), num(rec["grey_skill"])
 	green := (yellow + grey) / 2
@@ -147,7 +147,7 @@ func pcColourWant(rec store.Row, skill int) (bands, at string, data bool) {
 	}
 	switch {
 	case yellow >= grey:
-		bands, data = fmt.Sprintf("no yellow or green band; its orange runs from %s%d to %d, grey from %d", about, learnAt, yellow-1, grey), true
+		bands, data = fmt.Sprintf("the row gives yellow at %d and grey at %d, which leaves no yellow or green band", yellow, grey), true
 	case learnAt >= yellow:
 		bands = fmt.Sprintf("no orange band (the row's learn skill %s%d is not below its yellow skill), yellow %d to %d, green %d to %d, grey from %d", about, learnAt, yellow, green-1, green, grey-1, grey)
 	default:
