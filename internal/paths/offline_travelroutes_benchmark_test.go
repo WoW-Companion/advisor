@@ -101,7 +101,7 @@ func TestOfflineBenchmarkTravelBoatsAndZeppelins(t *testing.T) {
 		{"Alliance", "Wetlands", "Dustwallow Marsh", []string{"Boat from Menethil Harbor to Theramore Isle"}, []string{"Zeppelin"}},
 		{"Alliance", "Teldrassil", "Wetlands", []string{"Boat from Rut'theran Village to Auberdine", "boat from Auberdine to Menethil Harbor"}, []string{"Zeppelin"}},
 		{"Alliance", "Wetlands", "Teldrassil", []string{"Boat from Menethil Harbor to Auberdine", "boat from Auberdine to Rut'theran Village"}, []string{"Zeppelin"}},
-		{"Horde", "Wetlands", "Dustwallow Marsh", []string{"zeppelin from Undercity to Grom'gol"}, []string{"Theramore", "Menethil Harbor to"}},
+		{"Horde", "Wetlands", "Dustwallow Marsh", []string{"zeppelin from Undercity to Orgrimmar"}, []string{"Theramore", "Menethil Harbor to"}},
 		{"Horde", "Darkshore", "Wetlands", nil, []string{"Menethil Harbor", "Auberdine to"}},
 	}, trBoatSrc+"; "+trZepSrc, "the boat or zeppelin, or one of the other side's")
 	finish(t, "advice-travel-boats-zeppelins", "Offline travel routes: boats and zeppelins", out)
@@ -115,7 +115,7 @@ func TestOfflineBenchmarkTravelCityLinks(t *testing.T) {
 		{"Alliance", "Darnassus", "Stormwind City", []string{"then Deeprun Tram from Ironforge to Stormwind", "boat from Auberdine to Menethil Harbor"}, []string{"deeprun", "Fly"}},
 		{"Alliance", "Stormwind City", "Darnassus", []string{"Deeprun Tram from Stormwind to Ironforge", "boat from Auberdine to Rut'theran Village"}, []string{"deeprun", "Fly"}},
 		{"Horde", "Orgrimmar", "Undercity", []string{"Zeppelin"}, []string{"Fly", "Boat"}},
-		{"Horde", "Thunder Bluff", "Undercity", []string{"zeppelin from Grom'gol to Undercity"}, []string{"Fly"}},
+		{"Horde", "Thunder Bluff", "Undercity", []string{"zeppelin from Orgrimmar to Undercity"}, []string{"Fly", "Grom'gol"}},
 		{"Alliance", "Stormwind City", "Hellfire Peninsula", []string{"Dark Portal in the Blasted Lands", "step through"}, []string{"Fly"}},
 		{"Horde", "Undercity", "Hellfire Peninsula", []string{"Dark Portal in the Blasted Lands", "step through"}, []string{"Fly"}},
 		{"Alliance", "Hellfire Peninsula", "Stormwind City", []string{"Step through the Dark Portal in Hellfire Peninsula"}, []string{"Fly"}},

@@ -47,10 +47,16 @@ const travelRouteRule = "Travel route: answer from the route above, leg by leg, 
 	"\"learn it when you arrive\" (and the faster route only as what it would give once learned), never as a leg. Name the zones it marks hostile or contested as such. " +
 	"Add no leg, port, zone or time from memory. Zone territory is the advisor's own hand-written list, not game data; teleports, portals and class spells are not in the route."
 
+// travelCorpseWord is a corpse, a body, a ghost, a graveyard or a spirit healer, no place the travel graph holds.
+var travelCorpseWord = regexp.MustCompile(`(?i)\b(?:corpses?|my body|ghosts?|graveyards?|spirit healers?)\b`)
+
 // travelRoute is the route a travel question asks for; ok is false for any other question or when no destination is named.
 func travelRoute(c character.Character, qx *questie.Index, ds store.DataStore, text string) (r route.TravelRoute, ok bool) {
 	if !travelRouteAsk.MatchString(text) && !travelTimesAsk.MatchString(text) {
 		return r, false
+	}
+	if travelCorpseWord.MatchString(text) && deathQuestion(text) {
+		return r, false // the way back to a corpse or from a graveyard is the death line's, which names the zone a ghost runs to: the travel graph holds no corpse, body or graveyard
 	}
 	from, to := travelEnds(text)
 	if to == "" {

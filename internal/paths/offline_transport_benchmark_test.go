@@ -319,7 +319,7 @@ func TestOfflineBenchmarkTravelRoutes(t *testing.T) {
 		out = append(out, benchRow{check, got, ref, routeGuide, resultIf(ok, "the travel step")})
 	}
 	z := travelPlan(t, "Horde", mUC, mBarrens, names, nil)
-	add("Horde, Undercity to the Barrens", z.Travel, "Zeppelin to Grom'gol, then boat to Ratchet: the fastest way the travel list joins them", z.Travel == "Zeppelin to Grom'gol, then boat to Ratchet")
+	add("Horde, Undercity to the Barrens", z.Travel, "Zeppelin to Orgrimmar, then walk or ride to The Barrens: the Orgrimmar zeppelin lands beside Durotar and the Barrens, where the Grom'gol zeppelin and the Booty Bay boat are at opposite ends of Stranglethorn Vale", z.Travel == "Zeppelin to Orgrimmar, then walk or ride to The Barrens")
 	z = travelPlan(t, "Horde", mOrg, mHill, names, nil)
 	add("Horde, Orgrimmar to Hillsbrad Foothills", z.Travel, "Zeppelin to Undercity, then walk or ride to Hillsbrad Foothills", z.Travel == "Zeppelin to Undercity, then walk or ride to Hillsbrad Foothills")
 	z = travelPlan(t, "Alliance", mSW, mDark, names, nil)

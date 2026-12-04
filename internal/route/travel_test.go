@@ -2,6 +2,7 @@ package route
 
 import (
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -263,5 +264,29 @@ func TestNoFlightIsOfferedFromTheOtherSidesMasterWhenOnlyTheRaceNamesTheSide(t *
 	c := character.Character{Race: "Orc", Seen: &character.Observed{Flights: []character.SeenFlight{{NPC: 1, Name: "Alliance Master", Map: 5, Faction: "Alliance", T: 1}}}}
 	if got := c.Seen.FlightsFor(sideName(c)); len(got) != 0 {
 		t.Errorf("an orc was offered the Alliance's flight master: %v", got)
+	}
+}
+
+// TestRouteChargesAnotherPortOfTheSameZone: the boat from Ratchet lands at Booty Bay and the Undercity zeppelin leaves from Grom'gol, the far end of Stranglethorn Vale, so a way that takes both
+// pays a ride across the zone and loses to the zeppelin out of Orgrimmar; a way that stays at one port pays nothing.
+func TestRouteChargesAnotherPortOfTheSameZone(t *testing.T) {
+	g := newGraph(character.Character{Faction: "Horde"})
+	for _, tc := range []struct {
+		from, to, want string
+		minutes        int
+	}{
+		{"The Barrens", "Undercity", "Zeppelin from Orgrimmar to Undercity", 20},
+		{"Thunder Bluff", "Undercity", "Zeppelin from Orgrimmar to Undercity", 30},
+		{"The Barrens", "Stranglethorn Vale", "Boat from Ratchet to Booty Bay", 8},
+		{"Stranglethorn Vale", "Orgrimmar", "Zeppelin from Grom'gol to Orgrimmar", 10},
+	} {
+		legs, m, ok := g.route(tc.from, tc.to, nil)
+		var labels []string
+		for _, l := range legs {
+			labels = append(labels, l.e.label)
+		}
+		if !ok || m != tc.minutes || !slices.Contains(labels, tc.want) {
+			t.Errorf("%s to %s: %v, %d minutes, want %q in %d minutes", tc.from, tc.to, labels, m, tc.want, tc.minutes)
+		}
 	}
 }

@@ -35,9 +35,22 @@ var resurrectWhoAsk = regexp.MustCompile(`(?i)\b(?:which|what|who|any)\b[^.?!]{0
 // resurrectNamedSpell is a resurrection spell asked by its name for a level, which SpellFacts answers with its ranks.
 var resurrectNamedSpell = regexp.MustCompile(`(?i)\b(?:what|which|at what|when)\b[^.?!]{0,20}\blevel\b[^.?!]{0,40}\b(?:resurrection|redemption|ancestral spirit|rebirth|reincarnation)\b`)
 
+// resurrectionSickness is the debuff a spirit healer's resurrection leaves, and spiritHealerRes is the spirit healer resurrecting a player: the word "resurrection" there names no spell of a class,
+// so a question that has only these is no question of which class resurrects, and no question of the level of the priest's Resurrection.
+var (
+	resurrectionSickness = regexp.MustCompile(`(?i)\bres(?:urrection)?\s+sickness\b`)
+	spiritHealerRes      = regexp.MustCompile(`(?i)\bspirit (?:healers?|guides?)\s+(?:resurrect\w*|res|ress|rez|revives?)\b`)
+)
+
+// notResurrectionSpell is the text with resurrection sickness and a spirit healer's resurrection turned into plain words, so that no resurrection spell is read out of them.
+func notResurrectionSpell(text string) string {
+	return spiritHealerRes.ReplaceAllString(resurrectionSickness.ReplaceAllString(text, " death debuff "), " spirit healer ")
+}
+
 // ResurrectionFacts is the line for a question about which classes can resurrect a player: the spell of each class the dataset lists (class_spells) and the levels its ranks are
 // learned at, for the classes the question names (else every class that has one); "" for any other question or without a dataset.
 func ResurrectionFacts(ds store.DataStore, text string) string {
+	text = notResurrectionSpell(text)
 	if ds == nil || !resurrectWhoAsk.MatchString(text) || resurrectNamedSpell.MatchString(text) {
 		return ""
 	}

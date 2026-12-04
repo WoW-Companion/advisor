@@ -399,7 +399,7 @@ func TestOfflineBenchmarkZone2060TravelRoutes(t *testing.T) {
 		{"Alliance", "How do I get from Stormwind City to Darnassus?", []string{"Boat from Menethil Harbor to Auberdine", "Boat from Auberdine to Rut'theran Village"}, []string{"Zeppelin"}, "Tram and Menethil Harbor, boat to Auberdine, boat to Rut'theran Village"},
 		{"Alliance", "How do I get from Darkshore to Wetlands?", []string{"Boat from Auberdine to Menethil Harbor"}, []string{"Zeppelin", "Ratchet"}, "Boat Auberdine - Menethil Harbor"},
 		{"Alliance", "How do I get from Ironforge to Dustwallow Marsh?", []string{"Boat from Menethil Harbor to Theramore Isle"}, []string{"Zeppelin"}, "Boat Menethil Harbor - Theramore Isle"},
-		{"Horde", "How do I get from Darkshore to Wetlands?", []string{"Boat from Ratchet to Booty Bay"}, []string{"Menethil Harbor to Auberdine", "Auberdine to Menethil Harbor"}, "no Alliance boat for the Horde"},
+		{"Horde", "How do I get from Darkshore to Wetlands?", []string{"Zeppelin from Orgrimmar to Undercity"}, []string{"Menethil Harbor to Auberdine", "Auberdine to Menethil Harbor"}, "no Alliance boat for the Horde"},
 		{"Alliance", "How do I get from Orgrimmar to Stranglethorn Vale?", []string{"Boat from Ratchet to Booty Bay"}, []string{"Zeppelin"}, "no Horde zeppelin for the Alliance"},
 	}
 	ds := tsStore()
