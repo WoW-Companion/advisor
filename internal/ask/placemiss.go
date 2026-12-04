@@ -72,7 +72,7 @@ func placeKnown(ds store.DataStore, qx *questie.Index, name string) bool {
 	}
 	if rows, err := ds.SearchName("ui_maps", name, 5); err == nil {
 		for _, r := range rows {
-			if n := rowString(r, "name"); strings.EqualFold(n, name) || strings.EqualFold(n, name+" City") { // a player says "Stormwind", the map is "Stormwind City"
+			if n := rowString(r, "name"); strings.EqualFold(n, name) || strings.EqualFold(n, name+" City") || strings.EqualFold(n, "The "+name) { // a player says "Stormwind", the map is "Stormwind City"
 				return true
 			}
 		}
