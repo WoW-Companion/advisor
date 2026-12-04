@@ -24,9 +24,12 @@ type Spot struct {
 	MaxLevel *int
 	// InRange is true when the level range is known and overlaps the character's level window.
 	InRange bool
-	// Zone is empty when unknown; ZoneSource then is too.
+	// Zone is empty when unknown; ZoneSource then is too. An ore or herb node's Zone lists the zones the dataset's gathering_nodes
+	// reports it in, the most reported first.
 	Zone       string
 	ZoneSource string
+	// Skill is "Mining 65" or "Herbalism 1" for an object that is an ore or herb node the dataset's gathering_nodes holds; empty otherwise.
+	Skill string
 	// Chance is 100 * drops / kills over the source's loot windows; nil when kills is zero or
 	// unrecorded.
 	Chance *float64
@@ -89,6 +92,9 @@ func Spots(c character.Character, ds store.DataStore, itemID int64) []Spot {
 			p := 100 * float64(s.Drops) / float64(s.Kills)
 			s.Chance = &p
 		}
+		if s.Kind == "object" {
+			nodeOf(ds, s)
+		}
 		if s.Kind == "creature" {
 			if n, err := ds.Get("npcs", s.ID); err == nil {
 				s.Name = str(n["name"])
@@ -130,6 +136,59 @@ func Spots(c character.Character, ds store.DataStore, itemID int64) []Spot {
 		return a.ID < b.ID
 	})
 	return res
+}
+
+// maxNodeZones is how many zones a node's line lists; the rest are counted.
+const maxNodeZones = 5
+
+// nodeOf names an ore or herb node and lists its zones and the skill it needs, from gathering_nodes (Mining and Herbalism nodes the loot windows
+// saw): the loot rows say only "object 1731", and the npcs table holds no objects. A row with no skill is a localized or partial row and is left out,
+// as the gathering answers leave it out. A node the table lacks keeps no name, zone or skill.
+func nodeOf(ds store.DataStore, s *Spot) {
+	rows, err := ds.Filter("gathering_nodes", store.Range{Column: "node_id", Min: s.ID, Max: s.ID})
+	if err != nil {
+		return
+	}
+	reports := map[string]int64{}
+	var zones []string
+	skill := int64(0)
+	for _, r := range rows {
+		sk := i64(r["skill_required"])
+		if sk <= 0 || str(r["name"]) == "" {
+			continue
+		}
+		if s.Name == "" {
+			s.Name = str(r["name"])
+		}
+		if prof := str(r["profession"]); s.Skill == "" && prof != "" {
+			s.Skill = prof
+		}
+		if skill == 0 || sk < skill {
+			skill = sk
+		}
+		if z := str(r["zone_name"]); z != "" {
+			if _, seen := reports[z]; !seen {
+				zones = append(zones, z)
+			}
+			reports[z] += i64(r["reporters"]) + 1
+		}
+	}
+	if s.Name == "" {
+		return
+	}
+	if s.Skill != "" {
+		s.Skill += " " + itoa(skill)
+	}
+	sort.SliceStable(zones, func(i, j int) bool {
+		return reports[zones[i]] > reports[zones[j]] || reports[zones[i]] == reports[zones[j]] && zones[i] < zones[j]
+	})
+	if len(zones) > maxNodeZones {
+		more := len(zones) - maxNodeZones
+		zones = append(zones[:maxNodeZones], "and "+itoa(int64(more))+" more")
+	}
+	if len(zones) > 0 {
+		s.Zone, s.ZoneSource = strings.Join(zones, ", "), "gathering_nodes"
+	}
 }
 
 // Crafted is true when the dataset lists a crafting source for the item, which profession_plan

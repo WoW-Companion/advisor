@@ -9,10 +9,16 @@ import (
 	"github.com/WoW-Companion/advisor/internal/vendors"
 )
 
+// noYields says what no drop row can rule out: the loot windows hold creature and object drops and gathered nodes, not skinning, disenchanting or prospecting, so an item
+// those give has no spot here though the game has one.
+const noYields = "The dataset holds no skinning, disenchanting or prospecting yields, so an item those give shows no source here.\n"
+
 func itoa(n int64) string { return strconv.FormatInt(n, 10) }
 
 func levels(s Spot) string {
 	switch {
+	case s.Skill != "":
+		return "needs " + s.Skill + " skill"
 	case s.MinLevel != nil && s.MaxLevel != nil && *s.MinLevel != *s.MaxLevel:
 		return fmt.Sprintf("level %d-%d", *s.MinLevel, *s.MaxLevel)
 	case s.MinLevel != nil:
@@ -29,10 +35,10 @@ func Render(item string, spots []Spot, crafted bool, limit int) string {
 	fmt.Fprintf(&b, "Farm spots for %s\n", item)
 	if len(spots) == 0 {
 		if crafted {
-			b.WriteString("No creature or object drops it in the dataset: it is crafted, see profession_plan.\n")
+			b.WriteString("No creature or object drops it in the dataset: it is crafted, see profession_plan.\n" + noYields)
 			return b.String()
 		}
-		b.WriteString("No creature or object drops it in the dataset.\n")
+		b.WriteString("No creature or object drops it in the dataset.\n" + noYields)
 	}
 	for i, s := range spots {
 		if i == limit {

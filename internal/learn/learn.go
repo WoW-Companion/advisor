@@ -216,8 +216,17 @@ func where(w Way) string {
 // trainers lists the trainers of the profession that teach the recipe, for the character's faction.
 func (f *finder) trainers(prof string, spell int64, from string, need int64) []Way {
 	teach := map[int64]bool{}
+	cost := map[int64]int64{} // what each trainer charges for the recipe, from trainer_spells (null unless two installs agree)
+	var lowest int64
 	for _, r := range rows(f.ds, "trainer_spells", "spell_id", spell) {
-		teach[i64(r["npc_id"])] = true
+		id := i64(r["npc_id"])
+		teach[id] = true
+		if c := i64(r["cost_copper"]); c > 0 {
+			cost[id] = c
+			if lowest == 0 || c < lowest {
+				lowest = c
+			}
+		}
 	}
 	all, _ := f.ds.Filter("trainers", store.Range{Column: "profession", Min: prof, Max: prof})
 	var out []Way
@@ -259,6 +268,12 @@ func (f *finder) trainers(prof string, spell int64, from string, need int64) []W
 			continue
 		}
 		f.rank(&w, cont)
+		// the trainer's own price, else the lowest any trainer of it showed (a price two installs agree on across the profession's trainers)
+		if c := cost[id]; c > 0 {
+			w.Price = vendors.Money(c)
+		} else if lowest > 0 && teach[id] {
+			w.Price = vendors.Money(lowest)
+		}
 		out = append(out, w)
 	}
 	if len(out) == 0 || len(teach) == 0 {
