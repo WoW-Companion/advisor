@@ -25,7 +25,7 @@ const (
 	mrcRepSrc    = "dataset: no faction, standing, reputation reward or rival row; game: Warcraft Wiki, Reputation (standings and their points) and the faction pages (what each standing unlocks); the Forever guides"
 	mrcClassSrc  = "dataset quests_observed (a few class quests by title and level), no class quest line, prerequisite, giver or reward; game: Warcraft Wiki class quests; the Forever warlock, paladin, hunter and druid guides"
 	mrcKeySrc    = "dataset instances (entrance zone, level range, group size), items (a key's name, binding and required level); no key, attunement or entry quest link; game: Warcraft Wiki, Attunement and Key pages; the Forever dungeon and raid guides"
-	mrcRespecSrc = "dataset: no talent respec fee row; game: the class trainer resets talents for a fee that rises with each reset and falls back after a time (Warcraft Wiki, Talent; the Forever class guides)"
+	mrcRespecSrc = "dataset: no talent respec fee row; game: the class trainer resets talents for a fee that depends on the resets already made (Warcraft Wiki, Talent; the Forever class guides)"
 
 	mrcRide     = "Riding and mounts:"
 	mrcFlight   = "Flight paths:"
