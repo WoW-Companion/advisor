@@ -135,6 +135,7 @@ var groupSizeAsk = regexp.MustCompile(`(?i)\b(?:how many|how big|how large)\b[^.
 	`\bhow many\b[^.?!]{0,10}\b(?:raid (?:groups|parties|subgroups?)|(?:groups|parties|subgroups?)\b[^.?!]{0,20}\braids?)\b|` +
 	`\b(?:\d{1,2}|five|ten|twenty|forty)[- ]?(?:man|men|players?)\b[^.?!]{0,10}\b(?:raids?|dungeons?|instances?)\b|\b(?:raids?|dungeons?|instances?)\b[^.?!]{0,25}\b(?:\d{1,2}|five|ten|twenty|forty)[- ]?(?:man|men|players?)\b|` +
 	`\bhow many (?:players|people)\b[^.?!]{0,15}\b(?:for|to (?:run|do|clear|enter))\b[^.?!]{0,25}\b(?:aq|ahn'?qiraj)\b|` +
+	`\bhow many (?:players|people|persons|members)\b[^.?!]{0,30}\b(?:` + instanceNames + `)\b|\b(?:` + instanceNames + `)\b[^.?!]{0,30}\bhow many (?:players|people|persons|members)\b|` +
 	groupSizeMore)
 
 // groupRaidRule is the words of a question about how a party becomes a raid or who may invite, promote or assist: the data holds no such rule, so a guide page may be read for it.

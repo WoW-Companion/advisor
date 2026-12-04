@@ -224,7 +224,10 @@ var bareHandWords = map[string]*regexp.Regexp{
 var handNamed = regexp.MustCompile(`(?i)\b(?:one|two|1|2)[- ]?h(?:and(?:ed|er)?)?\b`)
 
 // masterAsk is a question about who trains weapon skills or where: a Weapon Master, a weapon trainer, where to train or learn a weapon, what a skill costs.
-var masterAsk = regexp.MustCompile(`(?i)\bweapon (?:masters?|trainers?|training|teachers?)\b|\b(?:where|who|which)\b[^.?!]{0,40}\b(?:train\w*|teach\w*|learn\w*)\b|\b(?:train\w*|learn\w*)\b[^.?!]{0,30}\b(?:from|at|with|by)\b|\b(?:how much|cost|costs|price|gold|silver)\b[^.?!]{0,30}\b(?:train\w*|learn\w*|skills?)\b`)
+var masterAsk = regexp.MustCompile(`(?i)\bweapon (?:masters?|trainers?|training|teachers?)\b|\b(?:where|who|which)\b[^.?!]{0,40}\b(?:train\w*|teach\w*|learn\w*)\b|\b(?:train\w*|learn\w*)\b[^.?!]{0,30}\b(?:from|at|with|by)\b|\b(?:how much|cost|costs|price|gold|silver)\b[^.?!]{0,30}\b(?:train\w*|learn\w*|skills?)\b|` +
+	`\b(?:cheap\w*|expensive|pricey|affordable)\b[^.?!]{0,30}\b(?:train\w*|learn\w*|skills?)\b|\b(?:train\w*|learn\w*)\b[^.?!]{0,30}\b(?:anywhere|somewhere|at all)\b|` +
+	`\b(?:what|which|at what|from what|when)\b[^.?!]{0,20}\b(?:levels?|lvl)\b[^.?!]{0,30}\b(?:train\w*|learn\w*|teach\w*)\b[^.?!]{0,25}\bweapons?\b|` +
+	`\b(?:does|do|can|will|could)\b[^.?!]{0,25}\b(?:class |warrior |paladin |hunter |rogue |priest |shaman |mage |warlock |druid )?trainers?\b[^.?!]{0,25}\b(?:teach\w*|train\w*|sell\w*|offer\w*|give\w*)\b[^.?!]{0,25}\bweapons?\b`)
 
 // capitalCities are the cities a question may name a Weapon Master's city by.
 var capitalCities = []string{"Orgrimmar", "Undercity", "Thunder Bluff", "Stormwind", "Ironforge", "Darnassus"}
@@ -242,15 +245,21 @@ func allMasterFacts(f gear.WeaponSkillFacts, text string) string {
 		if city != "" && !cityIs(m.City, city) {
 			continue
 		}
-		var skills []string
+		var skills, levels []string
 		for i, id := range m.Skills {
 			s := f.Names[id]
 			if i < len(m.Cost) {
 				s += " (" + gear.CostText(m.Cost[i]) + ")"
 			}
 			skills = append(skills, s)
+			if i < len(m.MinLevel) && m.MinLevel[i] > 1 {
+				levels = append(levels, fmt.Sprintf("%s from level %d", f.Names[id], m.MinLevel[i]))
+			}
 		}
 		fmt.Fprintf(&b, "\n  - %s in %s: %s", m.Name, m.Where(), strings.Join(skills, ", "))
+		if len(levels) > 0 {
+			b.WriteString("; character level needed: " + strings.Join(levels, ", "))
+		}
 		n++
 	}
 	if n == 0 {
@@ -318,6 +327,7 @@ func namedMasterFacts(f gear.WeaponSkillFacts, text string, listed []int64) stri
 	}
 	sort.Slice(ids, func(i, j int) bool { return f.Names[ids[i]] < f.Names[ids[j]] })
 	var b strings.Builder
+	b.WriteString(skillCityGap(f, text))
 	if unarmedWords.MatchString(text) && masterAsk.MatchString(text) {
 		b.WriteString("\n- Unarmed: every class starts knowing it and no Weapon Master teaches it (the data's weapon skills list no Unarmed skill and no master for it), so it is no skill to train; give no trainer or cost for it")
 	}
@@ -336,6 +346,60 @@ func namedMasterFacts(f gear.WeaponSkillFacts, text string, listed []int64) stri
 		fmt.Fprintf(&b, "\n- Weapon Masters of the character's faction who teach %s (%s; never the class trainer): %s", f.Names[id], who, strings.Join(parts, "; "))
 	}
 	return b.String()
+}
+
+// skillCityGap is the line for a skill the question names beside a capital whose Weapon Masters of the character's faction teach none of it ("swords in Orgrimmar", asked by the Horde: Hanashi and
+// Sayoc teach no sword): the masters that do teach it are listed with their own cities, and without this line the answer reads as if the named capital taught it. "" when the question names no capital, no
+// skill, or a capital the faction has no master in (masterCityGap says so), or when a master there teaches every skill named.
+func skillCityGap(f gear.WeaponSkillFacts, text string) string {
+	city := questionCity(text)
+	if city == "" || !masterAsk.MatchString(text) {
+		return ""
+	}
+	hasMaster := false
+	for _, m := range f.Masters {
+		hasMaster = hasMaster || cityIs(m.City, city)
+	}
+	if !hasMaster {
+		return ""
+	}
+	var missing, elsewhere []string
+	seen := map[string]bool{}
+	for id, name := range f.Names {
+		re := skillWords[name]
+		if re == nil || !(re.MatchString(text) || bareHandWords[name] != nil && bareHandWords[name].MatchString(text) && !handNamed.MatchString(text)) {
+			continue
+		}
+		ms := f.MastersFor(id)
+		if len(ms) == 0 {
+			continue
+		}
+		here := false
+		var cities []string
+		for _, t := range ms {
+			if cityIs(t.Master.City, city) {
+				here = true
+			} else {
+				cities = append(cities, t.Master.City)
+			}
+		}
+		if here {
+			continue
+		}
+		missing = append(missing, name)
+		for _, c := range cities {
+			if !seen[c] {
+				seen[c] = true
+				elsewhere = append(elsewhere, c)
+			}
+		}
+	}
+	if len(missing) == 0 {
+		return ""
+	}
+	sort.Strings(missing)
+	sort.Strings(elsewhere)
+	return "\n- No Weapon Master of the character's faction in " + city + " teaches " + strings.Join(missing, " or ") + "; the ones who do stand in " + strings.Join(elsewhere, ", ") + ". Name no " + city + " master or price for it."
 }
 
 // dualWieldFact is the line for a question about dual wielding: Dual Wield is a class spell, not a weapon skill, so the Weapon Masters

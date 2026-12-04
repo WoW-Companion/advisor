@@ -287,7 +287,7 @@ var craftCostAsk = regexp.MustCompile(`(?i)\b(?:costs?|prices?|how much|gold|che
 const craftCostFact = "Cost to make: the game data holds no Auction House or market price, so no gold cost, price or profit of a craft can be worked out; it holds the recipe's materials (above) and a vendor price (an item row's buy price) " +
 	"only for an item a vendor sells. Say so; state no gold cost, price or profit from memory, and price only a material a vendor sells."
 
-// itemsNamed are the ids of the items the question names in full: a linked [name], or a run of one to five words that is exactly an item's name (the longest run first,
+// itemsNamed are the ids of the items the question names in full: a linked [name], or a run of one to six words that is exactly an item's name (the longest run first,
 // no word used twice). Reagents are what a question names, so items no recipe takes are dropped later.
 func itemsNamed(ds store.DataStore, text string) []int64 {
 	var ids []int64
@@ -316,7 +316,7 @@ func itemsNamed(ds store.DataStore, text string) []int64 {
 		return !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || r == '\'' || r == '-')
 	})
 	used := make([]bool, len(words))
-	for n := 5; n >= 1; n-- {
+	for n := 6; n >= 1; n-- {
 		for i := 0; i+n <= len(words); i++ {
 			if anyTrue(used[i:i+n]) || n == 1 && len(words[i]) < 5 {
 				continue

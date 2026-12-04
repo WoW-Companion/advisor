@@ -47,14 +47,14 @@ func ItemTooltipFacts(ds store.DataStore, text string) string {
 		}
 		lines = append(lines, line+sameNameNote(ds, row))
 	}
-	// A PvP rank piece named in plain words ("what level is Legionnaire's Mail Cinch") gets its tooltip too: the honor line says the data holds a rank piece's
-	// level, class and binding, and a player seldom links the piece.
+	// A PvP rank piece or a mount named in plain words ("what level is Legionnaire's Mail Cinch", "is the Gray Kodo soulbound") gets its tooltip too: the honor and the riding lines say the data
+	// holds a rank piece's or a mount's level and binding, and a player seldom links the item.
 	for _, id := range itemsNamed(ds, text) {
 		if done[id] || len(lines) >= maxLootItems {
 			continue
 		}
 		row, err := ds.Get("items", id)
-		if err != nil || row == nil || itemdata.RankFaction(str(row["name"])) == "" {
+		if err != nil || row == nil || itemdata.RankFaction(str(row["name"])) == "" && !plainMount(row, text) {
 			continue
 		}
 		tip, ok := gear.ItemTooltip(row)
@@ -63,12 +63,21 @@ func ItemTooltipFacts(ds store.DataStore, text string) string {
 		}
 		tip.VendorRows = vendorRowCount(ds, id)
 		name := str(row["name"])
-		lines = append(lines, "- "+name+": "+tip.Text()+"; "+itemdata.RankGearNote(itemdata.RankFaction(name))+sameNameNote(ds, row))
+		line := "- " + name + ": " + tip.Text()
+		if note := itemdata.RankGearNote(itemdata.RankFaction(name)); note != "" {
+			line += "; " + note
+		}
+		lines = append(lines, line+sameNameNote(ds, row))
 	}
 	if len(lines) == 0 {
 		return ""
 	}
 	return "Item tooltips (from the item rows; answer from these, not from memory):\n" + strings.Join(lines, "\n")
+}
+
+// plainMount is true for a mount item (class 15, subclass 5) a question names in plain words, unless the question is a hunter's about a pet: a kodo or a ram named beside taming or feeding is no mount.
+func plainMount(row store.Row, text string) bool {
+	return num(row["class_id"]) == 15 && num(row["subclass_id"]) == 5 && !ridingPetWords.MatchString(text)
 }
 
 // sameNameNote says when the dataset holds other item rows of the row's name that need another level, as rank pieces do (the game kept an earlier and a later version of a piece under one name): the
@@ -196,10 +205,29 @@ var (
 	ridingPetWords = regexp.MustCompile(`(?i)\b(?:pets?|tam(?:e|es|ed|ing)|feed\w*|food|diet|beast mastery|stables?|stabled)\b`)
 )
 
+// ridingLevelAsk is a question at what level a character may ride, in words that name no riding skill or mount: "can a dwarf paladin ride at level 40", "what is the earliest level to ride",
+// "what level can I ride at". A boat, zeppelin, flight or tram ride is no riding skill (ridingTransport).
+var (
+	ridingLevelAsk = []*regexp.Regexp{
+		regexp.MustCompile(`(?i)\bride\b[^.?!]{0,10}\b(?:at|by|before|until|from)\b[^.?!]{0,10}\b(?:level|lvl|\d{1,2})\b`),
+		regexp.MustCompile(`(?i)\b(?:earliest|lowest|first|minimum|min)\b[^.?!]{0,25}\b(?:level|lvl)\b[^.?!]{0,25}\b(?:to|can|could)\b[^.?!]{0,10}\b(?:ride|mount up)\b`),
+		regexp.MustCompile(`(?i)\b(?:what|which|at what|from what|when)\b[^.?!]{0,15}\b(?:level|lvl)\b[^.?!]{0,30}\b(?:can|do|does|will|could|should|may)\b[^.?!]{0,30}\b(?:ride|mount up)\b`),
+		regexp.MustCompile(`(?i)\b(?:level|lvl)\b[^.?!]{0,20}\b(?:to|before|until) (?:i can |we can |you can )?(?:ride|mount up)\b`),
+	}
+	ridingTransport = regexp.MustCompile(`(?i)\b(?:boats?|zeppelins?|ferr(?:y|ies)|airships?|trams?|gryphons?|wind ?riders?|hippogryphs?|bats?|wyverns?|flights?|elevators?|lifts?|taxi|carts?|rides? (?:to|from))\b`)
+)
+
 // ridingMoreAsk is a mount-kind question the riding line answers.
 func ridingMoreAsk(text string) bool {
 	if ridingPetWords.MatchString(text) {
 		return false
+	}
+	if !ridingTransport.MatchString(text) {
+		for _, re := range ridingLevelAsk {
+			if re.MatchString(text) {
+				return true
+			}
+		}
 	}
 	text = mountFoodName.ReplaceAllString(mountPossessive.ReplaceAllString(text, " "), " ") // a ram's horn is no ram, and Hot Wolf Ribs are no wolf
 	for _, re := range ridingMore {

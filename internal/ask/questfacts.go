@@ -5,6 +5,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"unicode"
 
 	"github.com/WoW-Companion/advisor/internal/dungeons"
 	"github.com/WoW-Companion/advisor/internal/names"
@@ -234,16 +235,44 @@ func namedQuests(ds store.DataStore, text string) []int64 {
 		return nil
 	}
 	norm := " " + names.Normalize(text) + " "
+	words := strings.FieldsFunc(text, func(r rune) bool { return !unicode.IsLetter(r) && r != '\'' })
 	var ids []int64
 	for _, r := range rows {
 		title, _ := r["title"].(string)
 		n := names.Normalize(title)
-		if len([]rune(strings.ReplaceAll(n, " ", ""))) >= questTitleMinRune && strings.Contains(norm, " "+n+" ") {
+		if len([]rune(strings.ReplaceAll(n, " ", ""))) >= questTitleMinRune && strings.Contains(norm, " "+n+" ") || shortTitleNamed(title, words) {
 			id, _ := r["quest_id"].(int64)
 			ids = append(ids, id)
 		}
 	}
 	return ids
+}
+
+// headingSuffix are the last words of a zone's name a player leaves off ("Hillsbrad" for Hillsbrad Foothills, "Stranglethorn" for Stranglethorn Vale, "Redridge" for Redridge Mountains).
+var headingSuffix = map[string]bool{"vale": true, "foothills": true, "mountains": true, "highlands": true, "glades": true, "forest": true, "marsh": true, "marshes": true, "hills": true, "plains": true, "wastes": true, "valley": true, "peaks": true}
+
+// headingShortName is a normalized zone heading without its last word when that word is one players leave off and what stays is at least six letters ("hillsbrad foothills" gives "hillsbrad");
+// "" for any other heading.
+func headingShortName(norm string) string {
+	i := strings.LastIndex(norm, " ")
+	if i < 0 || !headingSuffix[norm[i+1:]] || len([]rune(norm[:i])) < 6 {
+		return ""
+	}
+	return norm[:i]
+}
+
+// shortTitleNamed is true for a quest whose whole title is one capitalised word of six or seven letters ("Arikara") that the question holds spelt the same and not as its first word: a title that short is
+// otherwise too common a word to name a quest by (questTitleMinRune).
+func shortTitleNamed(title string, words []string) bool {
+	if n := len([]rune(title)); n < 6 || n >= questTitleMinRune || strings.ContainsAny(title, " '-") {
+		return false
+	}
+	for i, w := range words {
+		if i > 0 && w == title {
+			return true
+		}
+	}
+	return false
 }
 
 // maxHeadingQuests caps the quests listed for one heading.
@@ -265,7 +294,7 @@ func headingGroupLine(ds store.DataStore, text string) string {
 			continue
 		}
 		if _, ok := byHeading[cat]; !ok {
-			if n := names.Normalize(cat); len([]rune(strings.ReplaceAll(n, " ", ""))) >= questTitleMinRune-2 && strings.Contains(norm, " "+n+" ") {
+			if n := names.Normalize(cat); len([]rune(strings.ReplaceAll(n, " ", ""))) >= questTitleMinRune-2 && (strings.Contains(norm, " "+n+" ") || strings.Contains(norm, " "+headingShortName(n)+" ") && headingShortName(n) != "") {
 				headings = append(headings, cat)
 				byHeading[cat] = nil
 			} else {
