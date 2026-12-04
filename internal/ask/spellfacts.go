@@ -554,9 +554,9 @@ func spellFamilyLines(c character.Character, ds store.DataStore, text string, cl
 // learnAtLevel is a verb of getting a spell, which with a level makes a question for what is learned there.
 var learnAtLevel = regexp.MustCompile(`(?i)\b(?:learn\w*|train\w*|get|gets|gain\w*|unlock\w*|receive\w*|new)\b`)
 
-// levelNotSpell is the thing a question asks for at a level that is no class spell: a flight path, a zone, a quest, gear, a bag, the hearthstone. "which flight paths should I get at level 20" is
+// levelNotSpell is the thing a question asks for at a level that is no class spell: a flight path, a zone, a quest, gear, a ring, neck piece or trinket, an armor type, a bag, the hearthstone. "which flight paths should I get at level 20" is
 // no question for what a class learns at level 20.
-var levelNotSpell = regexp.MustCompile(`(?i)\b(?:flight ?(?:paths?|masters?|points?|nodes?)|zones?|areas?|quests?|gear|bags?|hearthstones?)\b`)
+var levelNotSpell = regexp.MustCompile(`(?i)\b(?:flight ?(?:paths?|masters?|points?|nodes?)|zones?|areas?|quests?|gear|bags?|hearthstones?|rings?|necks?|necklaces?|amulets?|trinkets?|jewel(?:le)?ry|armou?r|cloth|leather|mail|plate)\b`)
 
 // askedLevel is the character level a question names for what a class learns there, 0 when none or the question is not that kind.
 func askedLevel(text string) int {
