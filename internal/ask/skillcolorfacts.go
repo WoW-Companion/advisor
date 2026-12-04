@@ -20,7 +20,12 @@ var skillColorAsk = regexp.MustCompile(`(?i)\b(?:turn|turns|turned|turning|go|go
 	`\b` + skillColorWord + `\b.{0,40}\b(?:recipes?|skill-?ups?|skill points?|skill gains?|crafts?|crafting|patterns?|schematics?|formulas?|trade ?skills?|professions?|difficulty)\b|` +
 	`\b(?:recipes?|skill-?ups?|skill points?|crafts?|crafting|patterns?|schematics?|formulas?|trade ?skills?|professions?)\b.{0,40}\b` + skillColorWord + `\b|` +
 	`\b(?:colou?rs?|difficulty|trivial)\b.{0,30}\b(?:recipes?|skill-?ups?|crafts?|patterns?|professions?|trade ?skills?)\b|\b(?:recipes?|skill-?ups?|crafts?|patterns?)\b.{0,30}\b(?:colou?rs?|difficulty|trivial)\b|` +
-	`\b(?:stops?|stopped|no longer|quits?)\b.{0,20}\b(?:giv\w+|grant\w*|earn\w*)\b.{0,15}\b(?:skill|skill-?ups?|points?)\b|\bguaranteed\b.{0,20}\bskill`)
+	`\b(?:stops?|stopped|no longer|quits?)\b.{0,20}\b(?:giv\w+|grant\w*|earn\w*|gett\w+|gain\w*|receiv\w*)\b.{0,15}\b(?:skill|skill-?ups?|points?)\b|\bguaranteed\b.{0,20}\bskill|` +
+	`\bno more\b.{0,15}\b(?:skill|skill-?ups?|points?)\b|\b(?:until|till|up to|to) what (?:skill|skill level)\b.{0,40}\b(?:craft\w*|make|making|smelt\w*|cook\w*|brew\w*|use|using|keep|level\w*)\b`)
+
+// skillGiveAsk is a question whether a craft still gives skill, put with a skill number ("does making Rough Bronze Leggings at skill 140 give skill", "is Smelt Tin still worth making at skill 70"): a colour question
+// for the recipe it names, asked without a colour word. Without a skill number it is any question about a craft.
+var skillGiveAsk = regexp.MustCompile(`(?i)\b(?:give|gives|giving|grant\w*|earn\w*|count\w*)\b.{0,20}\b(?:skill|skill-?ups?|skill points?)\b|\bstill (?:worth|useful|good|giving|give|gives|counts?)\b`)
 
 // skillColorBare is a colour word or "colour" with no recipe word beside it: a question about a recipe it names ("what colour is Linen Bandage at skill 40") is a colour question,
 // but with no recipe named it is not.
@@ -50,7 +55,7 @@ const skillColorRule = "Recipe colours (from the recipe rows: each holds the ski
 // SkillColorFacts is the colour thresholds of the recipes a question about a recipe colour names (by name, by the name of the recipe item, or linked as [Name]),
 // from the recipe rows, with the colour at a skill the question gives, and the rule for the colours. "" for any other question.
 func SkillColorFacts(ds store.DataStore, text string) string {
-	asked := skillColorAsk.MatchString(text)
+	asked := skillColorAsk.MatchString(text) || skillGiveAsk.MatchString(text) && skillAtNumber.MatchString(text) && !skillColorQuestWord.MatchString(text)
 	if ds == nil || !asked && !skillColorBare.MatchString(text) && !skillUpTalk.MatchString(text) && !(skillDifficultyBare.MatchString(text) && skillAtNumber.MatchString(text) && !skillColorQuestWord.MatchString(text)) && !trivialSkillAsk.MatchString(text) {
 		return ""
 	}
@@ -146,7 +151,11 @@ func skillColorLine(r store.Row, name string, skill int) string {
 		about = "about "
 	}
 	if yellow >= grey {
-		return fmt.Sprintf("%s (%s): the row gives yellow at %d and grey at %d, so it has no yellow or green band; its orange runs from %s%d to %d, grey from %d.", name, prof, yellow, grey, about, learnAt, yellow-1, grey)
+		orange := fmt.Sprintf("its learn skill %s%d is not below its yellow skill, so it has no orange band either", about, learnAt)
+		if learnAt < yellow {
+			orange = fmt.Sprintf("its orange runs from %s%d to %d, then grey from %d", about, learnAt, yellow-1, grey)
+		}
+		return fmt.Sprintf("%s (%s): the row gives yellow at %d and grey at %d, which leaves no yellow or green band; %s. The row may be complete (a few recipes go from orange to grey) or incomplete (a data gap): name no yellow or green band from it, and say a guide page may hold them.", name, prof, yellow, grey, orange)
 	}
 	var b strings.Builder
 	orange := fmt.Sprintf("orange %s%d to %d", about, learnAt, yellow-1)

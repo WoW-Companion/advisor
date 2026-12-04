@@ -654,7 +654,7 @@ var questMinLevelAsk = regexp.MustCompile(`(?i)\b(?:min(?:imum)?|lowest|required
 	`\bquests?\b[^.?!]{0,50}\b(?:accept|pick up|take|start)\w*\b[^.?!]{0,10}\bat (?:level )?\d+\b|\b(?:accept|pick up|take|start)\w*\b[^.?!]{0,10}\bat (?:level )?\d+\b[^.?!]{0,60}\bquests?\b|\b(?:what|which) level\b[^.?!]{0,20}\b(?:can|do) i\b[^.?!]{0,20}\b(?:start|accept|pick up|take)\b[^.?!]{0,20}\bquests?\b`)
 
 // classReagentNames are the class reagents the advisor lists (package classreagent), as a player names them.
-const classReagentNames = `soul shards?|infernal stones?|demonic figurines?|(?:maple|stranglethorn|ashwood|hornbeam|ironwood) seeds?|wild (?:berries|thornroot)|symbols? of (?:kings|divinity)|runes? of (?:teleportation|portals)|arcane powder|light feathers?|(?:holy|sacred) candles?|flash powder|blinding powder|ankhs?`
+const classReagentNames = `soul shards?|infernal stones?|demonic figurines?|(?:maple|stranglethorn|ashwood|hornbeam|ironwood) seeds?|wild (?:berries|thornroot)|symbols? of (?:kings|divinity)|runes? of (?:teleportation|portals)|arcane powder|light feathers?|(?:holy|sacred) candles?|flash powder|blinding powder|ankhs?|shiny fish scales|fish oil`
 
 // escortAsk is a question about an escort quest or about escorting someone.
 var escortAsk = regexp.MustCompile(`(?i)\bescort(?:s|ed|ing)?\b`)

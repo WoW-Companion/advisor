@@ -75,7 +75,7 @@ const KeyReason = "a key: keep it on your key ring; the dataset does not say wha
 // warlock's Healthstone), by the item's name; "" for any other item or another class's. The dataset holds no spell reagent table, so
 // this is the advisor's own short list (package classreagent). A hunter also keeps the pet food of the advisor's own short list (package petfood).
 func ClassKeepReason(c character.Character, name string) string {
-	if r, ok := classreagent.Of(name); ok && strings.EqualFold(c.Class, r.Class) {
+	if r, ok := classreagent.For(name, c.Class); ok {
 		return "a " + strings.ToLower(r.Class) + " reagent: your " + r.Spells + " use it up, so keep it, whatever a profession recipe also asks of it"
 	}
 	if cl := classreagent.MadeBy(name); cl != "" && strings.EqualFold(c.Class, cl) {

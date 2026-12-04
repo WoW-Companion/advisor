@@ -16,7 +16,7 @@ import (
 const NoWeaponFacts = "Weapon skills: this game data has no weapon-skill facts. For any question about which weapons the class can use or where to train a weapon skill, say you don't have those facts and the player should update the game data. Never answer it from memory: WoW Forever differs from Classic."
 
 // weaponWords make a question one about weapon skills, the weapons a class can use, or where to train.
-var weaponWords = regexp.MustCompile(`(?i)\b(weapons?|wield|dual wield|staffs?|staves|axes?|swords?|maces?|daggers?|polearms?|spears?|bows?|guns?|crossbows?|wands?|fist|thrown|throwing|ranged (?:slot|weapons?)|weapon masters?|weapon skills?|(?:one|two|1|2)[- ]?(?:hand(?:er|ers|ed)?|h))\b`)
+var weaponWords = regexp.MustCompile(`(?i)\b(weapons?|wield|dual wield|staffs?|staves|axes?|swords?|maces?|daggers?|polearms?|spears?|bows?|guns?|crossbows?|wands?|fist|thrown|throwing|ranged (?:slot|weapons?)|weapon masters?|weapon skills?|unarmed|(?:one|two|1|2)[- ]?(?:hand(?:er|ers|ed)?|h))\b`)
 
 // dualWieldWords make a weapon question one about dual wielding.
 var dualWieldWords = regexp.MustCompile(`(?i)\bdual[- ]?wield|\btwin[- ]?blades?\b|\b(?:two|2|both|second) (?:weapons?|swords?|daggers?|axes|maces|fist weapons?|one[- ]?handers?|1h)\b|\b(?:weapons?|swords?|daggers?|axes?|maces?) in (?:each|both|either) hands?\b|\bin (?:each|both) hands?\b|\bwield(?:ing|s)? (?:two|2)\b`)
@@ -203,6 +203,7 @@ var skillWords = map[string]*regexp.Regexp{
 	"Polearms":          regexp.MustCompile(`(?i)\bpolearms?\b`),
 	"Staves":            regexp.MustCompile(`(?i)\b(?:staff|staffs|staves)\b`),
 	"Thrown":            regexp.MustCompile(`(?i)\b(?:thrown|throwing)\b`),
+	"Wands":             regexp.MustCompile(`(?i)\bwands?\b`),
 	"One-Handed Axes":   regexp.MustCompile(`(?i)\b(?:one|1)[- ]?h(?:and(?:ed)?)?\s+axes?\b`),
 	"One-Handed Maces":  regexp.MustCompile(`(?i)\b(?:one|1)[- ]?h(?:and(?:ed)?)?\s+maces?\b`),
 	"One-Handed Swords": regexp.MustCompile(`(?i)\b(?:one|1)[- ]?h(?:and(?:ed)?)?\s+swords?\b`),
@@ -210,6 +211,9 @@ var skillWords = map[string]*regexp.Regexp{
 	"Two-Handed Maces":  regexp.MustCompile(`(?i)\b(?:two|2)[- ]?h(?:and(?:ed)?)?\s+maces?\b`),
 	"Two-Handed Swords": regexp.MustCompile(`(?i)\b(?:two|2)[- ]?h(?:and(?:ed)?)?\s+swords?\b`),
 }
+
+// unarmedWords name the skill of fighting with no weapon.
+var unarmedWords = regexp.MustCompile(`(?i)\bunarmed\b`)
 
 // bareHandWords are the plain names of the six skills that come in a one-handed and a two-handed form; handNamed is a hand named beside a weapon.
 var bareHandWords = map[string]*regexp.Regexp{
@@ -314,9 +318,15 @@ func namedMasterFacts(f gear.WeaponSkillFacts, text string, listed []int64) stri
 	}
 	sort.Slice(ids, func(i, j int) bool { return f.Names[ids[i]] < f.Names[ids[j]] })
 	var b strings.Builder
+	if unarmedWords.MatchString(text) && masterAsk.MatchString(text) {
+		b.WriteString("\n- Unarmed: every class starts knowing it and no Weapon Master teaches it (the data's weapon skills list no Unarmed skill and no master for it), so it is no skill to train; give no trainer or cost for it")
+	}
 	for _, id := range ids {
 		parts := masterClauses(f.MastersFor(id))
 		if len(parts) == 0 {
+			if f.Default[id] && f.Learnable[id] && masterAsk.MatchString(text) {
+				fmt.Fprintf(&b, "\n- %s: the class starts knowing it and no Weapon Master teaches it (no master in the data), so it is no skill to train", f.Names[id])
+			}
 			continue
 		}
 		who := "the character's class can learn it"

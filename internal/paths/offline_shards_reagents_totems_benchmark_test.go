@@ -170,7 +170,7 @@ func TestOfflineBenchmarkReagentReview(t *testing.T) {
 	out = append(out, benchRow{"Maple Seed in a mage's bags, an enchanter alt: the review across both", srLine(l), "mail to the enchanter: Minor Wizard Oil uses it", srSeedSrc, resultIf(l.Action == inventory.Mail && l.To == "Ench", "not mailed to the enchanter")})
 
 	ts := tsStore()
-	for _, tc := range []struct{ item, class, alt string }{{"Demonic Figurine", "WARLOCK", "MAGE"}, {"Light Feather", "PRIEST", "MAGE"}, {"Blinding Powder", "ROGUE", "MAGE"}} {
+	for _, tc := range []struct{ item, class, alt string }{{"Demonic Figurine", "WARLOCK", "MAGE"}, {"Light Feather", "PRIEST", "WARRIOR"}, {"Blinding Powder", "ROGUE", "MAGE"}} {
 		owner := srChar(t, ts, "Owner", tc.class, tc.item)
 		g, why := srSingle(owner, ts, tc.item)
 		out = append(out, benchRow{tc.item + " in a " + strings.ToLower(tc.class) + "'s bags: the bag review", fmt.Sprintf("%s: %s", g, why), "kept: a " + strings.ToLower(tc.class) + "'s reagent", srReagSrc, resultIf(g == inventory.Keep, "a class reagent was not kept")})
@@ -181,7 +181,7 @@ func TestOfflineBenchmarkReagentReview(t *testing.T) {
 		if num(row["bonding"]) == 1 {
 			want, ref = inventory.Sell, "sell: bonding 1, bound to its holder, cannot be mailed to the "+strings.ToLower(tc.class)+" alt"
 		}
-		out = append(out, benchRow{tc.item + " in a mage's bags, a " + strings.ToLower(tc.class) + " alt: the review across both", srLine(l), ref, srReagSrc, resultIf(l.Action == want, "the reagent went to the wrong place")})
+		out = append(out, benchRow{tc.item + " in a " + strings.ToLower(tc.alt) + "'s bags, a " + strings.ToLower(tc.class) + " alt: the review across both", srLine(l), ref, srReagSrc, resultIf(l.Action == want, "the reagent went to the wrong place")})
 	}
 	finish(t, "advice-reagent-review", "Offline class reagents: kept by the class, mailed to its alt", out)
 }
