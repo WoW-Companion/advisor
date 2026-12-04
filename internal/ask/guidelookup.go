@@ -122,11 +122,14 @@ var consumableGuideWord = regexp.MustCompile(`(?i)\b(?:flasks?|elixirs?|potions?
 // (ConsumableFacts says so), and a guide page holds the effect. Where one is bought or how it is made, a pet's food, the potion cooldown line and the potions an herb goes into ("which potions use Briarthorn") are other questions.
 func consumableEffectGuide(text string) bool {
 	t := currentText(text)
-	if tierHealAsk.MatchString(t) || tierManaAsk.MatchString(t) || consumableLevelOrPrice.MatchString(t) {
+	if tierHealAsk.MatchString(t) || tierManaAsk.MatchString(t) || consumableLevelOrPrice.MatchString(t) || consumableByReagent.MatchString(t) {
 		return false // the potion tier line orders healing and mana potions by level, and a level or price is the item row's
 	}
 	return consumableGuideWord.MatchString(t) && consumableEffectAsk.MatchString(t) && !gatherNames.MatchString(t) && !raidConsumableNot.MatchString(t) && !consumablePetFood.MatchString(t) && !consumableLevelling.MatchString(t) && !potionAsk.MatchString(t)
 }
+
+// consumableByReagent asks which consumables take a material ("which potions use Briarthorn"): the recipe rows answer it, no effect is asked.
+var consumableByReagent = regexp.MustCompile(`(?i)\b(?:which|what) (?:\w+ ){0,2}(?:flasks?|elixirs?|potions?|scrolls?|oils?)\b[^.?!]{0,10}\b(?:use|uses|take|takes|need|needs|require\w*|contain\w*)\b`)
 
 // consumableLevelOrPrice asks the level, the requirement, the binding or the price of a consumable, which its item row holds.
 var consumableLevelOrPrice = regexp.MustCompile(`(?i)\b(?:levels?|lvl|requires?|required|requirements?|bind\w*|bound|prices?|costs?)\b`)
