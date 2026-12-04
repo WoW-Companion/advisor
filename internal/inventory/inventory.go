@@ -168,7 +168,7 @@ func contains(l []string, s string) bool {
 }
 
 // classify picks the group of one item and says why.
-func classify(c character.Character, ds store.DataStore, id int64, name string, row store.Row, known bool, up map[int64]gear.Candidate,
+func classify(c character.Character, ds store.DataStore, single bool, id int64, name string, row store.Row, known bool, up map[int64]gear.Candidate,
 	keep map[int64][]string, far map[int64][]string, needs Needs) (Group, string) {
 	if q := needs.For(id, name, row); len(q) > 0 {
 		// a quest in the log needs it, ready or not: kept by rule, before any sell or toss rule
@@ -231,11 +231,17 @@ func classify(c character.Character, ds store.DataStore, id int64, name string, 
 	if g, why, ok := relicGroup(c, row); ok {
 		return g, why
 	}
-	if g, why, ok := ammoGroup(c, ds, row); ok {
-		return g, why
+	// The all-characters review leaves ammunition and gear that is no upgrade to its own rules, which know the alts.
+	if single {
+		if g, why, ok := ammoGroup(c, ds, row); ok {
+			return g, why
+		}
 	}
 	if i64(row["slot"]) != 0 {
-		return gearGroup(c, row)
+		if single {
+			return gearGroup(c, row)
+		}
+		return Bank, "gear that is not an upgrade and has no other use"
 	}
 	return Unknown, "no rule places it"
 }
@@ -305,6 +311,11 @@ func Review(c character.Character, ds store.DataStore) Result { return ReviewWit
 
 // ReviewWith is Review that also reads the quests' items from the player's QuestieDB (qx may be nil).
 func ReviewWith(c character.Character, ds store.DataStore, qx *questie.Index) Result {
+	return reviewFor(c, ds, qx, true)
+}
+
+// reviewFor is ReviewWith; single is false for the all-characters review, which places ammunition and gear that is no upgrade itself, with the alts in view.
+func reviewFor(c character.Character, ds store.DataStore, qx *questie.Index, single bool) Result {
 	r := Result{Groups: map[Group][]Entry{}}
 	if !c.BagsCaptured && len(c.Bags) == 0 {
 		r.Notes = append(r.Notes, "Bags not captured.")
@@ -364,7 +375,7 @@ func ReviewWith(c character.Character, ds store.DataStore, qx *questie.Index) Re
 			if name == "" {
 				name = fmt.Sprintf("item %d", id)
 			}
-			g, why := classify(c, ds, id, name, row, known, up, keep, far, needs)
+			g, why := classify(c, ds, single, id, name, row, known, up, keep, far, needs)
 			e := Entry{ItemID: id, Name: name, Count: s.Count, Where: loc.where, Group: g, Reason: why}
 			if p, ok := row["sell_price"].(int64); ok && known {
 				e.SellPrice = &p

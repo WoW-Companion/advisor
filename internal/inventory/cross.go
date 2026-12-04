@@ -372,7 +372,7 @@ func ReviewAllWith(chars []character.Character, ds store.DataStore, qx *questie.
 	var res CrossResult
 	reviews := make([]Result, len(chars))
 	for i, c := range chars {
-		reviews[i] = ReviewWith(c, ds, qx)
+		reviews[i] = reviewFor(c, ds, qx, false)
 	}
 	res.Notes = unseenNotes(chars)
 	if ds == nil {
