@@ -1,5 +1,51 @@
 # Changelog
 
+## 0.7.123
+
+- Asking where to fish at a skill now gives the guide's fishing zones for each skill range.
+- Asking where the Expert, Journeyman or Artisan trainer is no longer says that rank is missing from the data.
+- Asking how many professions a character can learn now gives the game's two-slot rule and the free secondary skills.
+- Asking how many characters fit on a realm or account now says the data has no such limit.
+- Asking when a bandage or dish turns grey now works when its name is written in the plural.
+- Asking which quest reward to pick now names the best choice, and the one that sells for most when none helps.
+- A quest reward that needs a higher level now says the level, instead of being called no upgrade.
+- The bag review now keeps ammo your class can fire, sells ammo it cannot, and keeps gear for the level you can wear it.
+- Asking which recipe to make at a skill, or how to go between two skills, now gives guide steps.
+- Asking how many materials a skill range takes now adds up every step of the guide route for you.
+- Asking which recipe stays orange or yellow the longest now names the recipes and their skill ranges.
+- Asking if a crafted item is worth selling to a vendor now gives what a vendor pays against its cost.
+- Asking which professions go together now gives the pairing notes, or says there is none for a pair.
+- Asking where to farm ore or herbs now names the vein or plant, the skill it needs and the zones it grows in.
+- Asking where to farm leather or dust now says skinning and disenchanting drops are not in the game data.
+- "Vendor or auction?" questions now say the game data holds no Auction House prices, instead of leaving it out.
+- Asking what a spell rank or all your spells up to a level cost now says the game data has no trainer prices.
+- Asking who teaches a recipe now shows the trainer's price when the game data has one.
+- Asking which of two bags is better now says the game data holds no bag sizes.
+- Blood elf, draenei and troll starting areas now count as their own side for vendors and trainers, and a draenei or blood elf trains their class in their own capital.
+- Asking where to go after a zone, or whether it is time to leave one, now points you to the guides.
+- Asking what to do or get ready before level 60 now says the game data has no checklist and offers the guides.
+- "Where is the Dark Portal?" no longer gets the city services answer, and "how do I get to Outland?" names it.
+- Asking what flasks you need at level 60 now says the game data holds no flask effects.
+- Asking which professions a class should take now gets that class's pair, and gold questions say the data cannot rank them.
+- Asking when to stop leveling a profession for gold now says the data holds no stop level, instead of guessing.
+- Asking at what level a talent row opens now gets the level, such as level 25 for the fourth row.
+- Asking where an ore or herb is found now lists every zone, such as Mulgore for Peacebloom and Silverleaf.
+- Asking what a vein or herb gives now lists the stone, gems and seeds players saw it give.
+- Asking at what skill to smelt a bar now adds the skill range the guide smelts it at.
+- Asking if smelting gives anything extra now says it makes the bar only.
+- Asking where to skin or mine at a skill, or what to craft from one skill to another, now gives guide steps.
+- Asking where the innkeeper, stable master, battlemaster or a repair vendor is now looks them up near you, not just flight masters.
+- Questions about where to learn a flight path, queue for a battleground or set your hearthstone now point to the town's own NPC.
+- Asking which items give Soul Dust or another dust now lists the items that disenchant into it.
+- Asking if disenchanting raises Enchanting skill now repeats the guide's note that it does until about skill 60.
+- Asking where to learn a potion by the recipe's own name, such as Elixir of Giants, now finds the recipe.
+- Asking which wing of a dungeon to run first, what order its bosses come in or which boss is last now says the data holds no wings or route and points to a guide.
+- Asking how many quests a dungeon has now shows how many the data lists for it, as the least it has, and points to a guide for the full list.
+- Asking for the order of the reputation standings, or whether Exalted is a set number of points, now gives the ladder.
+- Asking which factions work against each other, or which side can earn one, now checks the guides.
+- Asking what to turn in to a faction, or what a standing gets you, now checks the guides.
+- Asking which quest in a zone is for a group now says the data holds no group size and checks the guides.
+
 ## 0.7.122
 
 - Asking what a Cooking, Fishing or First Aid rank needs now gives its skill, level, where it is learned and its price.
