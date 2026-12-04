@@ -606,3 +606,83 @@ func trainerLine(c character.Character, ds store.DataStore, qx *questie.Index, p
 	}
 	return profession + " trainers, nearest first: " + strings.Join(l, "; ") + "."
 }
+
+// craftsBetween is the crafts of a step between two skills inside it: the step's crafts scaled to the skill range, rounded up
+// (craftsLeft is this to the step's end).
+func (s RouteStep) craftsBetween(lo, hi int) int {
+	lo, hi = max(lo, s.From), min(hi, s.To)
+	if hi <= lo || s.To <= s.From {
+		return 0
+	}
+	return (s.Crafts*(hi-lo) + (s.To - s.From) - 1) / (s.To - s.From)
+}
+
+// RouteRangeFacts totals the materials of the route from the character's skill up to a target skill, for a question that names the
+// skill it wants to reach ("how many bars from 60 to 150"; from is the skill the question starts at, 0 for the character's own): each main step the range crosses, its crafts scaled to the part of the
+// step inside the range, and each material's count added over the steps. A material that an earlier step of the range crafts (the
+// bolts of cloth a belt uses) is not added again: what it is made from is counted in the step that makes it. "" when the target is
+// not above the start, the profession has no route, or the route holds no crafting step in the range.
+func RouteRangeFacts(c character.Character, ds store.DataStore, profession string, from, target int) string {
+	sk, ok := skillOf(c, profession)
+	if !ok || sk.Rank == nil {
+		return ""
+	}
+	have := *sk.Rank
+	if from > 0 {
+		have = from // the question starts the range itself ("from 60 to 150")
+	}
+	if target <= have {
+		return ""
+	}
+	route, ok := LoadRoute(ds, profession)
+	if !ok {
+		return ""
+	}
+	var steps []string
+	var order []int64
+	total := map[int64]int{}
+	made := map[int64]bool{}
+	for _, s := range route.Steps {
+		if s.Gather || s.To <= have || s.From >= target {
+			continue
+		}
+		n := s.craftsBetween(have, target)
+		if n == 0 {
+			continue
+		}
+		steps = append(steps, fmt.Sprintf("skill %d to %d: %d x %s", max(have, s.From), min(target, s.To), n, s.Recipe))
+		for _, m := range s.Materials {
+			if made[m.ItemID] {
+				continue
+			}
+			if _, seen := total[m.ItemID]; !seen {
+				order = append(order, m.ItemID)
+			}
+			total[m.ItemID] += m.Count * n
+		}
+		for _, r := range rowsBy(ds, "recipes", "spell_id", s.SpellID) {
+			if id := asNum(r["creates_item_id"]); id > 0 {
+				made[id] = true
+			}
+		}
+	}
+	if len(steps) == 0 {
+		return ""
+	}
+	var mats []string
+	for _, id := range order {
+		name := itemName(ds, id)
+		if name == "" {
+			name = fmt.Sprintf("item %d", id)
+		}
+		mats = append(mats, fmt.Sprintf("%d %s", total[id], name))
+	}
+	out := fmt.Sprintf("%s route from skill %d to %d (the dataset's profession_routes: each step's crafts scaled to the skills inside the range, times the materials of one craft): %s.", profession, have, target, strings.Join(steps, "; "))
+	if len(mats) > 0 {
+		out += " Materials for the whole range: " + strings.Join(mats, "; ") + ". A material one of these steps crafts for a later step is counted once, in the step that makes it."
+	}
+	if target > route.Steps[len(route.Steps)-1].To {
+		out += fmt.Sprintf(" The route ends at skill %d.", route.Steps[len(route.Steps)-1].To)
+	}
+	return out + "\n"
+}
