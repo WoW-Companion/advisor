@@ -595,3 +595,33 @@ func TestTrainerPriceIsTheRowsCost(t *testing.T) {
 		}
 	}
 }
+
+// A recipe item whose vendor rows name an NPC the npcs table lacks is still sold by a vendor: the answer keeps that and the lowest price, names no place and sends no one to a trainer.
+func TestItemRecipeWithUnnamedVendors(t *testing.T) {
+	ds := store.New(store.ReaderSource{
+		"recipes":        table(t, []recipeRow{{502, "Tailoring", "Red Synthetic Bag", 92, 50, "item"}}),
+		"items":          table(t, []itemRow{{70, "Pattern: Red Synthetic Bag"}}),
+		"recipe_items":   table(t, []recipeItem{{70, 502, 0}}),
+		"vendor_sources": table(t, []vendorRow{{3556, 70, 200}, {777, 70, 450}}),
+		"npcs":           table(t, []npcRow{{9, "Someone Else", "Elwynn Forest"}}),
+		"trainers":       table(t, []trainerRow{}),
+	})
+	res, err := Find(char("Horde", ""), ds, nil, "Red Synthetic Bag")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"names no place that sells or drops it.", "Its rows do say 2 vendors sell it (from 2s), without naming a vendor or creature."} {
+		if len(res.Ways) != 0 || !strings.Contains(res.Text, want) {
+			t.Errorf("want %q in %q (%d ways)", want, res.Text, len(res.Ways))
+		}
+	}
+	if got := unnamedSources(1, 0, 0); got != " Its rows do say a vendor sells it, without naming a vendor or creature." {
+		t.Errorf("one vendor, no price: %q", got)
+	}
+	if got := unnamedSources(0, 0, 2); got != " Its rows do say 2 creatures drop it, without naming a vendor or creature." {
+		t.Errorf("two creatures: %q", got)
+	}
+	if got := unnamedSources(0, 0, 0); got != "" {
+		t.Errorf("no rows: %q", got)
+	}
+}
