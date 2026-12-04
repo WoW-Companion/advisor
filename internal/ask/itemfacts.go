@@ -1214,7 +1214,12 @@ var lootRuleAsk = regexp.MustCompile(`(?i)\bneed (?:before|or|vs\.?|versus|and) 
 	`\bis (?:the )?loot\b[^.?!]{0,15}\b(?:shared|split|divided|distributed)\b|\b(?:need|greed|roll|pass)\b[^.?!]{0,12}\bbuttons?\b|\bbuttons?\b[^.?!]{0,20}\b(?:need|greed|roll|pass)\b|\b(?:highest|lowest) roll\b|\bwins? the roll\b|` +
 	`\b(?:bind on pickup|bop|soulbound)\b[^.?!]{0,60}\b(?:leave|leaves|left|leaving|quit)\b[^.?!]{0,20}\b(?:group|party|raid)\b|\b(?:bind on pickup|bop|soulbound)\b[^.?!]{0,40}\b(?:given|gave|give|handed|passed)\b|` +
 	`\bloot (?:quality|rarity|grade)\b|\b(?:quality|rarity)\b[^.?!]{0,25}\b(?:triggers?|starts?|causes?|needed for|required for|before)\b[^.?!]{0,15}\b(?:rolls?|rolling|a roll)\b|\b(?:nobody|no ?one|none of us|nobody in (?:the|my) (?:group|party|raid))\b[^.?!]{0,20}\b(?:wants?|needs?|rolls?)\b[^.?!]{0,25}\b(?:loot|items?|drops?|gear)\b|\b(?:loot|items?|drops?|gear)\b[^.?!]{0,25}\b(?:nobody|no ?one|none of us)\b[^.?!]{0,10}\b(?:wants?|needs?|rolls?)\b|\bninja\w*\b|` +
-	`\b(?:in range|within range|out of range|too far|nearby|close enough)\b[^.?!]{0,30}\b(?:loot|roll|rolls|rolling)\b|\b(?:loot|rolls?|rolling)\b[^.?!]{0,30}\b(?:in range|within range|out of range|too far)\b`)
+	`\b(?:in range|within range|out of range|too far|nearby|close enough)\b[^.?!]{0,30}\b(?:loot|roll|rolls|rolling)\b|\b(?:loot|rolls?|rolling)\b[^.?!]{0,30}\b(?:in range|within range|out of range|too far)\b|` +
+	lootRuleMore)
+
+// lootRuleMore are the other words of a group loot question: the quality an item must have to be rolled for, the 1 to 100 range of a roll, the loot or roll window, whether greed beats need, and giving a drop to a groupmate.
+const lootRuleMore = `\b(?:quality|rarity)\b[^.?!]{0,40}\b(?:rolled|rolls?|rolling)\b|\b(?:rolled|rolls?|rolling)\b[^.?!]{0,40}\b(?:quality|rarity)\b|\brolls? (?:of|from|between) (?:1|one)\b|/roll\b|\b(?:1|one) (?:to|-) ?(?:100|99)\b[^.?!]{0,30}\brolls?\b|` +
+	`\b(?:loot|roll|rolling|need|greed) (?:windows?|frames?|pop-?ups?|dialog|prompt)\b|\b(?:greed|need)\b[^.?!]{0,15}\b(?:beats?|wins?|outrolls?|trumps?|over|before|priority)\b[^.?!]{0,10}\b(?:greed|need)\b|\b(?:give|giving|hand|handing|pass|passing)\b[^.?!]{0,10}\b(?:loot|drops?)\b[^.?!]{0,25}\b(?:another|other|someone|groupmates?|party members?|raid members?)\b`
 
 // lootRuleFact says the data holds no group loot rule.
 const lootRuleFact = "Group loot rules: the game data holds no loot method (group loot, need before greed, master looter, round robin, free for all), no loot threshold, roll timer, roll range or tie rule, no rule for which class may roll Need on which armor or weapon type " +

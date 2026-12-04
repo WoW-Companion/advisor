@@ -27,7 +27,8 @@ var (
 		`\b(?:fall|fell)\b[^.?!]{0,30}\b(?:damage|die|death|kill\w*|hurt|survive|safe|without)\b|\b(?:die|death|killed|hurt|damage)\b[^.?!]{0,25}\b(?:fall|falling|fell)\b|\bheight\b[^.?!]{0,25}\b(?:fall|kills?|damage)\b|` +
 		`\bslow fall\b[^.?!]{0,30}\b(?:prevent\w*|stop\w*|negat\w*|damage|cancel\w*|protect\w*)\b|\b(?:lava|slime|environmental)\b[^.?!]{0,20}\b(?:damage|dmg|hurts?|kills?)\b|\b(?:damage|dmg)\b[^.?!]{0,20}\b(?:lava|slime)\b|` +
 		`\bfire damage\b[^.?!]{0,30}\b(?:stand\w*|in it|ground|floor)\b|\b(?:stand\w*|in) (?:the )?fire\b[^.?!]{0,20}\bdamage\b|` +
-		`\bdrown\w*\b|\bfatigue\b|\bbreath\b|\bbreath(?:e|ing)? (?:bar|timer|meter|time|underwater)\b|\bunderwater\b[^.?!]{0,30}\b(?:how long|long|breath\w*|forever|timer|damage|die|dies|swim\w*)\b|\b(?:how long|forever)\b[^.?!]{0,30}\b(?:underwater|swim\w*)\b|\bmirror timers?\b`)
+		`\bdrown\w*\b|\bfatigue\b|\bbreath\b|\bbreath(?:e|ing)? (?:bar|timer|meter|time|under ?water)\b|\bunder ?water\b[^.?!]{0,30}\b(?:how long|long|breath\w*|forever|timer|damage|die|dies|swim\w*)\b|\b(?:how long|forever)\b[^.?!]{0,30}\b(?:under ?water|swim\w*)\b|\bmirror timers?\b|` +
+		`\b(?:jump\w*|leap\w*|drop\w*|dive|diving)\b[^.?!]{0,30}\b(?:without|before)\b[^.?!]{0,15}\b(?:dying|die|damage|hurt|taking)\b|\b(?:damage|dmg|hurt\w*|dying)\b[^.?!]{0,25}\b(?:in|under|while) (?:the )?water\b|\b(?:how deep|how far down)\b[^.?!]{0,30}\b(?:dive|diving|swim\w*|go)\b[^.?!]{0,25}\b(?:damage|die|drown\w*|hurt|breath\w*)\b`)
 
 	// fallNot are the words that make a fall or breath word another line's question: a spell's learn level, a recipe, an item or where to buy it, or a race's trait.
 	fallNot = regexp.MustCompile(`(?i)\b(?:what level|which level|at what level|when (?:do|does|can|will)\b[^.?!]{0,25}\b(?:learn|get|unlock)|learn\w*|train\w*|trainers?|where (?:can|do|to|is)|buy|sells?|sold|vendors?|prices?|costs?|recipes?|craft\w*|undead|racials?|races?|talents?|gear|items?|enchants?|boots|cloaks?)\b`)

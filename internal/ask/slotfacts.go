@@ -129,7 +129,21 @@ var groupSizeAsk = regexp.MustCompile(`(?i)\b(?:how many|how big|how large)\b[^.
 	`\b(?:max(?:imum)?|min(?:imum)?|biggest|largest|limit)\b[^.?!]{0,15}\b(?:part(?:y|ies)|group|raid|dungeon)\b|\b(?:party|group|raid|dungeon)[ -]size\b|` +
 	`\bhow many\b[^.?!]{0,10}\b(?:raid (?:groups|parties|subgroups?)|(?:groups|parties|subgroups?)\b[^.?!]{0,20}\braids?)\b|` +
 	`\b(?:\d{1,2}|five|ten|twenty|forty)[- ]?(?:man|men|players?)\b[^.?!]{0,10}\b(?:raids?|dungeons?|instances?)\b|\b(?:raids?|dungeons?|instances?)\b[^.?!]{0,25}\b(?:\d{1,2}|five|ten|twenty|forty)[- ]?(?:man|men|players?)\b|` +
-	`\bhow many (?:players|people)\b[^.?!]{0,15}\b(?:for|to (?:run|do|clear|enter))\b[^.?!]{0,25}\b(?:aq|ahn'?qiraj)\b`)
+	`\bhow many (?:players|people)\b[^.?!]{0,15}\b(?:for|to (?:run|do|clear|enter))\b[^.?!]{0,25}\b(?:aq|ahn'?qiraj)\b|` +
+	groupSizeMore)
+
+// groupRaidRule is the words of a question about how a party becomes a raid or who may invite, promote or assist: the data holds no such rule, so a guide page may be read for it.
+const groupRaidRule = `\b(?:convert\w*|turn\w*|chang\w+|switch\w*|upgrad\w+|make)\b[^.?!]{0,25}\b(?:party|group)\b[^.?!]{0,25}\b(?:into|to)\b[^.?!]{0,10}\braids?\b|` +
+	`\b(?:who|how)\b[^.?!]{0,15}\b(?:can|do|does|may)\b[^.?!]{0,15}\b(?:invit\w+|promot\w+|lead\w*)\b[^.?!]{0,30}\b(?:raid|party|group)\b|\b(?:assistants?|assists?)\b[^.?!]{0,30}\b(?:raid|party|group|invit\w+|promot\w+)\b`
+
+// groupRaidRuleAsk is a question about converting a party to a raid, inviting or assisting.
+var groupRaidRuleAsk = regexp.MustCompile(`(?i)` + groupRaidRule)
+
+// groupSizeMore are the other words of a group size question: the converting, inviting and assisting words, and a head count beside a dungeon or raid ("more than five players", "with 25 people").
+const groupSizeMore = groupRaidRule + `|` +
+	`\b(?:more|fewer|less|greater|larger) than (?:\w+ )?(?:players|people|members)\b[^.?!]{0,40}\b(?:dungeons?|instances?|part(?:y|ies)|groups?|raids?)\b|\b(?:dungeons?|instances?|part(?:y|ies)|groups?|raids?)\b[^.?!]{0,40}\b(?:more|fewer|less|greater|larger) than (?:\w+ )?(?:players|people|members)\b|` +
+	`\b(?:bring|take|invite|enter|run|do|clear)\b[^.?!]{0,40}\b(?:\d{1,2}|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|twenty[- ]five|thirty|forty)\s+(?:players|people|friends|members)\b[^.?!]{0,40}\b(?:dungeons?|instances?|raids?|` + instanceNames + `)\b|` +
+	`\b(?:dungeons?|instances?|raids?|` + instanceNames + `)\b[^.?!]{0,40}\b(?:with|using|bring|take)\b[^.?!]{0,10}\b(?:\d{1,2}|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|twenty[- ]five|thirty|forty)\s+(?:players|people|friends|members)\b`
 
 // GroupSizeFacts is the party and raid sizes of the data: a dungeon's party of five and each raid's size from the instances rows. "" for a question that is not about a group's size. A table that cannot be read says so and
 // states no size.

@@ -3,6 +3,7 @@ package ask
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -18,7 +19,16 @@ const NoWeaponFacts = "Weapon skills: this game data has no weapon-skill facts. 
 var weaponWords = regexp.MustCompile(`(?i)\b(weapons?|wield|dual wield|staffs?|staves|axes?|swords?|maces?|daggers?|polearms?|spears?|bows?|guns?|crossbows?|wands?|fist|thrown|throwing|ranged (?:slot|weapons?)|weapon masters?|weapon skills?|(?:one|two|1|2)[- ]?(?:hand(?:er|ers|ed)?|h))\b`)
 
 // dualWieldWords make a weapon question one about dual wielding.
-var dualWieldWords = regexp.MustCompile(`(?i)\bdual[- ]?wield`)
+var dualWieldWords = regexp.MustCompile(`(?i)\bdual[- ]?wield|\btwin[- ]?blades?\b|\b(?:two|2|both|second) (?:weapons?|swords?|daggers?|axes|maces|fist weapons?|one[- ]?handers?|1h)\b|\b(?:weapons?|swords?|daggers?|axes?|maces?) in (?:each|both|either) hands?\b|\bin (?:each|both) hands?\b|\bwield(?:ing|s)? (?:two|2)\b`)
+
+// namesOtherClassOnly is true for a question about a class other than the character's, or about every class: the character's own dual wield line would read as the answer, so those classes' lines (ProficiencyFacts) answer it.
+func namesOtherClassOnly(c character.Character, text string) bool {
+	classes := classesNamed(text)
+	if len(classes) == 0 {
+		return allClassesAsk.MatchString(text)
+	}
+	return !slices.Contains(classes, strings.ToLower(c.Class))
+}
 
 // offHandAsk is a question about whether a class may hold something in its off hand, or when it can: "can my rogue use an off hand",
 // "when do I get an offhand". Which off-hand item is best is a gear question, not this one.
@@ -94,7 +104,7 @@ func WeaponFacts(c character.Character, ds store.DataStore, text string) string 
 	if WeaponQuestion(text) && weaponStartAsk.MatchString(text) {
 		b.WriteString(weaponStartFact(f))
 	}
-	if dualWieldWords.MatchString(text) || offHandAsk.MatchString(text) {
+	if (dualWieldWords.MatchString(text) || offHandAsk.MatchString(text)) && !namesOtherClassOnly(c, text) {
 		b.WriteString(dualWieldFact(c, ds))
 	}
 	lacking := f.Lacking(c)

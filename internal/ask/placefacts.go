@@ -187,7 +187,7 @@ func ProficiencyFacts(c character.Character, ds store.DataStore, text string) st
 	}
 	var out []string
 	for _, k := range classes {
-		if !armor && !relic && k == own {
+		if !armor && !relic && k == own && !namesOtherClassOnly(c, text) {
 			continue // WeaponFacts holds the character's own weapon rules
 		}
 		out = append(out, classRules(k, ds, armor, weapon, relic, dualWieldWords.MatchString(text) || offHandAsk.MatchString(text)))
