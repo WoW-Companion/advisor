@@ -1216,6 +1216,7 @@ func LimitFacts(text string) string {
 	text = mailArmor.ReplaceAllStringFunc(rainOfFire.ReplaceAllString(valleyOfHonor.ReplaceAllString(rockscaleCod.ReplaceAllString(text, " rockscale-fish "), " "), " "), func(m string) string { return mailWord.ReplaceAllString(m, "chainarmor") })
 	text = itemInBrackets.ReplaceAllStringFunc(text, func(m string) string { return mailWord.ReplaceAllString(m, "chainarmor") }) // [Legionnaire's Mail Cinch] names the armor, no post
 	text = wyvernSting.ReplaceAllString(heroicAbility.ReplaceAllString(text, " "), " ")
+	text = portalGroupCity.ReplaceAllString(text, " ") // a mage's portal for the group is no dungeon door and no zone's level
 	if clothBagCraftAsk.MatchString(text) {
 		text = clothBag.ReplaceAllString(text, " ") // the thread of a Runecloth Bag is the recipe rows', no bag size question
 	}

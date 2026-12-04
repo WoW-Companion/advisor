@@ -3,6 +3,7 @@ package ask
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/WoW-Companion/advisor/internal/character"
@@ -16,9 +17,16 @@ var (
 	portalElsewhere = regexp.MustCompile(`(?i)\bdark portal\b|\bportal of summoning\b|\bsummoning\b`)
 	portalSpell     = regexp.MustCompile(`(?i)\b(?:teleport|portal):`)
 	// portalSpellCity is a mage spell named for a city ("Portal: Darnassus"): the city is no place asked about.
-	portalSpellCity = regexp.MustCompile(`(?i)\b(?:teleport|portal):\s*(?:the |thunder bluff|[a-z]+(?: city)?)`)
-	portalWho       = regexp.MustCompile(`(?i)\b(?:who|which class(?:es)?|what class(?:es)?|anyone|someone|create\w*|cast\w*|conjure\w*|open\w*|mak\w+)\b`)
+	// "Teleport Ironforge" and "portal to Stormwind", written with no colon, name the same spell.
+	portalSpellCity = regexp.MustCompile(`(?i)\b(?:teleport|portal):\s*(?:the |thunder bluff|[a-z]+(?: city)?)|\b(?:teleport|portal)s?\s+(?:to\s+)?(?:the\s+)?(?:stormwind|ironforge|darnassus|exodar|orgrimmar|undercity|thunder bluff|silvermoon)\b(?: city)?`)
+	// portalGroup is a mage's portal asked for by what it does: a spell that "takes my group to Stormwind", "opens a gate to Orgrimmar", "sends the party to Undercity".
+	portalGroup = regexp.MustCompile(`(?i)\b(?:takes?|sends?|brings?|carr(?:y|ies)|transports?|ports?)\b[^.?!]{0,25}\b(?:group|party|raid|team|friends|everyone|others)\b|\bopen(?:s|ing)?\b[^.?!]{0,15}\b(?:gate|gates|doorway|doorways)\b|\b(?:gate|gates)\s+(?:to|for)\b`)
+	portalWho   = regexp.MustCompile(`(?i)\b(?:who|which class(?:es)?|what class(?:es)?|anyone|someone|create\w*|cast\w*|conjure\w*|open\w*|mak\w+)\b`)
 )
+
+// portalGroupCity is a spell asked for by the group it takes to a city ("takes my group to Stormwind", "opens a gate to Orgrimmar", "sends the party to Undercity"): the city is no zone or dungeon asked
+// about and the gate is no dungeon's door.
+var portalGroupCity = regexp.MustCompile(`(?i)\b(?:takes?|sends?|brings?|carr(?:y|ies)|transports?|ports?|open(?:s|ing)?)\b[^.?!]{0,40}\b(?:gates?|doorways?|group|party|raid|team|friends|everyone|others)\b[^.?!]{0,15}\b(?:to|for)\s+(?:the\s+)?(?:stormwind|ironforge|darnassus|exodar|orgrimmar|undercity|thunder bluff|silvermoon)\b(?: city)?`)
 
 // portalCity reports whether the text names a city one of the rows leads to.
 func portalCity(rows []portalRow, text string) bool {
@@ -89,7 +97,13 @@ func magePortals(ds store.DataStore) []portalRow {
 // "" for any other question, for the Dark Portal and a warlock's Portal of Summoning, and without the rows.
 func PortalFacts(c character.Character, ds store.DataStore, text string) string {
 	text = currentText(text)
-	if ds == nil || !portalAsk.MatchString(text) || portalElsewhere.MatchString(text) {
+	if ds == nil || portalElsewhere.MatchString(text) {
+		return ""
+	}
+	rows := magePortals(ds)
+	// a spell that takes the group to a city is a Portal, asked for with no word of one: only a mage's question, and only about a city the mage has a spell for
+	group := !portalAsk.MatchString(text) && portalGroup.MatchString(text) && portalCity(rows, text) && (strings.EqualFold(c.Class, "MAGE") || slices.Contains(classesNamed(text), "mage"))
+	if !portalAsk.MatchString(text) && !group {
 		return ""
 	}
 	classes := classesNamed(text)
@@ -97,7 +111,6 @@ func PortalFacts(c character.Character, ds store.DataStore, text string) string 
 	for _, k := range classes {
 		mage = mage || k == "mage"
 	}
-	rows := magePortals(ds)
 	if len(rows) == 0 {
 		return ""
 	}
