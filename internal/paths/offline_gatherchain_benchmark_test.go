@@ -32,7 +32,7 @@ func gcFacts(prof string, skill int) func(string) string {
 	return func(q string) string {
 		ds, c := tsStore(), plChar(prof, skill)
 		var parts []string
-		for _, f := range []string{ask.ProfessionPlanFacts(c, ds, q), ask.LimitFacts(q), ask.GatherFacts(ds, q), ask.RecipeSkillFacts(ds, q), ask.MaterialUseFacts(ds, q)} {
+		for _, f := range []string{ask.ProfessionPlanFacts(c, ds, q), ask.LimitFacts(q), ask.GatherFacts(ds, q), ask.MaterialUseFacts(ds, q)} {
 			if f != "" {
 				parts = append(parts, f)
 			}
@@ -347,8 +347,8 @@ func gcSmelt(t *testing.T, name string, byItem bool) (want []string, ref string)
 	return want, ref
 }
 
-// TestOfflineBenchmarkGatherChainSmelts: the ore a bar is smelted from, its count and its skill, with the guide's range where the guide route smelts it.
-func TestOfflineBenchmarkGatherChainSmelts(t *testing.T) {
+// gcSmeltCases are the smelt questions: the ore a bar is smelted from, its count and its skill, with the guide's range where the guide route smelts it.
+func gcSmeltCases(t *testing.T) []ckCase {
 	var cases []ckCase
 	for _, c := range []struct {
 		q, smelt string
@@ -368,14 +368,27 @@ func TestOfflineBenchmarkGatherChainSmelts(t *testing.T) {
 		want, ref := gcSmelt(t, c.smelt, c.byItem)
 		cases = append(cases, ckCase{q: c.q, ref: ref, src: gcSmeltSrc, facts: gcFacts("Mining", 1), want: want, before: c.before})
 	}
-	ckRun(t, "gatherchain-smelts", "Offline smelting: the ore, the bar, the skill and the guide's range", cases)
+	return cases
 }
 
-// TestOfflineBenchmarkGatherChainSmeltOre: a question for the ore a bar takes, in the words a player uses; and a smelting byproduct question: the recipe rows make the bar and no second item.
-func TestOfflineBenchmarkGatherChainSmeltOre(t *testing.T) {
+// The smelt questions are three tests, each within the CPU cap of a test.
+func TestOfflineBenchmarkGatherChainSmeltsA(t *testing.T) {
+	ckRun(t, "gatherchain-smelts-a", "Offline smelting: the ore, the bar, the skill and the guide's range (copper to silver)", gcSmeltCases(t)[:3])
+}
+
+func TestOfflineBenchmarkGatherChainSmeltsB(t *testing.T) {
+	ckRun(t, "gatherchain-smelts-b", "Offline smelting: the ore, the bar, the skill and the guide's range (iron to steel)", gcSmeltCases(t)[3:6])
+}
+
+func TestOfflineBenchmarkGatherChainSmeltsC(t *testing.T) {
+	ckRun(t, "gatherchain-smelts-c", "Offline smelting: the ore, the bar, the skill and the guide's range (mithril to thorium)", gcSmeltCases(t)[6:])
+}
+
+// gcSmeltOreCases are the questions for the ore a bar takes, in the words a player uses, and the smelting byproduct questions: the recipe rows make the bar and no second item.
+func gcSmeltOreCases(t *testing.T) []ckCase {
 	silver, _ := gcSmelt(t, "Smelt Silver", false)
 	iron, _ := gcSmelt(t, "Smelt Iron", false)
-	cases := []ckCase{
+	return []ckCase{
 		{q: "What ore for Silver Bar?", ref: "Smelt Silver makes Silver Bar from 1 Silver Ore", src: gcSmeltSrc, facts: gcFacts("Mining", 1), want: []string{"it is made by Mining recipe Smelt Silver", "from 1 Silver Ore"}, before: true},
 		{q: "Which ore do I need for Mithril Bar?", ref: "Smelt Mithril makes Mithril Bar from 1 Mithril Ore", src: gcSmeltSrc, facts: gcFacts("Mining", 1), want: []string{"it is made by Mining recipe Smelt Mithril", "from 1 Mithril Ore"}},
 		{q: "Does smelting Iron give anything extra?", ref: "the Mining smelt rows make one item, the bar: " + strings.Join(iron, "; "), src: gcSmeltSrc, facts: gcFacts("Mining", 1),
@@ -383,7 +396,14 @@ func TestOfflineBenchmarkGatherChainSmeltOre(t *testing.T) {
 		{q: "Does smelting give a byproduct?", ref: "the Mining smelt rows make one item, the bar", src: gcSmeltSrc, facts: gcFacts("Mining", 1), want: []string{"Smelting byproducts:", "say it gives the bar only"}, before: true},
 		{q: "Do I get any gems when I smelt silver?", ref: "the Mining smelt rows make one item, the bar: " + strings.Join(silver, "; "), src: gcSmeltSrc, facts: gcFacts("Mining", 1), want: []string{"Smelting byproducts:", "Smelt Silver makes Silver Bar from 1 Silver Ore"}, before: true},
 	}
-	ckRun(t, "gatherchain-smelt-ore", "Offline smelting: the ore for a bar and what else smelting gives", cases)
+}
+
+func TestOfflineBenchmarkGatherChainSmeltOreA(t *testing.T) {
+	ckRun(t, "gatherchain-smelt-ore-a", "Offline smelting: the ore for a bar in a player's words", gcSmeltOreCases(t)[:2])
+}
+
+func TestOfflineBenchmarkGatherChainSmeltByproducts(t *testing.T) {
+	ckRun(t, "gatherchain-smelt-byproducts", "Offline smelting: what else smelting gives", gcSmeltOreCases(t)[2:])
 }
 
 // gcRouteNote is the first part of the note of the Skinning guide step that covers the skill.
@@ -511,17 +531,25 @@ func TestOfflineBenchmarkGatherChainSkillUpMaterials(t *testing.T) {
 	ckRun(t, "gatherchain-skillup-materials", "Offline crafting skill-ups: the materials of a step and of a range", cases)
 }
 
-// TestOfflineBenchmarkGatherChainCraftMaterials: the base materials of a craft that feeds a skill-up step, from the recipe rows.
-func TestOfflineBenchmarkGatherChainCraftMaterials(t *testing.T) {
+// gcCraftCases are the base materials of a craft that feeds a skill-up step, from the recipe rows.
+func gcCraftCases(t *testing.T) []ckCase {
 	var cases []ckCase
-	for _, c := range []struct{ q, recipe, item string }{
-		{"What do I need to make a Bolt of Linen Cloth?", "Bolt of Linen Cloth", ""},
-		{"What are the materials for Rough Blasting Powder?", "Rough Blasting Powder", ""},
-		{"What do I need for Light Leather?", "Light Leather", ""},
-		{"What does a Handful of Copper Bolts take?", "Handful of Copper Bolts", ""},
+	for _, c := range []struct{ q, recipe string }{
+		{"What do I need to make a Bolt of Linen Cloth?", "Bolt of Linen Cloth"},
+		{"What are the materials for Rough Blasting Powder?", "Rough Blasting Powder"},
+		{"What do I need for Light Leather?", "Light Leather"},
+		{"What does a Handful of Copper Bolts take?", "Handful of Copper Bolts"},
 	} {
 		mats := gcReagents(t, c.recipe)
 		cases = append(cases, ckCase{q: c.q, ref: c.recipe + " takes " + mats, src: gcMatSrc, facts: gcFacts("Engineering", 1), want: []string{"from " + mats}})
 	}
-	ckRun(t, "gatherchain-craft-materials", "Offline crafting materials: what a skill-up craft takes", cases)
+	return cases
+}
+
+func TestOfflineBenchmarkGatherChainCraftMaterialsA(t *testing.T) {
+	ckRun(t, "gatherchain-craft-materials-a", "Offline crafting materials: what a skill-up craft takes (cloth and powder)", gcCraftCases(t)[:2])
+}
+
+func TestOfflineBenchmarkGatherChainCraftMaterialsB(t *testing.T) {
+	ckRun(t, "gatherchain-craft-materials-b", "Offline crafting materials: what a skill-up craft takes (leather and bolts)", gcCraftCases(t)[2:])
 }
