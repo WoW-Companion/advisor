@@ -322,7 +322,7 @@ func TestOfflineBenchmarkSkillUpGuideSteps(t *testing.T) {
 		if grey < tc.to {
 			bad = fmt.Sprintf("the row's grey skill %d is under the step's end %d", grey, tc.to)
 		}
-		out = append(out, prRow(tc.guide+": colour at the step's last skill and at its end", fmt.Sprintf("at %d: %s | at %d: %s", tc.to-1, srsLastLine(inLast), tc.to, srsLastLine(atEnd)),
+		out = append(out, prRow(tc.guide+": colour at the step's last skill and at its end", fmt.Sprintf("at %d: %s; at %d: %s", tc.to-1, srsLastLine(inLast), tc.to, srsLastLine(atEnd)),
 			fmt.Sprintf("the guide crafts it from %d to %d: not grey at %d; row grey skill %d", tc.from, tc.to, tc.to-1, grey), srsColorSrc, false, bad))
 	}
 	finish(t, "advice-skillup-guide-steps", "Offline profession skill-up colours: the guides' craft steps are not grey", out)
