@@ -494,6 +494,7 @@ var limitTopics = []struct {
 	{restedAsk,
 		"Rested XP: the game data holds no rested XP rule: no rate it builds at, no bonus it gives, no cap on the pool and no list of where it builds (inn, city, elsewhere). Say so; give no rate, percentage, cap or hours from memory. The one figure to quote is the character's own rested XP, in points, in the Progress line of its facts (never a percentage); when that line says it was not captured, say so."},
 	{xpLevelAsk, xpLevelFact},
+	{charSlotAsk, charSlotFact},
 	{repairAsk, repairFact},
 	{levelMilestoneAsk,
 		"Level milestones: the game data holds no list of what a character should have done, learned or bought by a level: no riding, mount, bag, profession rank or quest-unlock row tied to a level, and no checklist. Say so; give no milestone list or level from memory. What it does hold: the spells and ranks a class learns at each level (ask what is new at a level), the character level each profession rank needs, a dungeon's level range and an item's required level."},
@@ -789,6 +790,13 @@ var xpLevelAsk = regexp.MustCompile(`(?i)\b(?:xp|exp|experience)\b[^.?!]{0,40}\b
 	`\bhow (?:many|much)\b[^.?!]{0,20}\b(?:kills?|mobs?|monsters?|creatures?)\b[^.?!]{0,30}\b(?:until|to|before|till|for|needed|more)\b[^.?!]{0,15}\b(?:level|lvl|ding|next level)\w*\b|` +
 	`\b(?:percent\w*|%)[^.?!]{0,25}\b(?:next level|level up|levell?ing|ding|level)\b|\bhow close\b[^.?!]{0,25}\b(?:level\w*|ding|next level)\b|` +
 	`\b(?:what(?:'s| is)|show|tell me|check) my (?:current )?(?:xp|exp|experience)\b`)
+
+// charSlotAsk is a question about how many characters a realm or an account holds, and the slots of the character list.
+var charSlotAsk = regexp.MustCompile(`(?i)\bcharacter slots?\b|\bcharacters?\b[^.?!]{0,25}\b(?:per|each|on a|on the|on one|on my|in a|in the|in one|on every) (?:realm|server|account|battle\.?net)\b|\bhow many (?:characters?|toons?|alts?)\b[^.?!]{0,40}\b(?:can|could|may|do|does|will|allowed|have|make|create|hold|fit)\b|\b(?:max|maximum|limit|cap)\b[^.?!]{0,15}\b(?:characters?|toons?|alts?)\b[^.?!]{0,25}\b(?:realm|server|account)\b|\b(?:character|toon|alt) (?:limit|cap|count)\b|\b(?:create|make|roll|start)\b[^.?!]{0,15}\b(?:more|another|an? (?:new|other))\b[^.?!]{0,15}\b(?:characters?|toons?|alts?)\b[^.?!]{0,30}\b(?:realm|server|account|slots?|full|limit)\b`)
+
+// charSlotFact says the data holds no character slot limit.
+const charSlotFact = "Character slots: the game data holds no limit on characters per realm or per account, no character slot count, no cost for a slot and no rule for a full character list; the capture holds the characters the addon has seen, not a limit. " +
+	"Say so; give no number of characters or slots from memory; only a guide page that was read may. (The two primary profession slots of one character are the profession slots line's.)"
 
 // xpLevelNot is an experience question with its own answer: rested XP, a quest's XP.
 var xpLevelNot = regexp.MustCompile(`(?i)\brested\b|\bquests?\b|\bhonou?r\b|\breputation\b|\bprofession\b|\bskill\b`)

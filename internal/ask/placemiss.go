@@ -94,8 +94,14 @@ func advisorKnown(text, name string) bool {
 	if weaponMasterTitle.MatchString(name) && WeaponQuestion(text) {
 		return true // "which city has a Weapon Master": the title of the trainers the weapon facts list, no place the data lacks
 	}
+	if rankTitle.MatchString(name) {
+		return true // "the Expert cooking trainer": a profession rank, which the profession trainer and rank lines answer, is no place or NPC the data lacks
+	}
 	return trainerWhereAsk.MatchString(text) && levelup.IsClassCity(name)
 }
+
+// rankTitle is a capitalised run made only of a profession rank, a profession and the word trainer ("Expert", "Journeyman First Aid", "Artisan Fishing Trainer"), with at least one such word.
+var rankTitle = regexp.MustCompile(`(?i)^(?:(?:apprentice|journeyman|expert|artisan|master|alchemy|blacksmithing|enchanting|engineering|herbalism|leatherworking|mining|skinning|tailoring|cooking|first aid|fishing|lockpicking|poisons|trainers?)\b\s*)+$`)
 
 // weaponMasterTitle is the title of the NPCs who train weapon skills, as a capitalised run in a question.
 var weaponMasterTitle = regexp.MustCompile(`(?i)^weapon (?:masters?|trainers?)$`)
