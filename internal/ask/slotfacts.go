@@ -36,7 +36,7 @@ const equipSlotFact = "Equipment slots: an item row holds the slot it goes in (i
 	"say so for any other slot question, and name no slot from memory beyond these."
 
 // slotItemAsk makes a question about a linked [item] one about where it is worn: its slot, the hand it goes in, whether it is a ranged, off hand or two-hand piece.
-var slotItemAsk = regexp.MustCompile(`(?i)\bslots?\b|\bhands?\b|\bwhere\b[^.?!]{0,30}\b(?:go|goes|fit|fits|worn|wear|equip\w*)\b|\b(?:go|goes|fit|fits|worn|equipped) (?:in|on|into)\b|\branged\b|\boff[- ]?hands?\b|\bmain[- ]?hands?\b|\btwo[- ]?hand\w*\b|\bone-?hand\w*\b|\bheld in\b`)
+var slotItemAsk = regexp.MustCompile(`(?i)\bslots?\b|\bhands?\b|\bwhere\b[^.?!]{0,30}\b(?:go|goes|fit|fits|worn|wear|equip\w*)\b|\b(?:go|goes|fit|fits|worn|equipped) (?:in|on|into)\b|\branged\b|\boff[- ]?hands?\b|\bmain[- ]?hands?\b|\btwo[- ]?hand\w*\b|\bone-?hand\w*\b|\bheld in\b|\b` + slotNouns + ` (?:items?|pieces?)\b`)
 
 // ItemSlotFacts is the slot of each item the question links by [name], from the item row's slot: where it is worn, which hand it takes, and whether it is worn at all. "" for a question that is not about
 // where a piece goes or that links no item. An item the dataset does not hold says so and states nothing about it.
@@ -101,10 +101,15 @@ func toolItemsNamed(ds store.DataStore, text string) []string {
 // bindingMeaningAsk is a question what a binding means or how two differ, with no item named: "what does bind on equip mean", "what is the difference between BoP and BoE", "what does soulbound mean".
 var bindingMeaningAsk = regexp.MustCompile(`(?i)\b(?:what|how)\b[^.?!]{0,25}\b(?:does|do|is|are|means?|mean)\b[^.?!]{0,30}\b(?:bind on (?:pick ?up|equip|use)|bind when \w+|bop|boe|bou|soulbound|binding)\b|` +
 	`\b(?:difference|differences|diff)\b[^.?!]{0,20}\b(?:bop|boe|bou|bind on|soulbound)\b|\b(?:bop|boe|bind on (?:pick ?up|equip))\b[^.?!]{0,15}\b(?:vs\.?|versus|or|and)\b[^.?!]{0,15}\b(?:bop|boe|bind on (?:pick ?up|equip))\b|` +
-	`\b(?:when|how)\b[^.?!]{0,20}\b(?:does|do|is)\b[^.?!]{0,25}\b(?:bind|binds|soulbound|bound)\b`)
+	`\b(?:when|how)\b[^.?!]{0,20}\b(?:does|do|is)\b[^.?!]{0,25}\b(?:bind|binds|soulbound|bound)\b|` + bindingKindAsk)
+
+// bindingKindAsk is a question about the items that bind, asked with no item named: "can I sell a soulbound item to a vendor", "do green items bind when equipped", "which items are bind on pickup".
+const bindingKindAsk = `\b(?:soulbound|bound|bind on (?:pick ?up|equip|use)|bop|boe|bou)\b[^.?!]{0,30}\b(?:items?|gear|pieces?|drops?|loot)\b|` +
+	`\b(?:items?|gear|pieces?|drops?|loot)\b[^.?!]{0,25}\b(?:bind|binds|bound|soulbound|bop|boe|bou)\b`
 
 // bindingFact says what each binding of the dataset lets a player do with the item, as the item tooltips word it.
 var bindingFact = "Item binding: the item rows hold a binding for each item (items.bonding: none, on pickup, on equip, on use; a quest item has its own). " + gear.BindingRules() + ". " +
+	"An item's binding belongs to the item, not to its quality or kind (a green or a blue item may bind on pickup, on equip or on use, or bind to no one), so it is read off its own row; the data holds no list of the items that bind. " +
 	"The data holds no rule beyond these (no trade window after a boss drop, no refund time): say so; give none from memory."
 
 // mountPlace is a place a player asks whether a mount works in: indoors, an instance, a cave, a building, a city or a battleground.

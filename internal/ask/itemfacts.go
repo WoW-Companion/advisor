@@ -13,7 +13,7 @@ import (
 )
 
 // tooltipWords make a question one about an item's tooltip: its levels, its binding, or whether it can be traded, mailed, auctioned or stacked.
-var tooltipWords = regexp.MustCompile(`(?i)\b(trade|trading|tradeable|tradable|mail|mailed|mailing|soulbound|bound|bind|binds|bop|boe|auction|ah|sell|sells|selling|sold|vendor|vendors|vendoring|vendored|price|prices|priced|worth|cost|costs|how much|gold|silver|copper|cheap|cheaper|cheapest|expensive|pricey|afford|affordable|buy|buys|buying|purchase|charge|charges|tooltip|item level|ilvl|required level|requires|level|stack|stacks|stacking|stackable|unique|quest items?)\b`)
+var tooltipWords = regexp.MustCompile(`(?i)\b(trade|trading|tradeable|tradable|mail|mailed|mailing|soulbound|bound|bind|binds|bop|boe|auction|ah|sell|sells|selling|sold|vendor|vendors|vendoring|vendored|price|prices|priced|worth|cost|costs|how much|gold|silver|copper|cheap|cheaper|cheapest|expensive|pricey|afford|affordable|buy|buys|buying|purchase|charge|charges|tooltip|item level|ilvl|required level|requires|level|levels|lvl|equip|equips|equipped|equipping|gift|gifting|giving|give (?:it |\[[^\]]{2,60}\] |\w+ )?to|stack|stacks|stacking|stackable|unique|quest items?)\b`)
 
 // ItemTooltipFacts is the tooltip for each item the question links by [name]: item level, required level, binding and what the binding
 // lets a player do with it, from the dataset row. "" for a question that is not about those or that links no item. An item the dataset does
@@ -202,7 +202,7 @@ var uniqueAsk = regexp.MustCompile(`(?i)\bunique(?:-equipped)?\b|\bonly one\b.*\
 	`\b(?:two|2|more than one|multiple|several|a second|another)\b(?: cop(?:y|ies))?(?: of)? \[|\[[^\]]+\].{0,20}\b(?:twice|two copies|more than once|duplicates?)\b`)
 
 // vendorRulesAsk is a question about a vendor's rules rather than one item's price: buying an item back, a reputation discount, whether every vendor charges the same, or a vendor's stock and restock.
-var vendorRulesAsk = regexp.MustCompile(`(?i)\bbuy ?back\b|\b(?:vendors?|merchants?)\b.{0,40}\b(?:discounts?|cheaper|restock\w*|re-?stock\w*|run out|stock)\b|\b(?:discounts?|cheaper)\b.{0,30}\b(?:vendors?|merchants?|reputation|honou?red|friendly|revered|exalted)\b|` +
+var vendorRulesAsk = regexp.MustCompile(`(?i)` + vendorQualityAsk + `|\bbuy ?back\b|\b(?:vendors?|merchants?)\b.{0,40}\b(?:discounts?|cheaper|restock\w*|re-?stock\w*|run out|stock)\b|\b(?:discounts?|cheaper)\b.{0,30}\b(?:vendors?|merchants?|reputation|honou?red|friendly|revered|exalted)\b|` +
 	`\b(?:buy|sell|vendor)(?: price)?\b.{0,30}\b(?:price|prices)\b.{0,30}\b(?:same|differ\w*|change\w*|vary|varies|reputation|standing)\b|\bsame price\b.{0,30}\b(?:vendors?|merchants?|everywhere)\b|\b(?:vendors?|merchants?)\b.{0,20}\b(?:same|differ\w*) prices?\b|` +
 	`\brepurchas\w+\b|\b(?:undo|reverse|revert|take back|get back|recover|reclaim|re-?buy)\b[^.?!]{0,40}\b(?:sold|sell\w*|sale|vendor\w*|merchants?)\b|\b(?:sold|sell|selling|vendored)\b[^.?!]{0,40}\b(?:by mistake|by accident|accidentally|get (?:it|them|that|this) back|buy (?:it|them|that|this) back|take (?:it|them|that|this) back)\b|` + vendorStockAsk)
 
@@ -218,8 +218,24 @@ var (
 // buybackWords make a question one about a vendor's buyback, not the size of a stack: how many items a vendor keeps for it is that line's.
 var buybackWords = regexp.MustCompile(`(?i)\bbuy ?back\b|\brepurchas\w+\b`)
 
+// itemLevelAsk is a question what an item level is or means beside the level an item needs, or whether a character can equip an item above its level, asked with no item linked: "what is the difference between item level and
+// required level", "can I equip an item above my level", "does a higher item level mean I can equip it earlier".
+var itemLevelAsk = regexp.MustCompile(`(?i)\b(?:item level|ilvl|ilevel)\b[^.?!]{0,50}\b(?:required|requirements?|requires?|equip\w*|wear\w*|use|usable|needs?|min(?:imum)?)\b|\b(?:required|requirements?|requires?|equip\w*|wear\w*|min(?:imum)?)\b[^.?!]{0,40}\b(?:item level|ilvl|ilevel)\b|` +
+	`\b(?:difference|different|same|mean|means|matter|matters|used for|for)\b[^.?!]{0,25}\b(?:item level|ilvl|ilevel)\b|\b(?:equip\w*|wear\w*|use|put on|wield\w*)\b[^.?!]{0,30}\b(?:above|over|higher than|too high|beyond|before|under|below|lower than)\b[^.?!]{0,10}\b(?:my|the|its|your) (?:level|required level)\b|` +
+	`\b(?:items?|gear|armou?r|weapons?)\b[^.?!]{0,20}\b(?:above|over|higher than|beyond|too high for)\b[^.?!]{0,10}\b(?:my|your) level\b|\b(?:can|could|may)\b[^.?!]{0,15}\b(?:equip|wear|use)\b[^.?!]{0,30}\b(?:before|below|under) (?:the |its )?(?:required |minimum )?level\b`)
+
+// itemLevelFact says what the item rows hold of an item's level and of the level it needs.
+const itemLevelFact = "Item level and required level: an item row holds two numbers, item_level (a rating of how strong the item is) and required_level (the lowest character level that may equip or use it; none listed means any level may). " +
+	"Only the required level limits a character: one below it cannot equip or use the item, and a higher item level never raises or lowers it. The data holds no formula that links the two and no rule beyond them. " +
+	"Say so; read the levels off the item's own row, and give no level from memory."
+
+// vendorQualityAsk is a question what a vendor pays for or charges for items of a quality or kind ("how much does a vendor give for gray items", "what do I get for selling a green item"): the data holds one price per item row
+// and no price by quality.
+const vendorQualityAsk = `\b(?:how much|what (?:price|do (?:i|you) get|will a vendor (?:pay|give)|does a vendor (?:pay|give)))\b[^.?!]{0,60}\b(?:gr[ae]y|white|green|blue|purple|epic|rare|uncommon|common|poor|junk|quality)\b[^.?!]{0,20}\b(?:items?|gear|drops?|loot|armou?r|weapons?)\b|` +
+	`\b(?:sell|vendor|buy) prices? (?:of|for)\b[^.?!]{0,15}\b(?:gr[ae]y|white|green|blue|purple|epic|rare|uncommon|common|poor|junk)\b[^.?!]{0,20}\b(?:items?|gear|drops?|loot)\b`
+
 // vendorRulesFact says the data holds one buy and sell price per item and no vendor rule.
-const vendorRulesFact = "Vendor rules: the game data holds one buy price and one sell price for an item (items.buy_price, items.sell_price) and the price a vendor row lists, and whether stock was seen limited; it holds no buyback rule (how many items or how long a vendor keeps a sold item), no reputation discount (what a standing takes off a price), no restock time or stock count, and no rule on which vendors charge a different price. Say so; give no buyback window, discount percentage or restock time from memory."
+const vendorRulesFact = "Vendor rules: the game data holds one buy price and one sell price for an item (items.buy_price, items.sell_price) and the price a vendor row lists, and whether stock was seen limited; it holds no buyback rule (how many items or how long a vendor keeps a sold item), no reputation discount (what a standing takes off a price), no restock time or stock count, no rule on which vendors charge a different price, and no price by an item's quality or kind (each item's own price is on its row). Say so; give no buyback window, discount percentage or restock time from memory."
 
 // shirtAsk is a question about a shirt, or about what a tabard does for the character: "do shirts give stats", "can a warrior wear a shirt", "does a tabard replace my chest armor".
 var shirtAsk = regexp.MustCompile(`(?i)\bshirts?\b|\btabards?\b.{0,60}\b(?:stats?|armou?r|chest|class(?:es)?|slots?|wear|worn|equip\w*|replace\w*|upgrade\w*|better|best)\b|\b(?:wear|equip\w*|put on|replace\w*|which|best|better)\b.{0,40}\btabards?\b`)
@@ -459,6 +475,7 @@ var limitTopics = []struct {
 	{stackSizeAsk,
 		"Stack size: the game data holds no maximum stack size for any item. Say so; give no stack size from memory (the capture's own counts are what the character holds)."},
 	{vendorRulesAsk, vendorRulesFact},
+	{itemLevelAsk, itemLevelFact},
 	{uniqueAsk,
 		"Unique items: the game data holds no unique or unique-equipped flag and no per-character limit on an item. Say so; call no item unique. The advisor's own gear advice offers one copy of a ring or trinket for one slot only, never the same item for both."},
 	{equipSlotAsk, equipSlotFact},
@@ -1016,6 +1033,9 @@ func LimitFacts(text string) string {
 		}
 		if tp.about == arenaAsk && arenaNot.MatchString(text) {
 			continue // the Gurubashi Arena, the arena of Blackrock Spire and the Ring of Blood are places and fights of the open world and its dungeons, no PvP arena
+		}
+		if tp.about == itemLevelAsk && itemInBrackets.MatchString(text) {
+			continue // a linked item's levels are on its tooltip line, which the item tooltip lines give
 		}
 		if tp.about == petAsk {
 			if petCompanion.MatchString(text) {
