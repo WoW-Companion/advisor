@@ -163,7 +163,7 @@ var petSpellWords = []struct {
 	{regexp.MustCompile(`(?i)\bcall(?:ing)?\s+` + petOwn), "Call Pet"},
 	{regexp.MustCompile(`(?i)\bdismiss(?:ing)?\s+` + petOwn), "Dismiss Pet"},
 	{regexp.MustCompile(`(?i)\bfeed(?:ing)?\s+` + petOwn), "Feed Pet"},
-	{regexp.MustCompile(`(?i)\b(?:first|own|new) pets?\b|\b(?:get|have|use|keep|own)(?:ting)?\s+(?:a|my)\s+pet\b|\btam(?:e|ing)\b`), "Tame Beast"},
+	{regexp.MustCompile(`(?i)\b(?:first|own|new) (?:hunter )?pets?\b|\b(?:get|gets|have|has|use|keep|own)(?:ting)?\s+(?:a|my|their|his|her|the)\s+(?:hunter )?pet\b|\btam(?:e|ing)\b`), "Tame Beast"},
 }
 
 // petSpellAlias puts a hunter's pet spell named by what it does ("revive my pet") as the spell's own name. It reads only a hunter's question (the question or the character is a hunter, or neither
@@ -210,6 +210,9 @@ func formSpellAlias(c character.Character, text string) string {
 // stoneSpellWord is a warlock's stone named by what the spell does: "make a Healthstone", "create Soulstones", "conjure a firestone".
 var stoneSpellWord = regexp.MustCompile(`(?i)\b(?:make|makes|making|create|creates|creating|conjure|conjures|conjuring|craft|crafts|crafting)\s+(?:a\s+|an\s+|the\s+|my\s+)?(health|soul|fire|spell)stones?\b`)
 
+// stoneBareWord is a warlock's stone named with no verb: "at what level do I get a soulstone", "my first healthstone". A Major, Greater, Lesser or Minor stone is an item's rank and is left as it is.
+var stoneBareWord = regexp.MustCompile(`(?i)\b(?:(?:major|greater|lesser|minor)\s+)?(health|soul|fire|spell)stones?\b`)
+
 // shortSpellNames are the abbreviations players write for a priest's spells: PW:S and PWS for Power Word: Shield, SW:P and SWP for Shadow Word: Pain, SW:D for Shadow Word: Death.
 var shortSpellNames = []struct {
 	re   *regexp.Regexp
@@ -228,10 +231,13 @@ func shortSpellAlias(text string) string {
 	return text
 }
 
-// stoneSpellAlias puts a warlock's stone made by name ("make a Healthstone") as the spell's own name (Create Healthstone). It reads only a warlock's question (the question or the character is a
+// createStoneName is the spell's own name, Create Soulstone and the others.
+var createStoneName = regexp.MustCompile(`(?i)\bcreate (?:health|soul|fire|spell)stone\b`)
+
+// stoneSpellAlias puts a warlock's stone, made or only named ("make a Healthstone", "at what level do I get a soulstone"), as the spell's own name (Create Healthstone). It reads only a warlock's question (the question or the character is a
 // warlock, or neither names a class), as a mage conjures food and water and no stone.
 func stoneSpellAlias(c character.Character, text string) string {
-	if !stoneSpellWord.MatchString(text) {
+	if !stoneBareWord.MatchString(text) {
 		return text
 	}
 	if cl := classesNamed(text); len(cl) > 0 {
@@ -241,7 +247,20 @@ func stoneSpellAlias(c character.Character, text string) string {
 	} else if c.Class != "" && !strings.EqualFold(c.Class, "warlock") {
 		return text
 	}
-	return stoneSpellWord.ReplaceAllString(text, "Create ${1}stone")
+	text = stoneSpellWord.ReplaceAllString(text, "Create ${1}stone")
+	var b strings.Builder
+	last := 0
+	for _, loc := range stoneBareWord.FindAllStringSubmatchIndex(text, -1) {
+		whole := text[loc[0]:loc[1]]
+		if strings.ContainsAny(whole, " \t") || strings.HasSuffix(strings.ToLower(text[:loc[0]]), "create ") {
+			continue // a Major, Greater, Lesser or Minor stone is an item's rank, and a stone after "Create" is already the spell
+		}
+		b.WriteString(text[last:loc[0]])
+		b.WriteString("Create " + text[loc[2]:loc[3]] + "stone")
+		last = loc[1]
+	}
+	b.WriteString(text[last:])
+	return b.String()
 }
 
 // tameBeastName is the spell's own name in a question: "Tame Beast", and not "tame beasts".
@@ -316,7 +335,9 @@ func SpellFacts(c character.Character, ds store.DataStore, text string) string {
 	text = notResurrectionSpell(text)
 	text = resistPotionName.ReplaceAllString(text, " resist-potion ") // a Shadow Protection Potion is no priest's Shadow Protection
 	text = worldBuffText(text)                                        // Rallying Cry of the Dragonslayer is no warrior rune ability and the Dire Maul buff is no druid's Maul
+	named := text
 	text = shortSpellAlias(formSpellAlias(c, stoneSpellAlias(c, petSpellAlias(c, pickPocketWord.ReplaceAllString(text, "Pick Pocket")))))
+	stoneMade := stoneSpellWord.MatchString(named) && createStoneName.MatchString(text) // "how do I make a Healthstone" asks for the spell that makes it: its level answers
 	text = trainerCharge.ReplaceAllString(antiVenomName.ReplaceAllString(text, " first-aid-antidote "), " trainer-fee ")
 	var out []string
 	classes := classesNamed(text)
@@ -324,7 +345,7 @@ func SpellFacts(c character.Character, ds store.DataStore, text string) string {
 		out = append(out, trainerNPCFact)
 	}
 	// A class quest that teaches a spell ("how do I get Tame Beast") is a question about when the class has the spell too.
-	levelsAsk, spellAsk := trainerLevelsAsk.MatchString(text), spellLevelAsk.MatchString(text) || classQuestAsk.MatchString(text)
+	levelsAsk, spellAsk := trainerLevelsAsk.MatchString(text), spellLevelAsk.MatchString(text) || classQuestAsk.MatchString(text) || stoneMade
 	if levelsAsk && !classTrainerWord.MatchString(text) && len(professionsNamed(" "+spokenForm(text)+" ")) > 0 {
 		levelsAsk = false // "when should I go back to the cooking trainer" asks about a profession trainer, whose ranks are the profession rank facts, not the class trainer's levels
 	}

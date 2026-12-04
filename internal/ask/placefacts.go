@@ -69,10 +69,10 @@ func TrainerWhereFacts(c character.Character, text string) string {
 }
 
 // summonAsk is a question about a dungeon's summoning stone (also called a meeting stone): where it stands, whether a dungeon has one, how to summon the party at the entrance.
-var summonAsk = regexp.MustCompile(`(?i)\b(?:summoning|meeting) (?:stones?|rituals?)\b|\bsummon\w*\b.{0,30}\b(?:friends?|guild\w*|party|group|members?|team|raid)\b.{0,30}\b(?:to|into|at|in|inside)\b.{0,40}\b(?:dungeons?|raids?|instances?|entrances?)\b|\bsummon\w*\b.{0,40}\b(?:party|group|friends?|members?|guild\w*|everyone|them|the rest)\b.{0,40}\b(?:dungeon|raid|instance|entrance|outside|stone)\b|\b(?:party|group|friends?|members?|everyone|them)\b.{0,30}\b(?:summon\w*)\b.{0,30}\b(?:dungeon|raid|instance|entrance|outside|stone)\b|\bstones?\b.{0,40}\bsummon\w*\b|\b(?:is there|are there|does|do|where(?:'s| is| are)?)\b.{0,30}\bstones?\b.{0,30}\b(?:outside|at|by|near|in|inside|for|of)\b.{0,30}\b(?:dungeons?|raids?|instances?|entrances?|` + instanceNames + `)\b`)
+var summonAsk = regexp.MustCompile(`(?i)\b(?:summoning|meeting) (?:stones?|rituals?)\b|\bsummon\w*\b.{0,30}\b(?:friends?|guild\w*|party|group|members?|team|raid)\b.{0,30}\b(?:to|into|at|in|inside)\b.{0,40}\b(?:dungeons?|raids?|instances?|entrances?)\b|\bsummon\w*\b.{0,40}\b(?:party|group|friends?|members?|guild\w*|everyone|them|the rest)\b.{0,40}\b(?:dungeon|raid|instance|entrance|outside|stone)\b|\b(?:party|group|friends?|members?|everyone|them)\b.{0,30}\b(?:summon\w*)\b.{0,30}\b(?:dungeon|raid|instance|entrance|outside|stone)\b|\bstones?\b.{0,40}\bsummon\w*\b|\b(?:is there|are there|does|do|where(?:'s| is| are)?)\b.{0,30}\bstones?\b.{0,30}\b(?:outside|at|by|near|in|inside|for|of)\b.{0,30}\b(?:dungeons?|raids?|instances?|entrances?|` + instanceNames + `)\b|\b(?:` + instanceNames + `)'?s?\s+stones?\b`)
 
 // summonPeopleAsk is a question about summoning the party, a guild or friends; with a dungeon named it asks how to get them to the entrance.
-var summonPeopleAsk = regexp.MustCompile(`(?i)\bsummon\w*\b.{0,40}\b(?:friends?|guild\w*|party|group|members?|team|raid|everyone|them|someone|somebody|anyone|a player|other players|people|players)\b`)
+var summonPeopleAsk = regexp.MustCompile(`(?i)\bsummon\w*\b.{0,40}\b(?:friends?|guild\w*|party|group|members?|team|raid|everyone|them|someone|somebody|anyone|a player|other players|people|players)\b|\bsummon\w*\s+(?:me|us)\b`)
 
 // stoneThing is a stone that is no summoning stone: a creature of a dungeon (the Stone Guard of Uldaman), a dish or an item. It is cut from a question before the stone words are looked for.
 var stoneThing = regexp.MustCompile(`(?i)\bstone (?:guards?|golems?|keepers?|elementals?|spirits?|watchers?|sentinels?|tablets?|skin|steward|rock|soup|ring|giants?|fiends?)\b`)
@@ -161,6 +161,9 @@ var armorClassAsk = regexp.MustCompile(`(?i)\b(?:get|gets|getting|start(?:s)? wi
 // armorClassNot keeps a question about where the cloth or leather comes from, or what a trade makes of it, out of armorClassAsk.
 var armorClassNot = regexp.MustCompile(`(?i)\b(?:where|how|skin\w*|drops?|dropped|loot\w*|farm\w*|vendors?|buy|sell\w*|craft\w*|tailoring|leatherworking|bandages?|scraps?)\b`)
 
+// everyClassArmorAsk is the armor question about every class at once ("which classes get plate"): the armor lines of all the classes answer it.
+var everyClassArmorAsk = regexp.MustCompile(`(?i)\b(?:which|what)\b.{0,20}\bclasses\b|\ball (?:the )?classes\b|\beach class\b`)
+
 // armorLevelNot keeps a question about the post, a dungeon's or zone's level, or buying out of armorLevelAsk.
 var armorLevelNot = regexp.MustCompile(`(?i)\b(?:mailbox|post|postage|cod|send\w*|vendors?|buy\w*|sell\w*|zones?|dungeons?|instances?|skinning|leatherworking|farm\w*|drops?)\b`)
 
@@ -194,6 +197,7 @@ func ProficiencyFacts(c character.Character, ds store.DataStore, text string) st
 	classes := classesNamed(text)
 	armor := proficiencyAsk.MatchString(text) || shieldAsk.MatchString(text) || jewelleryAsk.MatchString(text) || armorLadderAsk.MatchString(text) || armorSlotAsk.MatchString(text) ||
 		armorTrainerAsk.MatchString(text) ||
+		len(classes) == 0 && everyClassArmorAsk.MatchString(text) && armorClassAsk.MatchString(text) && !armorClassNot.MatchString(text) ||
 		len(classes) > 0 && (armorMailAsk.MatchString(text) || armorLevelAsk.MatchString(text) && !armorLevelNot.MatchString(text) || armorClassAsk.MatchString(text) && !armorClassNot.MatchString(text))
 	weapon := WeaponQuestion(text)
 	relic := relicAsk.MatchString(text)

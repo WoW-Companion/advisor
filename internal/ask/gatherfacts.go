@@ -3,6 +3,7 @@ package ask
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -22,7 +23,7 @@ var (
 	mineVerb  = regexp.MustCompile(`(?i)\b(mine|mines|mined|mining|miner|ore|ores|vein|veins|deposit|deposits)\b`)
 	herbWords = regexp.MustCompile(`(?i)\b(herbalism|herbalist|herb|herbs|herbing)\b`)
 	// nodeAsk are the words that make a bare profession name a question about its nodes.
-	nodeAsk = regexp.MustCompile(`(?i)\b(skill|skills|need|needs|require|requires|required|node|nodes|zone|zones|where|level|rank|pick|picks|gather|gathers|gathering|find|farm|best|should|which)\b`)
+	nodeAsk = regexp.MustCompile(`(?i)\b(skill|skills|need|needs|require|requires|required|node|nodes|zone|zones|where|level|rank|pick|picks|gather|gathers|gathering|find|farm|best|should|which|found|grow|grows|growing|located|locations?|spawn|spawns|appears?)\b|\b(?:is|are)\b[^.?!]{0,40}\b(?:in|at|on|near|around)\b`)
 	// mineDo is "mine" as a verb ("to mine gold", "can I mine"): a bare "mine" is also the possessive, so it counts only after a word that
 	// makes it a verb.
 	mineDo = regexp.MustCompile(`(?i)\b(?:to|can|i|should|will|could|would|do|did|and|or|you|we|please) mine\b|\b(?:mines|mined)\b`)
@@ -47,11 +48,13 @@ var (
 
 // gatherNames are the herbs and ores of the game by name alone (no skill, zone or number): a question that names one the node table and the guide route hold no row for still gets the line that
 // says the data has none, so no skill or zone is named from memory.
-var gatherNames = regexp.MustCompile(`(?i)\b(?:peacebloom|silverleaf|earthroot|mageroyal|briarthorn|stranglekelp|bruiseweed|wild steelbloom|grave moss|kingsblood|liferoot|fadeleaf|goldthorn|khadgar'?s whisker|wintersbite|firebloom|purple lotus|arthas'? tears|sungrass|blindweed|ghost mushroom|gromsblood|golden sansam|dreamfoil|mountain silversage|plaguebloom|icecap|black lotus|swiftthistle|incendicite|indurium|(?:small |rich )?thorium (?:veins?|ore)|(?:copper|tin|silver|gold|iron|mithril|truesilver|dark iron) (?:ore|veins?|deposits?))\b`)
+const gatherNamesBody = `peacebloom|silverleaf|earthroot|mageroyal|briarthorn|stranglekelp|bruiseweed|wild steelbloom|grave moss|kingsblood|liferoot|fadeleaf|goldthorn|khadgar'?s whisker|wintersbite|firebloom|purple lotus|arthas'? tears|sungrass|blindweed|ghost mushroom|gromsblood|golden sansam|dreamfoil|mountain silversage|plaguebloom|icecap|black lotus|swiftthistle|incendicite|indurium|(?:small |rich )?thorium (?:veins?|ore)|(?:copper|tin|silver|gold|iron|mithril|truesilver|dark iron) (?:ore|veins?|deposits?)`
+
+var gatherNames = regexp.MustCompile(`(?i)\b(?:` + gatherNamesBody + `)\b`)
 
 // gatherGuideWords and gatherProfWords make a question about a node's skill or zone one a guide page may answer where the node table holds no row.
 var (
-	gatherGuideWords = regexp.MustCompile(`(?i)\b(?:skill|levels?|high|zones?|where|find|picks?|picking|gather\w*|nodes?|spawns?|needs?|needed|requires?|required|requirements?)\b|\bat (?:skill |mining |herbalism )?\d{2,3}\b|\b\d{2,3} (?:mining|herbalism)\b|\b(?:mining|herbalism) \d{2,3}\b`)
+	gatherGuideWords = regexp.MustCompile(`(?i)\b(?:skill|levels?|high|zones?|where|find|found|grow\w*|located|locations?|picks?|picking|gather\w*|nodes?|spawns?|needs?|needed|requires?|required|requirements?)\b|\b(?:is|are)\b[^.?!]{0,40}\b(?:in|at|on|near|around)\b|\bat (?:skill |mining |herbalism )?\d{2,3}\b|\b\d{2,3} (?:mining|herbalism)\b|\b(?:mining|herbalism) \d{2,3}\b`)
 	gatherProfWords  = regexp.MustCompile(`(?i)\b(?:herbalism|mining|herbs?|veins?|ores?)\b`)
 )
 
@@ -339,7 +342,7 @@ func skillLines(ds store.DataStore, listed []gatherNode, t string) []string {
 }
 
 // zoneAsk is a question about where to go: the guide route's zones answer it for a stated skill.
-var zoneAsk = regexp.MustCompile(`(?i)\b(?:where|zones?|places?|areas?|spots?|go|head|travel|farm)\b`)
+var zoneAsk = regexp.MustCompile(`(?i)\b(?:where|zones?|places?|areas?|spots?|go|head|travel|farm)\b|\b(?:which|what)\s+(?:herbs?|ores?|veins?|nodes?)\b`)
 
 // guideBandLine is the zones the wow-professions guide route gathers in at a skill, for a question that asks where: the gathering step whose
 // skill band holds the skill (a band includes its first skill and ends below its last), with the herbs or ores it gathers. The node table
@@ -366,6 +369,44 @@ func guideBandLine(ds store.DataStore, prof string, skill int, t string) string 
 			prof, skill, strings.Join(st.zones, ", "), prof, st.from, st.to, strings.Join(st.items, ", "))
 	}
 	return ""
+}
+
+// guideZoneLines are the steps of the wow-professions guide route that gather in a zone the question names ("what herbs are found in Arathi Highlands"): the skill band and the herbs or ores the
+// step gathers there. The node table holds the zones of only a few nodes, so a zone it does not list would read as holding no herb; the guide's step is where it sends a player, not a skill a zone needs.
+func guideZoneLines(ds store.DataStore, t string, profs map[string]bool) []string {
+	var out []string
+	for _, prof := range []string{"Herbalism", "Mining"} {
+		if !profs[prof] {
+			continue
+		}
+		for _, zone := range gatherZones(ds, prof) {
+			name := strings.TrimPrefix(strings.ToLower(zone), "the ")
+			if !wordIn(t, name) {
+				continue
+			}
+			var bands []string
+			for _, st := range gatherSteps(ds, prof) {
+				if slices.Contains(st.zones, zone) {
+					bands = append(bands, fmt.Sprintf("%s %d to %d: %s", prof, st.from, st.to, strings.Join(st.items, ", ")))
+				}
+			}
+			out = append(out, fmt.Sprintf("In %s the wow-professions guide gathers at %s (its steps, where it levels the skill; not a skill the zone needs)", zone, strings.Join(bands, "; then at ")))
+		}
+	}
+	return out
+}
+
+// gatherZones are the zones the guide route's gathering steps of a profession name, in route order, once each.
+func gatherZones(ds store.DataStore, prof string) []string {
+	var out []string
+	for _, st := range gatherSteps(ds, prof) {
+		for _, z := range st.zones {
+			if !slices.Contains(out, z) {
+				out = append(out, z)
+			}
+		}
+	}
+	return out
 }
 
 func profOf(word string) string {
@@ -602,14 +643,17 @@ func nodeFacts(ds store.DataStore, t string) string {
 	case darkIron:
 	case unlistedOre.MatchString(t) && (nodeAsk.MatchString(t) || skillAt.MatchString(t)):
 		lines = append(lines, unlistedLines(unlistedOre, t)...)
-	case len(profs) > 0 && (nodeAsk.MatchString(t) || skillAt.MatchString(t)):
+	case (len(profs) > 0 || gatherNames.MatchString(t)) && (nodeAsk.MatchString(t) || skillAt.MatchString(t)):
+		// A herb or ore the table and the guide lack gets its own "no row" line first, so the profession's nodes listed after it are not read as the answer for it.
+		if gatherNames.MatchString(t) {
+			lines = append(lines, unlistedLines(gatherNames, t)...)
+		}
 		for _, n := range nodes {
 			if profs[n.prof] {
 				lines = append(lines, nodeLine(n))
 			}
 		}
-	case gatherNames.MatchString(t) && (nodeAsk.MatchString(t) || skillAt.MatchString(t)):
-		lines = append(lines, unlistedLines(gatherNames, t)...)
+		lines = append(lines, guideZoneLines(ds, t, profs)...)
 	default:
 		return ""
 	}

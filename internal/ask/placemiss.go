@@ -24,6 +24,7 @@ var placeStop = map[string]bool{
 	"warrior": true, "paladin": true, "hunter": true, "rogue": true, "priest": true, "shaman": true, "mage": true, "warlock": true, "druid": true,
 	"human": true, "dwarf": true, "gnome": true, "orc": true, "troll": true, "tauren": true, "undead": true, "night": true, "elf": true,
 	"pvp": true, "pve": true, "bg": true, "bgs": true, "wsg": true, "av": true, "ab": true, // PvP and the battleground short names are no place the data lacks: the battleground line answers them
+	"xp": true, "exp": true, // the experience points of a rested XP or kill XP question, no place
 	"blood": true, "draenei": true, "also": true, "and": true, "or": true, "please": true, "tell": true, "show": true, "take": true,
 }
 
@@ -71,7 +72,7 @@ func placeKnown(ds store.DataStore, qx *questie.Index, name string) bool {
 	}
 	if rows, err := ds.SearchName("ui_maps", name, 5); err == nil {
 		for _, r := range rows {
-			if n := rowString(r, "name"); strings.EqualFold(n, name) || strings.EqualFold(n, name+" City") { // a player says "Stormwind", the map is "Stormwind City"
+			if n := rowString(r, "name"); strings.EqualFold(n, name) || strings.EqualFold(n, name+" City") || strings.EqualFold(n, "The "+name) { // a player says "Stormwind", the map is "Stormwind City"
 				return true
 			}
 		}
@@ -94,11 +95,17 @@ func advisorKnown(text, name string) bool {
 	if weaponMasterTitle.MatchString(name) && WeaponQuestion(text) {
 		return true // "which city has a Weapon Master": the title of the trainers the weapon facts list, no place the data lacks
 	}
+	if gatherNodeName.MatchString(name) && (mineVerb.MatchString(text) || mineDo.MatchString(text) || herbWords.MatchString(text) || gatherNames.MatchString(text)) {
+		return true // "which zone has Silver Vein", "where do I mine Mithril": an ore or herb node the gathering lines answer, no place the data lacks
+	}
 	if rankTitle.MatchString(name) {
 		return true // "the Expert cooking trainer": a profession rank, which the profession trainer and rank lines answer, is no place or NPC the data lacks
 	}
 	return trainerWhereAsk.MatchString(text) && levelup.IsClassCity(name)
 }
+
+// gatherNodeName is a capitalised name that is an ore or herb node as a player says it: a node of the gathering table or the guide, or a bare metal ("Mithril", "Truesilver").
+var gatherNodeName = regexp.MustCompile(`(?i)^(?:copper|tin|silver|gold|iron|mithril|truesilver|thorium|dark iron)$|^(?:` + gatherNamesBody + `)$`)
 
 // portNamed is true when the name is a port of the transport list, in full or by its first word as a player says it: "Theramore" for Theramore Isle, "Menethil" for Menethil Harbor.
 func portNamed(name string) bool {
