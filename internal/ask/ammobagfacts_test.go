@@ -34,7 +34,7 @@ func TestAmmoBagFactsNameTheRowsLimits(t *testing.T) {
 				t.Errorf("%q: facts lack %q:\n%s", q, w, got)
 			}
 		}
-		if strings.Contains(got, "Test Herb Bag") {
+		if strings.Contains(got, "Test Herb Bag (") { // listed by its subclass, never with a class limit
 			t.Errorf("%q: a bag with no class limit is named as limited: %s", q, got)
 		}
 	}
@@ -45,6 +45,18 @@ func TestAmmoBagFactsNameTheRowsLimits(t *testing.T) {
 	}
 	if got := AmmoBagFacts(nil, "can a priest use a quiver?"); got != "" {
 		t.Errorf("no dataset: %s", got)
+	}
+}
+
+func TestAmmoBagFactsSayWhatEachSpecialBagHolds(t *testing.T) {
+	ds := bagDS(t)
+	for _, q := range []string{"what can I put in an herb bag?", "which bag should a hunter carry for arrows?", "which bag holds gems?"} {
+		got := AmmoBagFacts(ds, q)
+		for _, w := range []string{"an herb bag holds only herbs", "herb bags: Test Herb Bag", "soul bags: Test Soul Bag", "a gem bag holds only gems", "It lists no enchanting bag and no mining bag and no gem bag"} {
+			if !strings.Contains(got, w) {
+				t.Errorf("%q: facts lack %q:\n%s", q, w, got)
+			}
+		}
 	}
 }
 

@@ -138,6 +138,19 @@ func newGraph(c character.Character) *graph {
 	return g
 }
 
+// walkOnly drops every edge that is not a walk: the boats, zeppelins, trams and portals.
+func (g *graph) walkOnly() {
+	for k, es := range g.adj {
+		kept := es[:0:0]
+		for _, e := range es {
+			if e.kind == edgeWalk {
+				kept = append(kept, e)
+			}
+		}
+		g.adj[k] = kept
+	}
+}
+
 func sideLetter(c character.Character) string {
 	switch playerSide(c) {
 	case "H", "A":

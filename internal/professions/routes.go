@@ -316,6 +316,9 @@ var enchantRods = []string{"Runed Silver Rod", "Runed Golden Rod", "Runed Truesi
 // toolLadder says the better tools a profession makes after its first, from its recipe rows (the skill each is learned at, with the dataset's estimate marked), and that the data names no
 // enchant for each rod. "" for a profession with one tool, or when the rows hold no better rod.
 func toolLadder(ds store.DataStore, profession string) string {
+	if strings.EqualFold(profession, "Fishing") {
+		return poleLadder(ds)
+	}
 	if !strings.EqualFold(profession, "Enchanting") || ds == nil {
 		return ""
 	}
@@ -342,6 +345,56 @@ func toolLadder(ds store.DataStore, profession string) string {
 		return ""
 	}
 	return " Better rods are Enchanting recipes too: " + strings.Join(steps, ", ") + ". The data holds no list of which enchant needs which rod, so name none from memory."
+}
+
+// maxPoles caps the fishing poles listed.
+const maxPoles = 6
+
+// poleLadder says the fishing poles the dataset lists (items of weapon subclass 20) by the character level each needs and the price a vendor row gives, and that it holds no skill bonus for any of
+// them. "" when the rows hold no pole.
+func poleLadder(ds store.DataStore) string {
+	if ds == nil {
+		return ""
+	}
+	rows, err := ds.Filter("items", store.Range{Column: "subclass_id", Min: int64(20), Max: int64(20)})
+	if err != nil {
+		return ""
+	}
+	type pole struct {
+		name  string
+		level int64
+		price int64
+	}
+	var poles []pole
+	for _, r := range rows {
+		name := asText(r["name"])
+		if asNum(r["class_id"]) != 2 || name == "" || npcProp(strings.ToLower(name)) {
+			continue
+		}
+		poles = append(poles, pole{name, asNum(r["required_level"]), asNum(r["buy_price"])})
+	}
+	if len(poles) == 0 {
+		return ""
+	}
+	sort.SliceStable(poles, func(i, j int) bool {
+		if poles[i].level != poles[j].level {
+			return poles[i].level < poles[j].level
+		}
+		return poles[i].name < poles[j].name
+	})
+	var parts []string
+	for i, p := range poles {
+		if i == maxPoles {
+			parts = append(parts, fmt.Sprintf("and %d more", len(poles)-maxPoles))
+			break
+		}
+		part := fmt.Sprintf("%s (needs level %d", p.name, p.level)
+		if m := vendors.Money(p.price); m != "" {
+			part += ", price " + m
+		}
+		parts = append(parts, part+")")
+	}
+	return " Fishing poles the data lists: " + strings.Join(parts, ", ") + ". The data holds no skill bonus for any of them and no zone or pool that needs one, so name none from memory."
 }
 
 // npcProp is true for a creature's held prop the dataset lists as an item ("Monster - Mining Pick", "Monster - Item, Fishing

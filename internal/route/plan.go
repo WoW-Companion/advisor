@@ -145,6 +145,8 @@ type Point struct {
 
 // Options are the chain-aware inputs of a plan; the zero value plans from Questie alone.
 type Options struct {
+	// OnFoot asks a travel route for the way on foot: no flight, boat, zeppelin, tram or hearthstone leg, and no flight point to learn.
+	OnFoot bool
 	Lines  unlock.Lines   // the dataset's quest lines: a fallback where Questie is silent
 	Obs    []unlock.Obs   // unlocks learned in game (the local file)
 	Events []unlock.Event // the addon's observation log

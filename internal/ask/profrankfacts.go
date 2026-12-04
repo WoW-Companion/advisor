@@ -26,8 +26,12 @@ var rankGeneral = regexp.MustCompile(`\b(?:ranks?|tiers?|upgrad\w+|skill (?:leve
 // rankNeeds is a word that asks what a rank takes, as opposed to where it is taught or what a recipe needs.
 var rankNeeds = regexp.MustCompile(`\b(?:need|needs|needed|require|requires|required|requirements?|prerequisites?|level|skill|cost|costs|price|much|unlock|unlocks|reach|available|open|get|how|when|what|books?|manuals?)\b`)
 
+// bookNameWords spells the Cookbook, the book of the Cooking ranks, as the profession and a book.
+var bookNameWords = strings.NewReplacer(" cookbooks ", " cooking books ", " cookbook ", " cooking book ")
+
 // professionsNamed are the professions a question names, in the order of trainerProfessions.
 func professionsNamed(t string) []string {
+	t = bookNameWords.Replace(t)
 	var out []string
 	for _, p := range trainerProfessions {
 		for _, w := range p.words {
