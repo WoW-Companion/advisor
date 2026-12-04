@@ -1096,7 +1096,8 @@ func GatherFacts(ds store.DataStore, text string) string {
 // them, or linked as [Name]) with the skill and rank each needs and the item each makes, from the recipe rows,
 // for a question that asks what a recipe needs. A linked recipe the data lacks says so.
 func RecipeSkillFacts(ds store.DataStore, text string) string {
-	asked := recipeAsk.MatchString(text)
+	ladderAsk := bandageSkillAsk.MatchString(text) // "which bandage is best at first aid 200" holds none of the make, skill or learn words recipeAsk wants
+	asked := recipeAsk.MatchString(text) || ladderAsk
 	source := aidSourceAsk.MatchString(text)
 	if ds == nil || (!asked && !source) {
 		return ""

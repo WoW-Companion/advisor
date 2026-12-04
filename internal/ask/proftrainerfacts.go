@@ -32,7 +32,7 @@ var trainerProfessions = []struct {
 	{"Tailoring", []string{"tailoring", "tailor"}},
 	{"Cooking", []string{"cooking", "cook"}},
 	{"First Aid", []string{"first aid", "firstaid"}},
-	{"Fishing", []string{"fishing", "angling"}},
+	{"Fishing", []string{"fishing", "angling", "fisherman", "fishermen", "angler"}},
 }
 
 // trainerRankWord is a rank a question may put between "learn" and the profession ("learn journeyman alchemy").

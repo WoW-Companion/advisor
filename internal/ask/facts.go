@@ -389,7 +389,7 @@ var getToSkill = regexp.MustCompile(`\b(get|raise|bring|take|push)\b.{0,30}\bto 
 var levelingRecipeAsk = regexp.MustCompile(`\b(?:which|what|best|next|cheapest|fastest|quickest|easiest|good)\b.{0,25}\b(?:recipes?|crafts?|patterns?|schematics?)\b.{0,40}\b(?:at|for|now|next|make|craft)\b|\b(?:recipes?|crafts?)\b.{0,12}\b(?:now|next)\b|\b(?:from )?\d{1,3} to \d{1,3}\b`)
 
 // gatherAtSkill is a gatherer's leveling question put as the verb: "what should I skin at skinning 100", "where do I mine from 150 to 200".
-var gatherAtSkill = regexp.MustCompile(`\b(?:skin|skinned|mine|mined|herb|herbs|herbing|pick|gather)\b.{0,30}\b(?:at|from|until|till|to)\b.{0,16}\b\d{2,3}\b`)
+var gatherAtSkill = regexp.MustCompile(`\b(?:skin|skinned|mine|mined|herb|herbs|herbing|pick|gather|cook|cooked)\b.{0,30}\b(?:at|from|until|till|to)\b.{0,16}\b\d{2,3}\b`)
 
 // skillRange reads "from 60 to 150" and "to 225" in a question about a skill range, in the spoken form.
 var skillRange = regexp.MustCompile(`\b(?:(?:from )?(\d{1,3}) )?(?:to|until|till|through|up to) (\d{1,3})\b`)
