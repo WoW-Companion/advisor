@@ -62,7 +62,7 @@ func ItemTooltipFacts(ds store.DataStore, text string) string {
 		}
 		name := str(row["name"])
 		bag := isBagRow(row)
-		if itemdata.RankFaction(name) == "" && !bag && !plainMount(row, text) && !tabardRow(row) {
+		if itemdata.RankFaction(name) == "" && !bag && !plainMount(row, text) && !tabardRow(row) && !engineeringProduct(ds, id) {
 			continue
 		}
 		tip, ok := gear.ItemTooltip(row)
@@ -88,6 +88,21 @@ func ItemTooltipFacts(ds store.DataStore, text string) string {
 
 // tabardRow is true for a tabard item (the tabard slot, inventory type 19): a question that names one by its own name gets its price and binding, which the vanity line says the data holds.
 func tabardRow(row store.Row) bool { return num(row["slot"]) == 19 }
+
+// engineeringProduct is true for an item an Engineering recipe makes (a gadget, a trinket, a device, a part): a question that names one in plain words gets its levels and price from its row, which says when the
+// row lists no required level.
+func engineeringProduct(ds store.DataStore, id int64) bool {
+	rows, err := ds.Filter("recipes", store.Range{Column: "creates_item_id", Min: id, Max: id})
+	if err != nil {
+		return false
+	}
+	for _, r := range rows {
+		if str(r["skill_line_name"]) == "Engineering" {
+			return true
+		}
+	}
+	return false
+}
 
 // plainMount is true for a mount item (class 15, subclass 5) a question names in plain words, unless the question is a hunter's about a pet: a kodo or a ram named beside taming or feeding is no mount.
 func plainMount(row store.Row, text string) bool {
@@ -291,7 +306,7 @@ const flightMoreAsk = `\bflights?\s+(?:from|to|between|times?|durations?|options
 var transportSideAsk = regexp.MustCompile(`(?i)\b(boats?|zeppelins?|ferr(?:y|ies)|airships?|trams?)\b.{0,60}\b(horde|alliance|faction|neutral|both sides|either side|each side|my side|our side|other side)\b|\b(horde|alliance|faction|neutral|both sides|either side|each side|other side)\b.{0,60}\b(boats?|zeppelins?|ferr(?:y|ies)|airships?|trams?)\b|\bwhich (?:boats?|zeppelins?|ferr(?:y|ies)|airships?)\b|\bwhere (?:does|do) the (?:boats?|zeppelins?|ferr(?:y|ies)|airships?)\b.{0,30}\bgo\b`)
 
 // hearthstoneAsk is a question about the hearthstone itself: where it binds, how to change or replace it, what it does, or where it takes you.
-var hearthstoneAsk = regexp.MustCompile(`(?i)\bhearth(?:stone|stones|ing|ed)?\b|\bhome (?:location|inn|bind|point)\b|\b(?:set|change|make|move|switch) (?:my |your |this |the )?(?:home|inn)\b|\bbind(?:ing|s)? (?:me |my \w+ )?(?:at|in|to)\b[^.?!]{0,25}\b(?:inn|innkeepers?|home|town|city|capital|stormwind|ironforge|darnassus|orgrimmar|undercity|thunder bluff|goldshire|booty bay|gadgetzan|everlook|ratchet|crossroads|sentinel hill|southshore|tarren mill|menethil|auberdine|theramore|kargath|aerie peak|refuge pointe)\b|\b(?:inn|innkeepers?)\b[^.?!]{0,25}\bbind\w*\b|\bbind(?:ing)? (?:point|location|place)\b|\bbind(?:ing)?\b[^.?!]{0,12}\b(?:home|hearth\w*)\b|\bwhere (?:am i|is my \w+) bound\b|\bam i bound\b|\brebind\w*|\bbind(?:ing)?\b[^.?!]{0,12}\b(?:cost|costs|price|fees?|free|cooldown|limit)\b`)
+var hearthstoneAsk = regexp.MustCompile(`(?i)\bhearth(?:stone|stones|ing|ed)?\b|\bhome (?:location|inn|bind|point)\b|\b(?:set|change|make|move|switch) (?:my |your |this |the )?(?:home|inn)\b|\bbind(?:ing|s)? (?:me |my \w+ )?(?:at|in|to)\b[^.?!]{0,25}\b(?:inn|innkeepers?|home|town|city|capital|stormwind|ironforge|darnassus|orgrimmar|undercity|thunder bluff|goldshire|booty bay|gadgetzan|everlook|ratchet|crossroads|sentinel hill|southshore|tarren mill|menethil|auberdine|theramore|kargath|aerie peak|refuge pointe)\b|\b(?:inn|innkeepers?)\b[^.?!]{0,25}\bbind\w*\b|\bbind(?:ing)? (?:point|location|place|spot|area)\b|\bmy (?:bind|home) (?:point|spot|place|location|town)\b|\bwhere\b[^.?!]{0,30}\bbind\b|\bplace to bind\b|\bbind(?:ing)? (?:me |us |my \w+ )?(?:at|in)\b|\bbind(?:ing)?\b[^.?!]{0,12}\b(?:home|hearth\w*)\b|\bwhere (?:am i|is my \w+) bound\b|\bam i bound\b|\brebind\w*|\bbind(?:ing)?\b[^.?!]{0,12}\b(?:cost|costs|price|fees?|free|cooldown|limit)\b`)
 
 // levelMilestoneAsk is a question what a character should have done, learned or unlocked by a level: a level checklist or milestones, "what unlocks at 40", "what should I have by level 30".
 var levelMilestoneAsk = regexp.MustCompile(`(?i)\b(?:checklist|milestones?|to-?do list)\b.{0,30}\b(?:level|lvl|\d{1,2})\b|\b(?:level|lvl)\s*\d{1,2}\b.{0,20}\b(?:checklist|milestones?)\b|\bwhat\b.{0,30}\b(?:happens|changes|unlocks?|opens up|do i unlock|becomes? available|is available)\b.{0,20}\b(?:at|by|when i (?:hit|reach)|after)\b.{0,12}\d{1,2}\b|\bwhat\b.{0,25}\b(?:should i (?:already )?have(?: done)?|do i need to have(?: done)?)\b.{0,25}\b(?:by|at|before)\b.{0,12}\d{1,2}\b|\bbefore (?:level|lvl)\s*\d{1,2}\b.{0,40}\b(?:do|get|have|learn|buy|finish)\b|\banything (?:new|special)\b.{0,20}\b(?:ding|level up|next level)`)
@@ -375,6 +390,10 @@ var specChoiceAsk = regexp.MustCompile(`(?i)\b(?:armou?rsmith\w*|weaponsmith\w*|
 	`(?:potion|elixir|transmutation) master\w*|master of (?:elixirs?|potions?|transmut\w+)|(?:mooncloth|shadoweave|spellfire) tailor\w*|` +
 	`\bwhich engineer\w* special(?:iz|is)\w+\b.{0,25}\b(?:should|pick|choose|best|better)|engineer\w* special(?:iz|is)\w+\b.{0,30}\b(?:pick|choose|choice|go for)|` +
 	`special(?:iz|is)\w+\b.{0,30}\b(?:artisan|expert|journeyman)|\b(?:artisan|expert|journeyman)\b.{0,30}\bspecial(?:iz|is)\w+|` +
+	`\b(?:leatherwork\w*|blacksmith\w*|engineer\w*|alchem\w*|tailor\w*)\b.{0,30}\b(?:branch(?:es)?|spec|specs|sub-?specs?)\b|\b(?:branch(?:es)?|paths?)\b.{0,15}\b(?:of|in) (?:leatherwork\w*|blacksmith\w*|engineer\w*)|` +
+	`\bleatherwork\w*\b.{0,40}\b(?:tribal|elemental)\b|\b(?:tribal|elemental)\b.{0,40}\bleatherwork\w*|` +
+	`\bengineer\w*\b(?: \w+){1,5} special(?:iz|is)ations?\b|\bspecial(?:iz|is)ations? (?:in|for|of) engineer\w*|\bspecial(?:iz|is)(?:e|ing)\b.{0,30}\bengineer\w*|\bengineer\w*\b.{0,30}\bspecial(?:iz|is)(?:e|ing)\b|` +
+	`\b(?:took|take|taken|chose|choose|chosen|picked|pick|become|became)\s+(?:the\s+)?(?:gnomish|goblin)\b|` +
 	`\b(?:profession|crafting|trade ?skill)s?\b.{0,30}\bspecial(?:iz|is)\w+|\bspecial(?:iz|is)\w+\b.{0,30}\b(?:professions?|crafting|trade ?skills?)|` +
 	`\b(?:unlearn\w*|forget\w*|abandon\w*|drop\w*|lose|give up)\b.{0,30}\bspecial(?:iz|is)ations?|` + craftSpecAsk + `)\b`)
 
@@ -439,7 +458,7 @@ const engravingRuneFact = "Engraving runes: the game data holds each rune (Rune 
 	"character may have, ability or effect for one, no class that may use one and no teacher or source beyond a vendor row. Say so; name no rune's ability, slot, class or source from memory. The model may read a guide page for the rest."
 
 // armorKitEffectAsk is a question about what an armor kit gives or which one is best, not how to make or buy one: the armor it adds, what it fits, whether it stacks or replaces.
-var armorKitEffectAsk = regexp.MustCompile(`(?i)\barmou?r kits?\b[^.?!]{0,60}\b(?:best|better|worse|worth|gives?|giving|adds?|bonus(?:es)?|effects?|stats?|stack\w*|replace\w*|overwrit\w*|apply|applies|applied|applying|work|works|permanent\w*|last|lasts|upgrade\w*|most|more|biggest|highest|enough|useful|which slots?|all (?:items|slots)|armou?r)\b|\b(?:best|better|worth|most|biggest|highest)\b[^.?!]{0,40}\barmou?r kits?\b|\bwhat does (?:an? |the )?(?:[a-z]+ )?armou?r kits? (?:do|give|add)\b|\barmou?r kits?\b[^.?!]{0,40}\b(?:can i (?:put|use|apply)|(?:on|onto|for) (?:my|a|an|the|every|all|any)\b|go(?:es)? on)|\bcan i (?:put|use|apply)\b[^.?!]{0,20}\barmou?r kits?\b|\bwhich armou?r kits?\b[^.?!]{0,30}\b(?:for|use|gives?|adds?)\b`)
+var armorKitEffectAsk = regexp.MustCompile(`(?i)\barmou?r kits?\b[^.?!]{0,60}\b(?:best|better|worse|worth|gives?|giving|adds?|bonus(?:es)?|effects?|stats?|stack\w*|replace\w*|overwrit\w*|apply|applies|applied|applying|work|works|permanent\w*|last|lasts|upgrade\w*|most|more|biggest|highest|enough|useful|which slots?|all (?:items|slots)|armou?r)\b|\b(?:best|better|worth|most|biggest|highest)\b[^.?!]{0,40}\barmou?r kits?\b|\bwhat does (?:an? |the )?(?:[a-z]+ )?armou?r kits? (?:do|give|add)\b|\barmou?r kits?\b[^.?!]{0,40}\b(?:can i (?:put|use|apply)|(?:on|onto|for) (?:my|a|an|the|every|all|any)\b|go(?:es)? on)|\bcan i (?:put|use|apply)\b[^.?!]{0,20}\barmou?r kits?\b|\b(?:which|what) armou?r kits?\b[^.?!]{0,30}\b(?:for|use|gives?|adds?|should)\b`)
 
 // armorKitFact says the data holds no armor amount, stat or slot rule for an armor kit.
 const armorKitFact = "Armor kits: the game data holds each kit as an item (its required level, item level and price) and as a Leatherworking recipe (its learn skill and materials), but no armor or stat a kit adds, no rule for which slots or items take one, whether one stacks with an enchant or replaces another kit, and no ranking of kits. " +
@@ -1246,6 +1265,9 @@ var stackSizeWords = regexp.MustCompile(`(?i)\bstack size\b|\b(?:in|per|to) (?:o
 // potionStack is a potion, elixir or flask "stacking" with another: a buff rule, not the size of a stack of items.
 var potionStack = regexp.MustCompile(`(?i)\bstack\w*\b.{0,30}\b(?:with|together|alongside|on top of)\b.{0,40}\b(?:potions?|elixirs?|flasks?|battle|guardian)\b|\b(?:potions?|elixirs?|flasks?)\b.{0,40}\bstack\w*\b.{0,30}\b(?:with|together|alongside|on top of|each other|another|other)\b|\b(?:battle|guardian) (?:elixirs?|flasks?)\b.{0,30}\bstack\w*|\bstack\w*\b.{0,30}\b(?:battle|guardian)\b|\b(?:(?:sharpening|weight) ?stones?|(?:wizard|mana|shadow|frost|blessed|brilliant|lesser|minor|holy) oils?|scrolls?|zanza|juju\w*)\b.{0,40}\bstack\w*\b.{0,20}\bwith\b`)
 
+// detectInvisibilityElixir is the alchemy elixir whose name holds the words of a demon's ability ("Lesser Invisibility"): no question of a warlock's minions.
+var detectInvisibilityElixir = regexp.MustCompile(`(?i)\b(?:elixirs? of )?detect (?:lesser )?invisibility(?: (?:elixirs?|potions?))?`)
+
 // LimitFacts says what the game data does not hold about bags, banks, stacks, unique items, mail, the Auction House, gold making and gold fees, the trade window,
 // holiday events, weather and time of day, quest XP rewards, elite and group quests, a quest's minimum level, escort and timed quests, quests that start from an item, race, class and faction limits on quests, zone levels, a hunter's pet diet, abilities and taming, boss abilities, raid lockouts, dungeon difficulty, group roles and threat, battlegrounds, honor ranks and honor mechanics, PvP rank pieces and insignia, world bosses, travel times, race and class combinations and faction access, content phases, releases and expansion cutoffs, riding and mounts, class trainer prices, racial traits, capital city services, faction leaders, class reagents, soul shards, totems and summoning rituals, bandage and anti-venom effects, lockpicking, cooking fires and food effects and macros, for a question that asks about one. "" for any other question.
 func LimitFacts(text string) string {
@@ -1254,7 +1276,8 @@ func LimitFacts(text string) string {
 	text = mailArmor.ReplaceAllStringFunc(rainOfFire.ReplaceAllString(valleyOfHonor.ReplaceAllString(rockscaleCod.ReplaceAllString(text, " rockscale-fish "), " "), " "), func(m string) string { return mailWord.ReplaceAllString(m, "chainarmor") })
 	text = itemInBrackets.ReplaceAllStringFunc(text, func(m string) string { return mailWord.ReplaceAllString(m, "chainarmor") }) // [Legionnaire's Mail Cinch] names the armor, no post
 	text = wyvernSting.ReplaceAllString(heroicAbility.ReplaceAllString(text, " "), " ")
-	text = portalGroupCity.ReplaceAllString(text, " ") // a mage's portal for the group is no dungeon door and no zone's level
+	text = detectInvisibilityElixir.ReplaceAllString(text, " detect-invisibility-elixir ") // the elixir is named for the potion effect, no demon ability of the warlock's minions
+	text = portalGroupCity.ReplaceAllString(text, " ")                                     // a mage's portal for the group is no dungeon door and no zone's level
 	if clothBagCraftAsk.MatchString(text) {
 		text = clothBag.ReplaceAllString(text, " ") // the thread of a Runecloth Bag is the recipe rows', no bag size question
 	}

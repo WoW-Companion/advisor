@@ -13,7 +13,7 @@ import (
 
 // portalAsk is a question that names a teleport or a portal; portalElsewhere is one of the portals that are no mage spell (the Dark Portal, a warlock's Portal of Summoning).
 var (
-	portalAsk       = regexp.MustCompile(`(?i)\b(?:portals?|teleport(?:s|ing|ed|ation)?)\b`)
+	portalAsk       = regexp.MustCompile(`(?i)\b(?:portals?|teleport(?:s|ing|ed|ation)?)\b|\b(?:ports?|ported|porting)\s+(?:me|us|him|her|them|my\s+\w+|the\s+\w+|over|to)\b`)
 	portalElsewhere = regexp.MustCompile(`(?i)\bdark portal\b|\bportal of summoning\b|\bsummoning\b`)
 	portalSpell     = regexp.MustCompile(`(?i)\b(?:teleport|portal):`)
 	// portalSpellCity is a mage spell named for a city ("Portal: Darnassus"): the city is no place asked about.

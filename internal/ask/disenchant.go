@@ -20,9 +20,12 @@ const disenchantSource = `\b(?:come|comes|coming|drop|drops|obtain\w*|get|gets|g
 // disenchantBreakDown is "what does [Item] break down into": the words of a disenchant question with no disenchant word, taken for one only when the question links an item.
 var disenchantBreakDown = regexp.MustCompile(`(?i)\bbreak(?:s|ing)?\b.{0,20}\bdown\b.{0,12}\binto\b`)
 
+// disenchantBreakGear is "break down" said of uncommon or better gear with no link and no "into": "the minimum enchanting skill to break down green gear". The words are the disenchant question's own.
+var disenchantBreakGear = regexp.MustCompile(`(?i)\bbreak(?:s|ing)?\s+down\b.{0,25}\b(?:uncommon|greens?|blues?|epics?|purples?|gear)\b|\b(?:uncommon|greens?|blues?|epics?|purples?)\b.{0,25}\bbreak(?:s|ing)?\s+down\b`)
+
 // disenchantSkillGuide is a question about the Enchanting skill a disenchant takes: the data holds none, a guide page may.
 var disenchantSkillGuide = regexp.MustCompile(`(?i)\b(?:skill|levels?|need\w*|require\w*|minimum|how (?:high|much))\b.{0,40}\benchanting\b|\benchanting\b.{0,40}\b(?:skill|levels?|need\w*|require\w*|minimum)\b|` +
-	`\bskill\b.{0,40}\bdis-?enchant\w*|\bdis-?enchant\w*.{0,40}\bskill\b|\bdis-?enchant(?:s|ing)?\s+(?:need|require)s?\b|\bwhat\b.{0,25}\b(?:need|require)\w*\b.{0,15}\bto dis-?enchant\b`)
+	`\bskill\b.{0,40}\bdis-?enchant\w*|\bdis-?enchant\w*.{0,40}\bskill\b|\bdis-?enchant(?:s|ing)?\s+(?:need|require)s?\b|\bwhat\b.{0,25}\b(?:need|require)\w*\b.{0,15}\bto dis-?enchant\b|\benchanting\s+(?:skill\s+)?\d{1,3}\b|\b(?:only|just)\s+(?:an?\s+)?enchanters?\b|\benchanters?\s+only\b|\bwithout\s+(?:the\s+)?enchanting\b`)
 
 // disenchantSkillUpAsk is a question about whether disenchanting raises the Enchanting skill: the guide's Enchanting steps carry a note on it.
 var disenchantSkillUpAsk = regexp.MustCompile(`(?i)\b(?:skill ?-?ups?|skill points?|level(?:l?ing| up)|raise|increase|improve|gain|train)\b|\blevel(?:l?ing)?\s+(?:up\s+)?(?:my\s+|your\s+|the\s+)?enchanting\b`)
@@ -45,9 +48,14 @@ func disenchantSkillUpLine(ds store.DataStore, text string) string {
 	return ""
 }
 
+// disenchantAsked is true for a question about disenchanting: its own words, or "break down" said of a linked item or of uncommon or better gear.
+func disenchantAsked(text string) bool {
+	return disenchantAsk.MatchString(text) || disenchantBreakDown.MatchString(text) && itemInBrackets.MatchString(text) || disenchantBreakGear.MatchString(text)
+}
+
 // DisenchantSkillAsked is true for a question about the Enchanting skill a disenchant needs.
 func DisenchantSkillAsked(text string) bool {
-	return disenchantAsk.MatchString(text) && disenchantSkillGuide.MatchString(text)
+	return disenchantAsked(text) && disenchantSkillGuide.MatchString(text)
 }
 
 var (
@@ -59,7 +67,7 @@ var (
 // class, quality and item level): the materials with their chance and count. An item that is not armor or a weapon of uncommon quality or better cannot be
 // disenchanted; an item no band covers, or none the dataset rates, gets no material from memory. "" for a question that is not about disenchanting.
 func DisenchantFacts(ds store.DataStore, text string) string {
-	if ds == nil || !disenchantAsk.MatchString(text) && !(disenchantBreakDown.MatchString(text) && itemInBrackets.MatchString(text)) {
+	if ds == nil || !disenchantAsked(text) {
 		return ""
 	}
 	bands, err := ds.Filter("disenchant_yields", store.Range{Column: "band_id", Min: int64(0)})
@@ -84,6 +92,10 @@ func DisenchantFacts(ds store.DataStore, text string) string {
 	}
 	lines = append(lines, materialBandLines(ds, bands, text)...)
 	lines = append(lines, levelBandLines(ds, bands, text)...)
+	if m := requiredLevelGreen.FindStringSubmatch(text); m != nil && !itemLevelGiven.MatchString(text) && !itemInBrackets.MatchString(text) && len(lines) == 1 {
+		lv := m[1] + m[2]
+		lines = append(lines, "- \"level "+lv+"\" with no item level is the item's required level, and a band is by item level, which is a different number (the item row holds both): give no band or material for it from that level; ask for the item's name or its item level")
+	}
 	if l := disenchantSkillUpLine(ds, text); l != "" {
 		lines = append(lines, l)
 	}
@@ -229,6 +241,9 @@ func levelBandLines(ds store.DataStore, bands []store.Row, text string) []string
 	}
 	return lines
 }
+
+// requiredLevelGreen is a quality and a plain level in one question ("a level 35 green", "a blue of level 40"), no item level: the level a player sees on the item is its required level, no key of a band.
+var requiredLevelGreen = regexp.MustCompile(`(?i)\b(?:level|lvl)\s*(\d{1,2})\b[^.?!]{0,12}\b(?:green|uncommon|blue|rare|purple|epic)s?\b|\b(?:green|uncommon|blue|rare|purple|epic)s?\b[^.?!]{0,12}\b(?:level|lvl)\s*(\d{1,2})\b`)
 
 // bandCoverage says which qualities and item levels the dataset's rated bands cover.
 func bandCoverage(bands []store.Row) string {

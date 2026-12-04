@@ -7,10 +7,6 @@ import (
 	"github.com/WoW-Companion/advisor/internal/store"
 )
 
-type mapRow struct {
-	Name string `parquet:"name"`
-}
-
 // TestOreZoneTransmuteSpecRegressions: the questions that got no line or a wrong one before: a skill stated as "at 200 skill" or a bare "at 125", an ore asked by its zone or by its metal alone, a transmute's metals taken for ore
 // nodes, a zone said without its "The" taken for a place the data lacks, a node named beside its zone taken for one place, a bag asked by who teaches it, a potion asked per fight and an alchemy branch asked as "Master of".
 func TestOreZoneTransmuteSpecRegressions(t *testing.T) {
