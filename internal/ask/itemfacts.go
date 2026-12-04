@@ -139,6 +139,9 @@ const classTrainer = `(?:warrior|paladin|hunter|rogue|priest|shaman|mage|warlock
 // bagWord is a container a player asks the size of: a bag (including one named for its cloth or kind, a sack, pouch, satchel or haversack), the bank, the key ring, a quiver or ammo pouch, or a class bag.
 const bagWord = `(?:\w*bags?|backpack|bank|bank slots?|key ?rings?|quivers?|sacks?|pouch(?:es)?|satchels?|haversacks?|bandoliers?|ammo ?pouch(?:es)?|ammo bags?|soul (?:bags?|pouch(?:es)?)|herb(?:alism)? bags?|enchanting bags?|mining bags?|gem bags?|silk packs?|knapsacks?)`
 
+// vendorBagWord is a bag a player buys, named as a bag, a pack or a sack, or a pouch by its size or colour: a quiver, an ammo pouch and the bank are ammunition and bank questions of their own.
+const vendorBagWord = `(?:\w*bags?|backpack|sacks?|satchels?|haversacks?|knapsacks?|silk packs?|(?:small|large|big|brown|black|green|red|blue|woolen|linen)\s+(?:\w+\s+)?pouch(?:es)?)`
+
 // bagSizeFact says the data holds no bag, bank or quiver size and no bank slot price.
 const bagSizeFact = "Bag and bank size: the game data holds no bag slot count, no backpack, bank or key ring size, no quiver, ammo pouch or special bag (soul, herb, enchanting) size and no bank slot price. Say so; give no slot count or price from memory."
 
@@ -602,7 +605,7 @@ var limitTopics = []struct {
 	{specChoiceAsk, specChoiceFact},
 	{jewelcraftAsk, jewelcraftFact},
 	{craftCooldownAsk, craftCooldownFact},
-	{regexp.MustCompile(`(?i)\b(?:should|shall) i\b.{0,15}\b(?:buy|get|craft|make|upgrade|replace|have)\b.{0,20}\b` + bagWord + `\b|\b(?:what|which) (?:bags?|bag sizes?|quivers?|ammo ?pouch(?:es)?)\b.{0,30}\b(?:should i|do i|is (?:better|best))\b|\b(?:best|better|good|worth)\b[^.?!]{0,45}\b(?:bags?|quivers?|ammo ?pouch(?:es)?)\b|\b` + bagWord + `\b.*\b(slots?|size|sizes|space|capacity|big|bigger|biggest|large|larger|largest|many|price|cost|hold|holds|fit|fits|more)\b|\b(slots?|size|capacity|big|bigger|biggest|large|larger|largest|many|price|cost)\b.*\b` + bagWord + `\b`),
+	{regexp.MustCompile(`(?i)\b(?:should|shall) i\b.{0,15}\b(?:buy|get|craft|make|upgrade|replace|have)\b.{0,20}\b` + bagWord + `\b|\b(?:what|which) (?:bags?|bag sizes?|quivers?|ammo ?pouch(?:es)?)\b.{0,30}\b(?:should i|do i|is (?:better|best))\b|\b(?:best|better|good|worth)\b[^.?!]{0,45}\b(?:bags?|quivers?|ammo ?pouch(?:es)?)\b|\b` + bagWord + `\b.*\b(slots?|size|sizes|space|capacity|big|bigger|biggest|large|larger|largest|many|price|cost|hold|holds|fit|fits|more)\b|\b(slots?|size|capacity|big|bigger|biggest|large|larger|largest|many|price|cost)\b.*\b` + bagWord + `\b|\b(?:buy|bought|buying|purchase|purchasing|afford)\b[^.?!]{0,40}\b` + vendorBagWord + `\b|\b(?:which|what) bags?\b[^.?!]{0,30}\b(?:vendors?|sell|sells|sold|available|buy|afford)\b`),
 		bagSizeFact},
 	{stackSizeAsk,
 		"Stack size: the game data holds no maximum stack size for any item. Say so; give no stack size from memory (the capture's own counts are what the character holds)."},

@@ -38,6 +38,14 @@ var consumableItemName = regexp.MustCompile(`\b(?:potions?|elixirs?|flasks?|scro
 
 const maxConsumableItems = 3
 
+// foodDrinkMark starts the line of a food or drink item row (items subclass 5) named by its own name, so a question about its level or price is answered with no consumable word in it.
+const foodDrinkMark = "food or drink"
+
+// namedFoodDrink is true when one of the consumable lines is a food or drink item row.
+func namedFoodDrink(named []string) bool {
+	return slices.ContainsFunc(named, func(l string) bool { return strings.Contains(l, ": "+foodDrinkMark+",") })
+}
+
 // foodWord names cooked food in general, with no dish named: "which food gives the most stamina".
 var foodWord = regexp.MustCompile(`(?i)\b(?:foods?|dish(?:es)?|meals?|well fed|buff food)\b`)
 
@@ -74,7 +82,7 @@ func ConsumableFacts(ds store.DataStore, text string) string {
 	t := strings.ToLower(text)
 	named := consumablesNamed(ds, t)
 	if !effect { // a level, binding or price question: the rows' own facts, with no line about effects
-		if len(named) == 0 || !consumableWord.MatchString(text) && !potionWord.MatchString(text) {
+		if len(named) == 0 || !consumableWord.MatchString(text) && !potionWord.MatchString(text) && !namedFoodDrink(named) {
 			return ""
 		}
 		return "What the data holds of the consumables named (answer from these, not from memory):\n" + strings.Join(named, "\n")
@@ -153,7 +161,11 @@ func consumablesNamed(ds store.DataStore, t string) []string {
 		best := map[string]store.Row{}
 		for _, r := range rows {
 			name := strings.ToLower(str(r["name"]))
-			if len(name) < 8 || !consumableItemName.MatchString(name) || !strings.Contains(t, name) || !wordIn(t, name) {
+			if len(name) < 8 || !strings.Contains(t, name) || !wordIn(t, name) {
+				continue
+			}
+			// a food or drink a vendor sells (a raw fish or a drop is a material, not this)
+			if !consumableItemName.MatchString(name) && !(numOf(r["subclass_id"]) == 5 && vendorRowCount(ds, numOf(r["id"])) > 0) {
 				continue
 			}
 			if b, ok := best[name]; !ok || numOf(r["id"]) < numOf(b["id"]) {
@@ -172,6 +184,9 @@ func consumablesNamed(ds store.DataStore, t string) []string {
 				continue
 			}
 			parts := []string{}
+			if numOf(r["subclass_id"]) == 5 {
+				parts = append(parts, foodDrinkMark)
+			}
 			if tip, ok := gear.ItemTooltip(r); ok {
 				if tip.RequiredLevel > 0 {
 					parts = append(parts, fmt.Sprintf("requires level %d", tip.RequiredLevel))
