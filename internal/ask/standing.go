@@ -31,7 +31,9 @@ var standingLadderAsk = regexp.MustCompile(`(?i)\b(?:how (?:much|many)|what(?:'s
 	`\b(?:highest|top|maximum|max|lowest|final|last|worst)\b[^.?!]{0,15}\b(?:reputation|rep|standing)(?: (?:standing|rank|level))?s?\b|\b(?:comes?|is|are|was)\b[^.?!]{0,10}\b(?:after|before|below|above|under|over|next to)\b[^.?!]{0,6}\b(?:hated|hostile|unfriendly|neutral|friendly|honou?red|revered|exalted)\b|\bexalted\b[^.?!]{0,25}\b(?:max|maximum|highest|top|cap|last|final)\b|\b(?:reputation|rep|standing)s? (?:level|rank|standing)s? (?:is |are )?(?:below|above|after|before)\b|` +
 	// The order of the standings, and a standing asked beside a figure of points ("is Exalted 43000 points").
 	`\b(?:order|sequence|progression)\b[^.?!]{0,25}\b(?:reputations?|reps?|standings?)\b|\b(?:reputations?|reps?|standings?)\b[^.?!]{0,20}\b(?:order|sequence|progression)\b|` +
-	`\b(?:hated|hostile|unfriendly|neutral|friendly|honou?red|revered|exalted)\b[^.?!]{0,30}\b\d[\d,.]*k?\s*(?:points?|rep|reputation)\b|\b\d[\d,.]*k?\s*(?:points?|rep|reputation)\b[^.?!]{0,30}\b(?:hated|hostile|unfriendly|neutral|friendly|honou?red|revered|exalted)\b`)
+	`\b(?:hated|hostile|unfriendly|neutral|friendly|honou?red|revered|exalted)\b[^.?!]{0,30}\b\d[\d,.]*k?\s*(?:points?|rep|reputation)\b|\b\d[\d,.]*k?\s*(?:points?|rep|reputation)\b[^.?!]{0,30}\b(?:hated|hostile|unfriendly|neutral|friendly|honou?red|revered|exalted)\b|` +
+	// The standings named or listed, lowest to highest: "what are the standings called".
+	`\b(?:reputation )?(?:standings?|levels|ranks|tiers)\b[^.?!]{0,30}\b(?:called|named|names?)\b|\b(?:reputation )?standings?\b[^.?!]{0,40}\b(?:lowest|worst|bottom)\b[^.?!]{0,15}\bto\b[^.?!]{0,10}\b(?:highest|best|top)\b`)
 
 // NoStandingGrindFacts is said for a reputation question: the game data holds no faction, no standing a vendor or an item asks for and
 // no reputation grind route, so the advisor names none.

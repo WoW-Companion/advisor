@@ -119,7 +119,9 @@ const mountPlace = `(?:indoors?|inside|dungeons?|raids?|instances?|caves?|cavern
 // mountUseNot are the words of a question about a mount's price, its training, its drop or reputation or a boat ride, which is no question about where it works.
 var (
 	mountUseAsk = regexp.MustCompile(`(?i)\b(?:mount|mounts|mounted|mounting|dismount\w*|ride|riding|rides|rode)\b[^.?!]{0,50}\b` + mountPlace + `\b|\b` + mountPlace + `\b[^.?!]{0,40}\b(?:mount|mounts|mounted|mounting|dismount\w*|ride|riding)\b|` +
-		`\b(?:mounts?|riding)\b[^.?!]{0,15}\b(?:allowed|usable|permitted|disabled|blocked|restricted|work|works)\b|\b(?:why|how come)\b[^.?!]{0,30}\b(?:can'?t|cannot|unable to|dismounted|get dismounted)\b[^.?!]{0,25}\b(?:mount|ride|riding|mounted)\b`)
+		`\b(?:mounts?|riding)\b[^.?!]{0,15}\b(?:allowed|usable|permitted|disabled|blocked|restricted|work|works)\b|\b(?:why|how come)\b[^.?!]{0,30}\b(?:can'?t|cannot|unable to|dismounted|get dismounted)\b[^.?!]{0,25}\b(?:mount|ride|riding|mounted)\b|` +
+		// The places asked for: "in which places can't I get on my mount", "where can I use my mount", "which zones forbid riding".
+		`\b(?:where|which|what) (?:places?|zones?|areas?|locations?|maps?)\b[^.?!]{0,40}\b(?:can'?t|cannot|can not|unable to|not allowed to|may not|forbid\w*|ban\w*|block\w*|disabled?)\b[^.?!]{0,25}\b(?:mount|mounts|mounted|ride|riding|get on)\b|\bwhere\b[^.?!]{0,15}\b(?:can|may|could)\b[^.?!]{0,10}\b(?:i|we|you)\b[^.?!]{0,10}\b(?:use|summon|ride|mount)\b[^.?!]{0,10}\b(?:my |a |the )?mounts?\b`)
 	mountUseNot = regexp.MustCompile(`(?i)\b(?:cost|costs|price|prices|buy|buying|purchase|train|trains|trainer|trainers|learn|learning|vendor|vendors|sells?|sold|how much|gold|boat|boats|zeppelins?|tram|ship|elevator|taxi|flight path|gryphons?|wyverns?|bats?|drops?|dropped|dropping|loot|looted|guaranteed|reputation|exalted|honou?red|revered)\b`)
 )
 
