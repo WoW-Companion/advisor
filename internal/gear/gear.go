@@ -218,6 +218,20 @@ type Options struct {
 	NoSources bool
 }
 
+// BestByItem is the best candidate of each item over every slot it fits: the highest gain, and on a tie the slot that sorts first, so an item that fits two empty slots (a one-hand weapon for
+// either hand, a ring for either finger) is named for the same slot on every run, not for whichever the map of slots gave first.
+func (r Result) BestByItem() map[int64]Candidate {
+	best := map[int64]Candidate{}
+	for _, list := range r.Slots {
+		for _, cd := range list {
+			if old, ok := best[cd.Item.ID]; !ok || cd.Delta > old.Delta || cd.Delta == old.Delta && cd.Slot < old.Slot {
+				best[cd.Item.ID] = cd
+			}
+		}
+	}
+	return best
+}
+
 // Result is what a search found.
 type Result struct {
 	Slots map[string][]Candidate

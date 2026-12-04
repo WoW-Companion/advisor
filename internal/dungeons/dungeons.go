@@ -114,17 +114,7 @@ type Result struct {
 }
 
 // candidates is the best upgrade candidate per item id.
-func candidates(gr gear.Result) map[int64]gear.Candidate {
-	cands := map[int64]gear.Candidate{}
-	for _, list := range gr.Slots {
-		for _, cd := range list {
-			if old, ok := cands[cd.Item.ID]; !ok || cd.Delta > old.Delta {
-				cands[cd.Item.ID] = cd
-			}
-		}
-	}
-	return cands
-}
+func candidates(gr gear.Result) map[int64]gear.Candidate { return gr.BestByItem() }
 
 // pickOf is the dungeon an instances row describes; ok is false for a row that is not a dungeon
 // players run: not typed dungeon, or with neither an entrance (the dataset's zone or Questie's) nor
