@@ -28,6 +28,15 @@ func TierPoints(tier int) int {
 	return (tier - 1) * TierStep
 }
 
+// EarliestTierLevel is the lowest character level that can take a talent of the tier: the points the tier asks for must already be spent in its tree, so its first point comes at level
+// FirstTalentLevel plus those points (tier 1 at level 10, tier 2 at 15, tier 7 at 40); 0 for a tier a tree lacks.
+func EarliestTierLevel(tier int) int {
+	if tier < 1 || tier > Tiers {
+		return 0
+	}
+	return FirstTalentLevel + TierPoints(tier)
+}
+
 // Classes are the nine classes of the era, in the order the game lists them.
 var Classes = []string{"Warrior", "Paladin", "Hunter", "Rogue", "Priest", "Shaman", "Mage", "Warlock", "Druid"}
 

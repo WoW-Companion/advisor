@@ -29,6 +29,7 @@ they have reached.
 - **No checked build**: a dataset without the `level` and `rank_after` columns, a spec whose rows are marked
   `curated (unverified)`, or a spec the dataset lacks says "I don't have a checked build for <spec> yet.",
   lists the unspent points and names no pick.
+- **Tier level**: a question about a talent tier is told the earliest level a talent of that tier can be taken: the first point is level 10 and tier n needs 5(n-1) points already spent in its tree, so tier 4 opens at level 25 and the bottom (7th) tier at level 40. The dataset has no tier column, so a named talent's tier is never stated.
 - **Past the build**: the dataset's build ends at its last level (39, 30 points). A character who has taken every
   point is told the build ends there and has no pick for the points after it, not that it has "nothing more".
 - The AI's facts carry the progress line, the priority list and the off-build note; the system prompt says

@@ -1241,6 +1241,7 @@ func LimitFacts(text string) string {
 		out = append(out, zoneLevelFact)
 	}
 	out = append(out, talentRuleFacts(text)...)
+	out = append(out, profGoldFacts(text)...)
 	if zoneOrderQuestion(text) && !deathQuestion(text) {
 		out = append(out, zoneOrderFact)
 	}

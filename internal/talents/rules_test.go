@@ -31,3 +31,11 @@ func TestClassRoleSpecs(t *testing.T) {
 		}
 	}
 }
+
+func TestEarliestTierLevel(t *testing.T) {
+	for _, c := range []struct{ tier, want int }{{0, 0}, {1, 10}, {2, 15}, {3, 20}, {7, 40}, {8, 0}} {
+		if got := EarliestTierLevel(c.tier); got != c.want {
+			t.Errorf("EarliestTierLevel(%d) = %d, want %d", c.tier, got, c.want)
+		}
+	}
+}
