@@ -36,7 +36,7 @@ const resistFightWord = `molten core|mc|onyxia|ony|blackwing lair|bwl|zul'?gurub
 var resistRaceWord = regexp.MustCompile(`(?i)\b` + raceNames + `\b`)
 
 // resistGearWord is a word that names a piece of gear: a need question that names one wants the pieces listed.
-var resistGearWord = regexp.MustCompile(`(?i)\b(?:gear|items?|armou?r|pieces?|sets?|cloaks?|rings?|helms?|helmets?|boots|gloves|legs|leggings|chest|belts?|bracers?|trinkets?|neck\w*|shoulders?|shields?|wear|equip\w*)\b`)
+var resistGearWord = regexp.MustCompile(`(?i)\b(?:gear|items?|armou?r|pieces?|sets?|cloaks?|rings?|helms?|helmets?|boots|gloves|legs|leggings|chest|belts?|bracers?|trinkets?|neck\w*|shoulders?|shields?|wear\w*|equip\w*)\b`)
 
 // resistSlotWords name the inventory slot a gear question asks for ("fire resistance cloak").
 var resistSlotWords = []struct {

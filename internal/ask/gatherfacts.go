@@ -35,11 +35,11 @@ var (
 	// lureAsk are the fishing lures and baits by name: a fishing question with no fishing word in it ("how much skill does a lure give?"); lureNot keeps a mob that is lured or pulled out of it.
 	lureAsk   = regexp.MustCompile(`(?i)\b(?:lures?|baits?|bobbers?|(?:shiny|bright) baubles?|nightcrawlers?|fish attractors?|flesh eating worms?)\b`)
 	lureNot   = regexp.MustCompile(`(?i)\b(?:mobs?|pulls?|pulling|aggro|npcs?|bosse?s?|pets?|taunt\w*|agro|adds?|packs?)\b`)
-	recipeAsk = regexp.MustCompile(`(?i)\b(skill|skills|learn|learned|train|trained|need|needs|require|requires|required|unlock|rank|when|level|make|makes|craft|crafts|cook|cooks|high|yet)\b`)
+	recipeAsk = regexp.MustCompile(`(?i)\b(skill|skills|learn|learned|learning|train|trained|training|need|needs|require|requires|required|unlock|rank|when|level|make|makes|making|craft|crafts|crafting|cook|cooks|cooking|high|yet)\b`)
 	// aidSourceAsk is the wider wording of where a First Aid recipe comes from: who teaches it, whether a trainer or a book, where to buy the manual. It counts only for a First Aid recipe the question names.
 	aidSourceAsk = regexp.MustCompile(`(?i)\b(?:teach\w*|taught|trainers?|books?|manuals?|buy|bought|purchase\w*|sold|sells?|get|source|vendors?|where|who|recipes?)\b`)
 	// bandageSkillAsk is a question for the bandage to make at a First Aid skill, with no bandage named: "which bandage should I make at first aid 150".
-	bandageSkillAsk = regexp.MustCompile(`(?i)\b(?:which|what)\b[^.?!]{0,20}\bbandages?\b[^.?!]{0,40}\b(?:make|craft|learn|train|use|get|next|best)\b|\bbandages?\b[^.?!]{0,40}\b(?:at|with|for|by)\s+(?:first aid\s+)?(?:skill\s+)?(?:level\s+)?\d{1,3}\b|\b(?:highest|best|top|next|latest)\b[^.?!]{0,15}\bbandages?\b`)
+	bandageSkillAsk = regexp.MustCompile(`(?i)\b(?:which|what)\b[^.?!]{0,20}\bbandages?\b[^.?!]{0,40}\b(?:make|making|craft|crafting|learn|learning|train|use|using|get|next|best)\b|\bbandages?\b[^.?!]{0,40}\b(?:at|with|for|by)\s+(?:first aid\s+)?(?:skill\s+)?(?:level\s+)?\d{1,3}\b|\b(?:highest|best|top|next|latest)\b[^.?!]{0,15}\bbandages?\b`)
 	bandageSkillNum = regexp.MustCompile(`(?i)\b(?:first aid(?: skill)?(?: level)?(?: of| at| is| =|:)? (\d{1,3})|(\d{1,3}) first aid|skill(?: level)?(?: of| at| is| =|:)? (\d{1,3})|(?:at|with|by) (\d{1,3}))\b`)
 )
 
@@ -1086,18 +1086,25 @@ func bandageLadder(rows []store.Row, text string) string {
 			}
 		}
 	}
-	var list, open, useful []string
+	// A learn skill the dataset only estimates is no proof that a bandage is open: Heavy Mageweave, Runecloth and Heavy Runecloth are estimated at 200, 200 and 230 beside yellow skills of 240, 260 and 290.
+	// A recipe is open at its yellow skill whatever its learn skill, so an estimated one counts as open at the skill only from its yellow skill; below that it is listed apart as unsure.
+	var list, open, useful, unsure []string
 	for _, b := range all {
 		about := ""
 		if b.est {
 			about = "about "
 		}
 		list = append(list, fmt.Sprintf("%s (learned at %s%d, yellow %d, grey %d)", b.name, about, b.learn, b.yel, b.gr))
-		if skill > 0 && b.learn <= skill {
-			open = append(open, b.name)
-			if skill < b.gr {
-				useful = append(useful, b.name)
-			}
+		if skill == 0 || b.learn > skill {
+			continue
+		}
+		if b.est && b.learn > 1 && b.yel > skill {
+			unsure = append(unsure, fmt.Sprintf("%s (estimated at %d, yellow %d)", b.name, b.learn, b.yel))
+			continue
+		}
+		open = append(open, b.name)
+		if skill < b.gr {
+			useful = append(useful, b.name)
 		}
 	}
 	out := "First Aid bandages (from the recipe rows, lowest first; \"about\" marks the data's own estimate of the skill a recipe is learned at, which its yellow skill checks; the heal of each is not in the data): " + strings.Join(list, "; ") + "."
@@ -1107,6 +1114,9 @@ func bandageLadder(rows []store.Row, text string) string {
 			out += fmt.Sprintf("; the highest is %s, and those not yet grey (still a skill-up) are: %s", open[len(open)-1], strings.Join(useful, ", "))
 		}
 		out += "."
+		if len(unsure) > 0 {
+			out += " Not counted as open: " + strings.Join(unsure, ", ") + ": the data's own estimate of their learn skill is below their yellow skill, so the game may ask more skill than the estimate; say the skill is not certain."
+		}
 	}
 	return out
 }
