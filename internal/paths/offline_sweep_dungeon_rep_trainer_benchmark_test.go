@@ -492,6 +492,8 @@ func TestOfflineBenchmarkSweepTrainerPlace(t *testing.T) {
 				for _, w := range want {
 					inList = inList || strings.EqualFold(w, p.City)
 				}
+				// a blood elf's classes train in Silvermoon City, beside Eversong Woods, though the Classic lists name no trainer there
+				inList = inList || z == "Eversong Woods" && p.City == "Silvermoon City"
 				here := strings.EqualFold(z, p.City)
 				if !ok || !inList || here != p.Here || here != strings.Contains(p.Line(class), "(you are here)") {
 					bad = append(bad, fmt.Sprintf("%s: %s (here %v)", z, p.City, p.Here))

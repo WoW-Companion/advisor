@@ -291,3 +291,15 @@ func TestCatchZonesNameTheFishingReportsNotQuestie(t *testing.T) {
 		t.Errorf("a Questie source was claimed: %+v", res)
 	}
 }
+
+func TestSideOfZoneNamesEveryRacesStartingAreaAndCapital(t *testing.T) {
+	for zone, want := range map[string]string{
+		"Valley of Trials": "horde", "Echo Isles": "horde", "Camp Narache": "horde", "Deathknell": "horde", "Sunstrider Isle": "horde", "Eversong Woods": "horde", "Silvermoon City": "horde",
+		"Northshire Valley": "alliance", "Coldridge Valley": "alliance", "Shadowglen": "alliance", "Ammen Vale": "alliance", "Azuremyst Isle": "alliance", "The Exodar": "alliance",
+		"Tanaris": "",
+	} {
+		if got := SideOfZone(zone); got != want {
+			t.Errorf("SideOfZone(%q) = %q, want %q", zone, got, want)
+		}
+	}
+}
