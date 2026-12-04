@@ -5,6 +5,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/WoW-Companion/advisor/internal/dungeons"
 	"github.com/WoW-Companion/advisor/internal/names"
 	"github.com/WoW-Companion/advisor/internal/quests"
 	"github.com/WoW-Companion/advisor/internal/store"
@@ -103,12 +104,16 @@ const questTitleMinRune = 8
 // does not already give. The prerequisite line is left out for a quest that sits in one of the dataset's quest lines, whose order the quest tool gives. "" when the text names no quest of
 // quests_observed or asks none of these things.
 func NamedQuestFacts(ds store.DataStore, text string) string {
-	if ds == nil || !(questItemLoose.MatchString(text) || questSideLoose.MatchString(text) || questXPLoose.MatchString(text) || questRewardsLoose.MatchString(text) || questLevelLoose.MatchString(text) || questGiverLoose.MatchString(text) || questTurnInLoose.MatchString(text) || questPrereqLoose.MatchString(text) || questGroupLoose.MatchString(text)) {
+	if ds == nil || !(dungeonQuestNamedAsk.MatchString(text) || dungeonQuestAsk.MatchString(text) || questItemLoose.MatchString(text) || questSideLoose.MatchString(text) || questXPLoose.MatchString(text) || questRewardsLoose.MatchString(text) || questLevelLoose.MatchString(text) || questGiverLoose.MatchString(text) || questTurnInLoose.MatchString(text) || questPrereqLoose.MatchString(text) || questGroupLoose.MatchString(text)) {
 		return ""
 	}
 	ids := namedQuests(ds, text)
+	var dungeonLine string
+	if dungeonQuestNamedAsk.MatchString(text) && dungeons.Mentioned(ds, nil, text) != "" && !strings.Contains(LimitFacts(text), firstWords(dungeonQuestFact)) {
+		dungeonLine = dungeonQuestFact
+	}
 	if len(ids) == 0 {
-		return ""
+		return dungeonLine
 	}
 	inLine := true
 	for _, id := range ids {
@@ -132,6 +137,11 @@ func NamedQuestFacts(ds store.DataStore, text string) string {
 		want = append(want, raceQuestFact+namedQuestSides(ds, ids))
 	}
 	add(questGroupLoose.MatchString(text), questGroupFact)
+	if dungeonLine != "" {
+		want = append(want, dungeonLine+namedQuestSides(ds, ids))
+	} else if dungeonQuestAsk.MatchString(text) { // the kind-only dungeon line is LimitFacts's: the named quest's row (its heading and its tag) is added to it
+		want = append(want, strings.TrimSpace(namedQuestSides(ds, ids)))
+	}
 	return strings.Join(want, "\n")
 }
 
@@ -150,7 +160,15 @@ func namedQuestSides(ds store.DataStore, ids []int64) string {
 			side = "no faction given"
 		}
 		cat, _ := r["category"].(string)
-		out = append(out, fmt.Sprintf("%s: faction %s, heading %q", title, side, cat))
+		lvl := "no level"
+		if n, ok := r["level"].(int64); ok && n > 0 {
+			lvl = fmt.Sprintf("level %d", n)
+		}
+		tag, _ := r["tag"].(string)
+		if tag == "" {
+			tag = "no tag"
+		}
+		out = append(out, fmt.Sprintf("%s: faction %s, heading %q, %s, tag %s", title, side, cat, lvl, tag))
 		if len(out) == 3 {
 			break
 		}

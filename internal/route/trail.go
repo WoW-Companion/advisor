@@ -3,6 +3,7 @@ package route
 import (
 	"container/heap"
 	"math"
+	"sync"
 
 	"github.com/WoW-Companion/advisor/internal/lua"
 )
@@ -88,6 +89,7 @@ func (t *Trails) usable(m int) bool { return t != nil && t.count[m] >= MinTrailC
 type walker struct {
 	t     *Trails
 	geo   *Geo
+	mu    sync.Mutex // the plan's walker is shared with the session timings, which may run beside the build
 	cache map[[5]int]float64
 }
 
@@ -114,7 +116,10 @@ func (w *walker) pct(m int, x0, y0, x1, y1 float64) float64 {
 		ax, ay, bx, by = bx, by, ax, ay
 	}
 	k := [5]int{m, ax, ay, bx, by}
-	if v, ok := w.cache[k]; ok {
+	w.mu.Lock()
+	v, ok := w.cache[k]
+	w.mu.Unlock()
+	if ok {
 		return v
 	}
 	cw, ch := yardsPerPercent, yardsPerPercent
@@ -123,10 +128,20 @@ func (w *walker) pct(m int, x0, y0, x1, y1 float64) float64 {
 			cw, ch = bw/trailSide, bh/trailSide
 		}
 	}
-	v := w.t.cheapest(m, ax, ay, bx, by, cw, ch) / yardsPerPercent
+	v = w.t.cheapest(m, ax, ay, bx, by, cw, ch) / yardsPerPercent
+	w.mu.Lock()
 	w.cache[k] = v
+	w.mu.Unlock()
 	return v
 }
+
+// WalkPct is the in-zone walk from (x0, y0) to (x1, y1) on map m in map percent, the same distance the plan's
+// areas and leg yards use: over the walked cells when the zone has enough of them, else the straight line.
+func (p Plan) WalkPct(m int, x0, y0, x1, y1 float64) float64 { return p.walk.pct(m, x0, y0, x1, y1) }
+
+// UseTrails measures the plan's in-zone walks over trails t (nil: straight lines) and geo's zone rectangles, for
+// a plan put together by hand; a plan the planner builds already carries its own.
+func (p *Plan) UseTrails(t *Trails, geo *Geo) { p.walk = newWalker(t, geo) }
 
 func (g *Geo) bound(m int) (Bound, bool) {
 	if g == nil {
