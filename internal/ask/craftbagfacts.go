@@ -15,7 +15,7 @@ import (
 var craftBagAsk = regexp.MustCompile(`(?i)\b(?:bags?|quivers?|ammo ?pouch(?:es)?|pouch(?:es)?|satchels?|sacks?|knapsacks?|silk packs?|haversacks?)\b`)
 
 // craftBagWho is a question that asks what is crafted, by whom or at what skill: a craft word, a craftsman's name or a skill.
-var craftBagWho = regexp.MustCompile(`(?i)\b(?:craft\w*|make|makes|making|made|sew\w*|stitch\w*|learn\w*|recipes?|patterns?|skills?|materials?|reagents?|tailors?|tailoring|leatherworkers?|leatherworking|engineers?|engineering)\b`)
+var craftBagWho = regexp.MustCompile(`(?i)\b(?:craft\w*|make|makes|making|made|sew\w*|stitch\w*|learn\w*|teach\w*|taught|recipes?|patterns?|skills?|materials?|reagents?|tailors?|tailoring|leatherworkers?|leatherworking|engineers?|engineering)\b`)
 
 // craftBagKinds are the container subclasses a question's words pick out (class 1 containers; the quiver and ammo pouch are class 11).
 var craftBagKinds = []struct {

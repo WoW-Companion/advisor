@@ -30,7 +30,7 @@ var (
 	// shortAsk are the words that make a bare metal ("tin", "iron") a question about its vein, beside the mining verbs.
 	shortAsk = regexp.MustCompile(`(?i)\b(?:find|farm|gather|gathering|dig|where)\b`)
 	// skillAt reads a gathering skill out of a question: "at herbalism 50", "mining skill of 120", "100 mining", "skill 60".
-	skillAt   = regexp.MustCompile(`(?i)\b(?:(mining|herbalism)(?: skill)?(?: level)?(?: of| at| is| =|:)? (\d{1,3})|(\d{1,3}) (mining|herbalism)|\bskill(?: level)?(?: of| at| is| =|:)? (\d{1,3}))\b`)
+	skillAt   = regexp.MustCompile(`(?i)\b(?:(mining|herbalism)(?: skill)?(?: level)?(?: of| at| is| =|:)? (\d{1,3})|(\d{1,3}) (mining|herbalism)|\bskill(?: level)?(?: of| at| is| =|:)? (\d{1,3})|\bat (\d{2,3})(?: skill)?|\b(\d{2,3}) skill)\b`)
 	skinWords = regexp.MustCompile(`(?i)\b(skin|skins|skinning|skinned|skinnable)\b`)
 	fishWords = regexp.MustCompile(`(?i)\b(fish|fishing|angling|angler)\b`)
 	// lureAsk are the fishing lures and baits by name: a fishing question with no fishing word in it ("how much skill does a lure give?"); lureNot keeps a mob that is lured or pulled out of it.
@@ -59,8 +59,17 @@ var (
 // gatherGuideQuestion is true for a question about the skill or the zones of an ore or herb node: the node table holds a handful of nodes, and a guide page lists the rest.
 func gatherGuideQuestion(text string) bool {
 	t := metalGear.ReplaceAllString(depositVerb.ReplaceAllString(strings.ToLower(text), " "), " metal-gear ")
-	return (gatherProfWords.MatchString(t) || mineDo.MatchString(t) || gatherNames.MatchString(t)) && gatherGuideWords.MatchString(t)
+	if thereAsk.MatchString(t) && (gatherProfWords.MatchString(t) || metalIn.MatchString(t)) || metalIn.MatchString(t) && gatherGuideWords.MatchString(t) {
+		return true // "which ore is in Tanaris", "is there iron in Hillsbrad", "where is copper in Durotar": a zone asked of a metal
+	}
+	return (gatherProfWords.MatchString(t) || mineDo.MatchString(t) || gatherNames.MatchString(t)) && (gatherGuideWords.MatchString(t) || isInAsk.MatchString(t))
 }
+
+// metalIn is a metal named beside a place ("copper in Durotar"); isInAsk is "is Silver Vein in Duskwood": a question whether a node is in a zone.
+var (
+	metalIn = regexp.MustCompile(`(?i)\b(?:copper|tin|silver|gold|iron|mithril|truesilver|thorium)\b (?:in|at|near|around)\b`)
+	isInAsk = regexp.MustCompile(`(?i)\b(?:is|are|does|do)\b[^.?!]{0,30}\b(?:in|at|near)\b`)
+)
 
 // depositVerb is "deposit" as the bank's verb and a gold or item deposit, which is no ore deposit; metalGear is a thing made of a metal ("a copper ring"), which is no vein.
 var (
@@ -168,6 +177,12 @@ var (
 	processTalk = regexp.MustCompile(`(?i)\b(?:smelt\w*|prospect\w*|bars?)\b`)
 	nodeIntent  = regexp.MustCompile(`(?i)\b(?:where|find|farm|dig|zones?|nodes?|veins?|deposits?|gather\w*|spawns?|picks?|herbs?)\b`)
 )
+
+// transmuteTalk is a question about an alchemy transmute, whose metals are reagents and products, no nodes.
+var transmuteTalk = regexp.MustCompile(`(?i)\btransmut\w*`)
+
+// thereAsk is "is there iron in Hillsbrad", "which ore is in Tanaris": a question that names a zone and asks what ore or herb it holds, with the metal alone as the node's name.
+var thereAsk = regexp.MustCompile(`(?i)\b(?:is|are) there\b|\b(?:what|which) (?:ores?|herbs?|veins?|nodes?|metals?)\b`)
 
 // darkIronOre is the ore the Iron Ore node must not answer for.
 var darkIronOre = regexp.MustCompile(`\bdark iron (?:ore|deposits?|veins?)\b`)
@@ -291,6 +306,10 @@ func skillLines(ds store.DataStore, listed []gatherNode, t string) []string {
 			have[profOf(m[1])], _ = strconv.ParseInt(m[2], 10, 64)
 		case m[4] != "":
 			have[profOf(m[4])], _ = strconv.ParseInt(m[3], 10, 64)
+		case m[6] != "": // "at 125", "at 200 skill"
+			bare, _ = strconv.ParseInt(m[6], 10, 64)
+		case m[7] != "": // "200 skill"
+			bare, _ = strconv.ParseInt(m[7], 10, 64)
 		default:
 			bare, _ = strconv.ParseInt(m[5], 10, 64)
 		}
@@ -593,10 +612,108 @@ func skillUpLines(ds store.DataStore, t string, named []gatherNode, gnamed []gui
 
 // nodeFacts is the dataset's skill and zones for the ore or herb nodes the question names (all of a profession's when it names only the
 // profession), and what the data does not hold.
+// nodeMetalNamed is true when the question names the node by its metal alone ("is there iron in Hillsbrad"): the vein or deposit of that metal.
+func nodeMetalNamed(t string, n gatherNode) bool {
+	name := strings.ToLower(n.name)
+	for _, suffix := range []string{" vein", " deposit"} {
+		if short, ok := strings.CutSuffix(name, suffix); ok && wordIn(t, short) {
+			return true
+		}
+	}
+	return false
+}
+
+// gatherZonesNamed are the zones of the node table and of the guide's Mining and Herbalism steps that the question names, at most maxZoneAsks, in the order they are first held.
+func gatherZonesNamed(ds store.DataStore, nodes []gatherNode, t string) []string {
+	var out []string
+	seen := map[string]bool{}
+	add := func(z string) {
+		if len(out) < maxZoneAsks && !seen[z] && zoneNamed(t, z) {
+			seen[z] = true
+			out = append(out, z)
+		}
+	}
+	for _, n := range nodes {
+		for _, z := range n.zones {
+			add(z)
+		}
+	}
+	for _, prof := range []string{"Mining", "Herbalism"} {
+		for _, st := range gatherSteps(ds, prof) {
+			for _, z := range st.zones {
+				add(z)
+			}
+		}
+	}
+	return out
+}
+
+// maxZoneAsks caps the zones one question gets a line for.
+const maxZoneAsks = 3
+
+// zoneNodeLines say, for each zone a gathering question names, which nodes of the table are found there and where the wow-professions guide gathers there, so "what ore is in Tanaris" and "is Silver Vein in
+// Duskwood" are answered from the rows and not from the truncated zone list of a node. The professions are the ones the question's words or named nodes belong to.
+func zoneNodeLines(ds store.DataStore, nodes []gatherNode, zones []string, named []gatherNode, gnamed []guideNode, profs map[string]bool) []string {
+	want := map[string]bool{}
+	for p := range profs {
+		want[p] = true
+	}
+	for _, n := range named {
+		want[n.prof] = true
+	}
+	for _, g := range gnamed {
+		want[g.prof] = true
+	}
+	var out []string
+	for _, z := range zones {
+		for _, prof := range []string{"Mining", "Herbalism"} {
+			if !want[prof] {
+				continue
+			}
+			var here []string
+			for _, n := range nodes {
+				if n.prof != prof {
+					continue
+				}
+				for _, nz := range n.zones {
+					if nz == z {
+						here = append(here, fmt.Sprintf("%s (needs %s %d)", n.name, prof, n.skill))
+					}
+				}
+			}
+			line := "In " + z + " the node table lists "
+			if len(here) > 0 {
+				line += strings.Join(here, ", ")
+			} else {
+				line += "no " + prof + " node"
+			}
+			var steps []string
+			for _, st := range gatherSteps(ds, prof) {
+				for _, sz := range st.zones {
+					if sz == z {
+						steps = append(steps, fmt.Sprintf("%s %d to %d (%s)", prof, st.from, st.to, strings.Join(st.items, ", ")))
+					}
+				}
+			}
+			if len(steps) > 0 {
+				line += "; the wow-professions guide gathers there at " + strings.Join(steps, ", then at ") + " (its steps, not a skill the zone needs)"
+			} else {
+				line += "; no step of the wow-professions guide route gathers there"
+			}
+			out = append(out, line+".")
+		}
+	}
+	return out
+}
+
 func nodeFacts(ds store.DataStore, t string) string {
 	// A question about smelting a bar or prospecting an ore asks what the ore becomes and at what skill the recipe is learned, not what skill mines the node: no node line (its "state none" for
 	// an ore the table lacks would beside the recipe row read as the smelt's own skill) unless the question also asks where or how to mine it.
 	if processTalk.MatchString(t) && !nodeIntent.MatchString(t) && !mineDo.MatchString(t) {
+		return ""
+	}
+	// A question about a transmute ("where do I learn Transmute: Iron to Gold") names metals as the recipe's reagents and product, not nodes: no node line unless it also asks about mining or a vein.
+	if transmuteTalk.MatchString(t) && !mineVerb.MatchString(t) && !mineDo.MatchString(t) {
 		return ""
 	}
 	// Dark Iron Ore is an ore of its own, not Iron Ore with a word before it: the data holds no node, skill or zone for it, so the Iron Ore row must not answer for it.
@@ -604,9 +721,10 @@ func nodeFacts(ds store.DataStore, t string) string {
 	darkIron := darkIronOre.MatchString(t)
 	t = mithrilTrout.ReplaceAllString(darkIronOre.ReplaceAllString(t, " darkironore "), " mithrilheadtrout ")
 	nodes := gatherNodes(ds)
+	zones := gatherZonesNamed(ds, nodes, t)
 	var named []gatherNode
 	for _, n := range nodes {
-		if nodeNamed(t, n) {
+		if nodeNamed(t, n) || len(zones) > 0 && thereAsk.MatchString(t) && nodeMetalNamed(t, n) {
 			named = append(named, n)
 		}
 	}
@@ -641,7 +759,7 @@ func nodeFacts(ds store.DataStore, t string) string {
 	case darkIron:
 	case unlistedOre.MatchString(t) && (nodeAsk.MatchString(t) || skillAt.MatchString(t)):
 		lines = append(lines, unlistedLines(unlistedOre, t)...)
-	case (len(profs) > 0 || gatherNames.MatchString(t)) && (nodeAsk.MatchString(t) || skillAt.MatchString(t)):
+	case (len(profs) > 0 || gatherNames.MatchString(t)) && (nodeAsk.MatchString(t) || skillAt.MatchString(t) || len(zones) > 0):
 		// A herb or ore the table and the guide lack gets its own "no row" line first, so the profession's nodes listed after it are not read as the answer for it.
 		if gatherNames.MatchString(t) {
 			lines = append(lines, unlistedLines(gatherNames, t)...)
@@ -655,6 +773,7 @@ func nodeFacts(ds store.DataStore, t string) string {
 	default:
 		return ""
 	}
+	lines = append(lines, zoneNodeLines(ds, nodes, zones, named, gnamed, profs)...)
 	lines = append(lines, skillLines(ds, nodesOf(nodes, named, profs), t)...)
 	lines = append(lines, skillUpLines(ds, t, named, gnamed)...)
 	none := "Gathering nodes: the game data holds a skill and zones for only the nodes listed here. For any other ore or herb (and for a node listed with no skill), " +

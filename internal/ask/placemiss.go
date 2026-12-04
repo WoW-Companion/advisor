@@ -72,7 +72,7 @@ func placeKnown(ds store.DataStore, qx *questie.Index, name string) bool {
 	}
 	if rows, err := ds.SearchName("ui_maps", name, 5); err == nil {
 		for _, r := range rows {
-			if n := rowString(r, "name"); strings.EqualFold(n, name) || strings.EqualFold(n, name+" City") || strings.EqualFold(n, "The "+name) { // a player says "Stormwind", the map is "Stormwind City"
+			if n := rowString(r, "name"); strings.EqualFold(n, name) || strings.EqualFold(n, name+" City") || strings.EqualFold(n, "The "+name) { // a player says "Stormwind", the map is "Stormwind City"; "Barrens" for "The Barrens"
 				return true
 			}
 		}
@@ -104,6 +104,18 @@ func advisorKnown(text, name string) bool {
 	return trainerWhereAsk.MatchString(text) && levelup.IsClassCity(name)
 }
 
+// zoneAfterNode is the zone of a capitalised run that starts with an ore or herb name and a zone ("Copper in Durotar", "Silver Vein in Hillsbrad Foothills") in a question: the node is the gathering
+// lines' own, so only the zone is a name the data may lack. The name is returned whole for any other run.
+func zoneAfterNode(text, name string) string {
+	if node, zone, ok := strings.Cut(name, " in "); ok && gatherNodeName.MatchString(node) {
+		return zone
+	}
+	if node, ok := strings.CutSuffix(name, " in"); ok && gatherNodeName.MatchString(node) {
+		return node // "Silver Vein in The Barrens": the run stops before "The", so only the node is left
+	}
+	return name
+}
+
 // gatherNodeName is a capitalised name that is an ore or herb node as a player says it: a node of the gathering table or the guide, or a bare metal ("Mithril", "Truesilver").
 var gatherNodeName = regexp.MustCompile(`(?i)^(?:copper|tin|silver|gold|iron|mithril|truesilver|thorium|dark iron)$|^(?:` + gatherNamesBody + `)$`)
 
@@ -131,6 +143,7 @@ var weaponMasterTitle = regexp.MustCompile(`(?i)^weapon (?:masters?|trainers?)$`
 func missedPlaces(ds store.DataStore, qx *questie.Index, text string) []string {
 	var miss []string
 	for _, n := range placeNames(text) {
+		n = zoneAfterNode(text, n)
 		if !placeKnown(ds, qx, n) && !advisorKnown(text, n) {
 			miss = append(miss, n)
 		}
