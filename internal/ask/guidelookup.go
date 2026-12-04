@@ -27,6 +27,8 @@ var guideLookupRE = []*regexp.Regexp{
 	regexp.MustCompile(`(?i)\bwhere\b[^.?!]{0,40}\b(?:buy|purchase|sold|sells?)\b`),
 	regexp.MustCompile(`(?i)\b(?:who|which (?:\w+ )?(?:vendors?|merchants?|npcs?))\b[^.?!]{0,30}\b(?:sells?|sold|stocks?)\b|\b(?:vendors?|merchants?)\b[^.?!]{0,30}\b(?:sells?|sold|stocks?)\b[^.?!]{0,40}` + lookupGearWord + `|\b(?:sold|bought|buy|purchase)\b[^.?!]{0,30}\b(?:from|by|at) (?:a |an |the )?(?:vendors?|merchants?)\b|\b(?:buy|purchase)\b[^.?!]{0,30}\b(?:vendors?|merchants?)\b[^.?!]{0,40}\b(?:or|vs\.?|versus)\b`),
 	regexp.MustCompile(`(?i)\bdrops?\b[^.?!]{0,30}\b(?:from|off)\b[^.?!]{0,20}\b(?:boss|bosses|mobs?|creatures?|elites?|rares?|trash|dungeons?|raids?|vendors?|quests?)\b`),
+	// Which reward of a quest to pick: the data holds no reward row, so the choice for a class is a guide page's.
+	regexp.MustCompile(`(?i)\b(?:pick|choose|take|select)\b[^.?!]{0,40}\brewards?\b|\bwhich rewards?\b|\bbest rewards?\b|\brewards? (?:should|is best|is better|to (?:pick|choose|take))\b|\breward choices?\b`),
 	regexp.MustCompile(`(?i)\bquest[- ]rewards?\b|\bquests?\b[^.?!]{0,25}\b(?:rewards?|gives?|gave|grants?)\b[^.?!]{0,40}` + lookupGearWord),
 	regexp.MustCompile(`(?i)\bwhere\b[^.?!]{0,40}\b(?:buy|purchase|sold|sells?)\b[^.?!]{0,40}` + craftMaterialWord),
 	regexp.MustCompile(`(?i)\b(?:drops?|dropped|carr(?:y|ies))\b[^.?!]{0,30}` + craftMaterialWord + `|` + craftMaterialWord + `[^.?!]{0,30}\b(?:drops?|dropped|drop from)\b`),

@@ -171,6 +171,12 @@ var tameBeastName = regexp.MustCompile(`(?i)\btame beast\b`)
 // pickPocketWord is the rogue's Pick Pocket written as one word, as players write it.
 var pickPocketWord = regexp.MustCompile(`(?i)\bpick-?pocket(?:ing|ed|s)?\b`)
 
+// antiVenomName is a First Aid antidote (Anti-Venom, Strong Anti-Venom): the "Venom" inside it is no rogue's talent. trainerCharge is the verb of "how much do the trainers charge", no warrior's Charge.
+var (
+	antiVenomName = regexp.MustCompile(`(?i)\b(?:(?:strong|potent|powerful) )?anti-?venoms?\b`)
+	trainerCharge = regexp.MustCompile(`(?i)\b(?:trainers?|teachers?|vendors?|npcs?|they|it)\s+charge(?:s|d)?\b`)
+)
+
 // spellsNamed are the class spell names a question names, longest first, each cut from the question once it is read so that "Flash Heal" is not also "Heal".
 func spellsNamed(known map[string][]string, text string) []string {
 	text = minionSpell(text)
@@ -231,6 +237,7 @@ func SpellFacts(c character.Character, ds store.DataStore, text string) string {
 	text = resistPotionName.ReplaceAllString(text, " resist-potion ") // a Shadow Protection Potion is no priest's Shadow Protection
 	text = worldBuffText(text)                                        // Rallying Cry of the Dragonslayer is no warrior rune ability and the Dire Maul buff is no druid's Maul
 	text = petSpellAlias(c, pickPocketWord.ReplaceAllString(text, "Pick Pocket"))
+	text = trainerCharge.ReplaceAllString(antiVenomName.ReplaceAllString(text, " first-aid-antidote "), " trainer-fee ")
 	var out []string
 	classes := classesNamed(text)
 	if trainerNPCLevelAsk.MatchString(text) {

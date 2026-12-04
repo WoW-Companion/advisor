@@ -45,6 +45,9 @@ var (
 	// xpQuestAsk is a question about a quest's XP changing with the character's level.
 	xpQuestAsk = regexp.MustCompile(`(?i)\bquests?\b[^.?!]{0,60}\b` + xpWord + `\b|\b` + xpWord + `\b[^.?!]{0,60}\bquests?\b`)
 
+	// xpQuestPenaltyAsk is a quest XP question that asks for the cut and no figure: low-level quests giving less, what outlevelling a quest costs, when it gives none.
+	xpQuestPenaltyAsk = regexp.MustCompile(`(?i)\b(?:less|lower|fewer|reduc\w*|penalt\w*|drops?|dropp\w*|shrink\w*|decreas\w*|diminish\w*|lose|loses|lost|scal\w*|too high|out-?level\w*|over-?level\w*|no (?:xp|exp|experience)|nothing|low[- ]level|fall\w* off|halved)\b`)
+
 	// xpMobLevel is a creature's or quest's level named in a question: "a level 45 mob", "the mob is level 45", "a level 30 quest".
 	xpMobLevel = regexp.MustCompile(`(?i)\b(?:level|lvl)\s*(\d{1,2})\s+(?:\w+\s+)?(?:` + creature + `|quests?)\b|\b(?:` + creature + `|quests?)\s+(?:in (?:my|the) (?:quest )?log )?(?:is |are |was |of |at |that is |that's )?(?:level|lvl)\s*(\d{1,2})\b`)
 	// xpPlayerLevel is a level that is no creature's: the character's.
@@ -74,6 +77,8 @@ func xpAsked(text string) bool {
 		return xpCreatureWord.MatchString(text)
 	case xpQuestAsk.MatchString(text) && xpMobLevel.MatchString(text):
 		return true // the XP of a quest of a level named: the share its level difference leaves
+	case xpQuestAsk.MatchString(text) && xpQuestPenaltyAsk.MatchString(text):
+		return true // the cut a quest's XP takes as the character outlevels it, asked with no level named
 	case xpGapAsk.MatchString(text):
 		lower := strings.ToLower(text)
 		return (xpCreatureWord.MatchString(text) || strings.Contains(lower, "xp") || strings.Contains(lower, "exp")) && !xpHitWords.MatchString(text)
