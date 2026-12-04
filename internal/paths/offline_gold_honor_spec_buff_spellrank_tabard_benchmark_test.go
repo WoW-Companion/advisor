@@ -65,7 +65,7 @@ func TestOfflineBenchmarkGoldMoneyWordings(t *testing.T) {
 	gold, riding, fees := "Gold targets:", "Riding and mounts:", "Gold and fees:"
 	gbRun(t, "gold-money-wordings", "Offline gold and money: what a level, a skill, a bag, a repair and a reset cost", []fqCase{
 		{q: "How much gold should I have saved by level 40 for my mount?", level: 40, want: []string{gold, riding}, guide: true, src: gbGoldSrc, ref: "dataset: no gold target, mount price or riding cost; the advisor gives none"},
-		{q: "How much money should I have at level 40?", level: 40, want: []string{gold}, src: gbGoldSrc, ref: "dataset: no gold target for a level"},
+		{q: "How much money should I have at level 40?", level: 40, want: []string{gold}, guide: true, src: gbGoldSrc, ref: "dataset: no gold target for a level"},
 		{q: "How much gold do I need to be fully prepared at level 60?", class: "WARRIOR", level: 60, want: []string{gold, "Level 60 preparation:"}, guide: true, src: gbGoldSrc, ref: "dataset: no gold target and no level 60 checklist"},
 		{q: "How much does Apprentice Riding cost?", class: "WARRIOR", level: 40, want: []string{riding, "riding training cost"}, guide: true, src: gbGoldSrc, ref: "dataset: no riding trainer or price",
 			data: "game: the Warcraft Wiki records the riding skill's price; the dataset holds none"},

@@ -58,3 +58,17 @@ func TestLimitFactsMountBagKeyGoldClassItemQuiet(t *testing.T) {
 		}
 	}
 }
+
+// TestGatherGuideNotForWhatAnOreMakes: which ore or herb makes a bar or a potion is the recipe rows' question, no node zone to read a guide page for; a zone asked of an ore still is.
+func TestGatherGuideNotForWhatAnOreMakes(t *testing.T) {
+	for _, q := range []string{"What ore makes Bronze?", "Which herbs make a Great Rage Potion?"} {
+		if gatherGuideQuestion(q) {
+			t.Errorf("gatherGuideQuestion(%q) = true, want false", q)
+		}
+	}
+	for _, q := range []string{"Which ore is in Tanaris?", "Which herbs are in Ashenvale?"} {
+		if !gatherGuideQuestion(q) {
+			t.Errorf("gatherGuideQuestion(%q) = false, want true", q)
+		}
+	}
+}
