@@ -150,6 +150,12 @@ func NamedQuestFacts(ds store.DataStore, text string) string {
 	return strings.Join(want, "\n")
 }
 
+// NamedQuestGroupGuide is true for a question about the group, party or elite status of a quest the text names by its title (no word "quest"): the data holds a players' tag on some quests and no
+// group size, so a guide page may be read for the rest.
+func NamedQuestGroupGuide(ds store.DataStore, text string) bool {
+	return ds != nil && questGroupLoose.MatchString(text) && strings.Contains(NamedQuestFacts(ds, text), firstWords(questGroupFact))
+}
+
 // dungeonQuestCountLine is what the dataset ties to the dungeon a count question names: the number of quests its instance_quests rows hold, as the least the dungeon has, or that it holds none. "" when no dungeon is named
 // or the dataset has none of the table.
 func dungeonQuestCountLine(ds store.DataStore, text string) string {
