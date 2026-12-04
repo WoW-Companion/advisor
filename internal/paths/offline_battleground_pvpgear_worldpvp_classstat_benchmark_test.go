@@ -105,77 +105,98 @@ const (
 
 // TestOfflineBenchmarkBattlegroundUnlockLevels: the level a battleground opens at, the bracket a level falls in and the size of a team: the data holds none, so the advisor says so with no figure and offers a guide page; a battleground's own map is no
 // place the data lacks.
-func TestOfflineBenchmarkBattlegroundUnlockLevels(t *testing.T) {
-	bwxRun(t, "battleground-unlock-levels", "Offline battlegrounds: unlock level, bracket, team size and entrance", []bwxCase{
-		{q: "What is the minimum level for Alterac Valley?", side: "Horde", class: "HUNTER", want: []string{bwxBG, bwxNoLv}, not: []string{"Not in the data"}, guide: true, ref: "Alterac Valley opens at level 51 (data: none)", src: bwxBGSrc, data: "no battleground level row in the dataset"},
-		{q: "What bracket is a level 33 in for Arathi Basin?", side: "Alliance", class: "MAGE", want: []string{bwxBG, bwxNoLv}, not: []string{"Not in the data"}, guide: true, ref: "Arathi Basin bracket 30 to 39 (data: none)", src: bwxBGSrc, data: "no battleground bracket row in the dataset"},
-		{q: "Can a level 9 character queue for Warsong Gulch?", side: "Horde", class: "ROGUE", want: []string{bwxBG, bwxNoLv}, guide: true, ref: "no: Warsong Gulch opens at level 10 (data: none)", src: bwxBGSrc, data: "no battleground level row in the dataset"},
-		{q: "Where is the Arathi Basin battlemaster?", side: "Alliance", class: "PALADIN", want: []string{bwxBG, "battlemaster"}, not: []string{"Not in the data"}, guide: true, ref: "ui_maps names Arathi Basin: it is no place the data lacks; a battlemaster's position is the player's QuestieDB's", src: bwxBGSrc},
-		{q: "Where is the entrance to Alterac Valley?", side: "Horde", class: "WARRIOR", want: []string{bwxBG}, not: []string{"Not in the data"}, guide: true, ref: "ui_maps names Alterac Valley under its parent zone; no entrance position", src: bwxBGSrc},
-		{q: "Which battlegrounds can a level 25 do?", side: "Alliance", class: "PRIEST", level: 25, want: []string{bwxBG, bwxNoLv}, guide: true, ref: "Warsong Gulch and Arathi Basin (data: none)", src: bwxBGSrc, data: "no battleground level row in the dataset"},
-		{q: "How many players does Warsong Gulch need to start?", side: "Horde", class: "SHAMAN", want: []string{bwxBG}, guide: true, ref: "10 a side (data: none)", src: bwxBGSrc, data: "no battleground team size row in the dataset"},
-		{q: "Is Alterac Valley 40 versus 40?", side: "Horde", class: "WARLOCK", want: []string{bwxBG}, guide: true, ref: "40 a side (data: none)", src: bwxBGSrc, data: "no battleground team size row in the dataset"},
-		{q: "What level bracket is Warsong Gulch for a level 19?", side: "Alliance", class: "DRUID", level: 19, want: []string{bwxBG, bwxNoLv}, guide: true, ref: "bracket 10 to 19 (data: none)", src: bwxBGSrc, data: "no battleground bracket row in the dataset"},
-		{q: "Do I need to be level 60 for Alterac Valley?", side: "Alliance", class: "ROGUE", want: []string{bwxBG, bwxNoLv}, guide: true, ref: "no: from level 51 (data: none)", src: bwxBGSrc, data: "no battleground level row in the dataset"},
-		{q: "What does the battleground vendor in Orgrimmar sell?", side: "Horde", class: "WARRIOR", want: []string{bwxBG}, guide: true, ref: "the marks and rank vendors; no battleground vendor row (data: none)", src: bwxBGSrc, data: "no battleground vendor row in the dataset"},
-		{q: "Where is Tarren Mill?", side: "Horde", class: "MAGE", not: []string{bwxBG, bwxHon, bwxWpvp}, ref: "a town, no battleground, rank or objective question", src: bwxQuietSrc},
-	})
+var bwxUnlockCases = []bwxCase{
+	{q: "What is the minimum level for Alterac Valley?", side: "Horde", class: "HUNTER", want: []string{bwxBG, bwxNoLv}, not: []string{"Not in the data"}, guide: true, ref: "Alterac Valley opens at level 51 (data: none)", src: bwxBGSrc, data: "no battleground level row in the dataset"},
+	{q: "What bracket is a level 33 in for Arathi Basin?", side: "Alliance", class: "MAGE", want: []string{bwxBG, bwxNoLv}, not: []string{"Not in the data"}, guide: true, ref: "Arathi Basin bracket 30 to 39 (data: none)", src: bwxBGSrc, data: "no battleground bracket row in the dataset"},
+	{q: "Can a level 9 character queue for Warsong Gulch?", side: "Horde", class: "ROGUE", want: []string{bwxBG, bwxNoLv}, guide: true, ref: "no: Warsong Gulch opens at level 10 (data: none)", src: bwxBGSrc, data: "no battleground level row in the dataset"},
+	{q: "Where is the Arathi Basin battlemaster?", side: "Alliance", class: "PALADIN", want: []string{bwxBG, "battlemaster"}, not: []string{"Not in the data"}, guide: true, ref: "ui_maps names Arathi Basin: it is no place the data lacks; a battlemaster's position is the player's QuestieDB's", src: bwxBGSrc},
+	{q: "Where is the entrance to Alterac Valley?", side: "Horde", class: "WARRIOR", want: []string{bwxBG}, not: []string{"Not in the data"}, guide: true, ref: "ui_maps names Alterac Valley under its parent zone; no entrance position", src: bwxBGSrc},
+	{q: "Which battlegrounds can a level 25 do?", side: "Alliance", class: "PRIEST", level: 25, want: []string{bwxBG, bwxNoLv}, guide: true, ref: "Warsong Gulch and Arathi Basin (data: none)", src: bwxBGSrc, data: "no battleground level row in the dataset"},
+	{q: "How many players does Warsong Gulch need to start?", side: "Horde", class: "SHAMAN", want: []string{bwxBG}, guide: true, ref: "10 a side (data: none)", src: bwxBGSrc, data: "no battleground team size row in the dataset"},
+	{q: "Is Alterac Valley 40 versus 40?", side: "Horde", class: "WARLOCK", want: []string{bwxBG}, guide: true, ref: "40 a side (data: none)", src: bwxBGSrc, data: "no battleground team size row in the dataset"},
+	{q: "What level bracket is Warsong Gulch for a level 19?", side: "Alliance", class: "DRUID", level: 19, want: []string{bwxBG, bwxNoLv}, guide: true, ref: "bracket 10 to 19 (data: none)", src: bwxBGSrc, data: "no battleground bracket row in the dataset"},
+	{q: "Do I need to be level 60 for Alterac Valley?", side: "Alliance", class: "ROGUE", want: []string{bwxBG, bwxNoLv}, guide: true, ref: "no: from level 51 (data: none)", src: bwxBGSrc, data: "no battleground level row in the dataset"},
+	{q: "What does the battleground vendor in Orgrimmar sell?", side: "Horde", class: "WARRIOR", want: []string{bwxBG}, guide: true, ref: "the marks and rank vendors; no battleground vendor row (data: none)", src: bwxBGSrc, data: "no battleground vendor row in the dataset"},
+	{q: "Where is Tarren Mill?", side: "Horde", class: "MAGE", not: []string{bwxBG, bwxHon, bwxWpvp}, ref: "a town, no battleground, rank or objective question", src: bwxQuietSrc},
+}
+
+func TestOfflineBenchmarkBattlegroundUnlockLevelsA(t *testing.T) {
+	bwxRun(t, "battleground-unlock-levels-a", "Offline battlegrounds: unlock level, bracket, team size and entrance", bwxUnlockCases[:len(bwxUnlockCases)/2])
+}
+func TestOfflineBenchmarkBattlegroundUnlockLevelsB(t *testing.T) {
+	bwxRun(t, "battleground-unlock-levels-b", "Offline battlegrounds: unlock level, bracket, team size and entrance", bwxUnlockCases[len(bwxUnlockCases)/2:])
 }
 
 // ---- PvP rank gear ----
 
 // TestOfflineBenchmarkPvPRankGearLevels: a rank piece named in plain words gets its level, binding and faction as one linked does; a name two rows hold at two levels gives both.
-func TestOfflineBenchmarkPvPRankGearLevels(t *testing.T) {
-	bwxRun(t, "pvp-rank-gear-levels", "Offline PvP rank gear: the level, binding and faction of a piece", []bwxCase{
-		{q: "What level is Legionnaire's Mail Cinch?", side: "Horde", class: "SHAMAN", want: []string{"Legionnaire's Mail Cinch: item level 60; requires level 55", "only shamans can use it", "Bind on Pickup", "Horde-only gear"}, ref: "Legionnaire's Mail Cinch: required level 55, item level 60, Shaman, Bind on Pickup", src: bwxRankSrc, before: true},
-		{q: "What is the item level of Legionnaire's Mail Cinch?", side: "Horde", class: "HUNTER", want: []string{"Legionnaire's Mail Cinch: item level 60"}, ref: "item level 60", src: bwxRankSrc, before: true},
-		{q: "What level do I need for the Sergeant Major's Plate Wristguards?", side: "Alliance", class: "WARRIOR", want: []string{"requires level 58", "another item row of this name that needs level 45 (item level 50)", "Alliance-only gear"}, ref: "two rows of the name: level 58 (item level 63) and level 45 (item level 50)", src: bwxRankSrc, before: true, data: "the dataset holds two rows of this name at two levels"},
-		{q: "What level is First Sergeant's Silk Cuffs?", side: "Alliance", class: "PRIEST", want: []string{"First Sergeant's Silk Cuffs: item level", "another item row of this name that needs level"}, ref: "two rows of the name: level 58 (item level 63) and level 45 (item level 50)", src: bwxRankSrc, before: true, data: "the dataset holds two rows of this name at two levels"},
-		{q: "What does the [Knight-Lieutenant's Chain Boots] need?", side: "Alliance", class: "HUNTER", want: []string{"Knight-Lieutenant's Chain Boots: item level 63; requires level 58", "only hunters can use it", "Alliance-only gear"}, not: []string{"another item row of this name"}, ref: "Knight-Lieutenant's Chain Boots: required level 58, item level 63, Hunter", src: bwxRankSrc, before: true},
-		{q: "Is [Legionnaire's Mail Cinch] soulbound?", side: "Horde", class: "SHAMAN", want: []string{"Legionnaire's Mail Cinch: item level 60", "Bind on Pickup"}, not: []string{"Mail: the game data holds no mail rules"}, ref: "Bind on Pickup; no post question: Mail is the armor type", src: bwxRankSrc, before: true},
-		{q: "Can a mage wear the Knight-Lieutenant's Chain Boots?", side: "Alliance", class: "MAGE", want: []string{"Knight-Lieutenant's Chain Boots: an item whose row limits it to hunters", "Alliance-only gear"}, ref: "Classes: Hunter (mask 4); Alliance rank piece", src: bwxRankSrc, before: true},
-		{q: "Which class can use the Blood Guard's Mail Walkers?", side: "Horde", class: "HUNTER", want: []string{"Blood Guard's Mail Walkers: an item whose row limits it to shamans", "Horde-only gear"}, ref: "Classes: Shaman (mask 64); Horde rank piece", src: bwxRankSrc, before: true},
-		{q: "Can an Alliance hunter wear Blood Guard's Mail Grips?", side: "Alliance", class: "HUNTER", want: []string{"Blood Guard's Mail Grips: an item whose row limits it to shamans", "Horde-only gear"}, ref: "a Horde rank piece, Shaman only: an Alliance hunter cannot", src: bwxRankSrc, before: true},
-		{q: "Can a rogue wear Legionnaire's Mail Cinch?", side: "Horde", class: "ROGUE", want: []string{"Legionnaire's Mail Cinch: an item whose row limits it to shamans"}, ref: "Classes: Shaman (mask 64)", src: bwxRankSrc},
-	})
+var bwxGearLevelCases = []bwxCase{
+	{q: "What level is Legionnaire's Mail Cinch?", side: "Horde", class: "SHAMAN", want: []string{"Legionnaire's Mail Cinch: item level 60; requires level 55", "only shamans can use it", "Bind on Pickup", "Horde-only gear"}, ref: "Legionnaire's Mail Cinch: required level 55, item level 60, Shaman, Bind on Pickup", src: bwxRankSrc, before: true},
+	{q: "What is the item level of Legionnaire's Mail Cinch?", side: "Horde", class: "HUNTER", want: []string{"Legionnaire's Mail Cinch: item level 60"}, ref: "item level 60", src: bwxRankSrc, before: true},
+	{q: "What level do I need for the Sergeant Major's Plate Wristguards?", side: "Alliance", class: "WARRIOR", want: []string{"requires level 58", "another item row of this name that needs level 45 (item level 50)", "Alliance-only gear"}, ref: "two rows of the name: level 58 (item level 63) and level 45 (item level 50)", src: bwxRankSrc, before: true, data: "the dataset holds two rows of this name at two levels"},
+	{q: "What level is First Sergeant's Silk Cuffs?", side: "Alliance", class: "PRIEST", want: []string{"First Sergeant's Silk Cuffs: item level", "another item row of this name that needs level"}, ref: "two rows of the name: level 58 (item level 63) and level 45 (item level 50)", src: bwxRankSrc, before: true, data: "the dataset holds two rows of this name at two levels"},
+	{q: "What does the [Knight-Lieutenant's Chain Boots] need?", side: "Alliance", class: "HUNTER", want: []string{"Knight-Lieutenant's Chain Boots: item level 63; requires level 58", "only hunters can use it", "Alliance-only gear"}, not: []string{"another item row of this name"}, ref: "Knight-Lieutenant's Chain Boots: required level 58, item level 63, Hunter", src: bwxRankSrc, before: true},
+	{q: "Is [Legionnaire's Mail Cinch] soulbound?", side: "Horde", class: "SHAMAN", want: []string{"Legionnaire's Mail Cinch: item level 60", "Bind on Pickup"}, not: []string{"Mail: the game data holds no mail rules"}, ref: "Bind on Pickup; no post question: Mail is the armor type", src: bwxRankSrc, before: true},
+	{q: "Can a mage wear the Knight-Lieutenant's Chain Boots?", side: "Alliance", class: "MAGE", want: []string{"Knight-Lieutenant's Chain Boots: an item whose row limits it to hunters", "Alliance-only gear"}, ref: "Classes: Hunter (mask 4); Alliance rank piece", src: bwxRankSrc, before: true},
+	{q: "Which class can use the Blood Guard's Mail Walkers?", side: "Horde", class: "HUNTER", want: []string{"Blood Guard's Mail Walkers: an item whose row limits it to shamans", "Horde-only gear"}, ref: "Classes: Shaman (mask 64); Horde rank piece", src: bwxRankSrc, before: true},
+	{q: "Can an Alliance hunter wear Blood Guard's Mail Grips?", side: "Alliance", class: "HUNTER", want: []string{"Blood Guard's Mail Grips: an item whose row limits it to shamans", "Horde-only gear"}, ref: "a Horde rank piece, Shaman only: an Alliance hunter cannot", src: bwxRankSrc, before: true},
+	{q: "Can a rogue wear Legionnaire's Mail Cinch?", side: "Horde", class: "ROGUE", want: []string{"Legionnaire's Mail Cinch: an item whose row limits it to shamans"}, ref: "Classes: Shaman (mask 64)", src: bwxRankSrc},
+}
+
+func TestOfflineBenchmarkPvPRankGearLevelsA(t *testing.T) {
+	bwxRun(t, "pvp-rank-gear-levels-a", "Offline PvP rank gear: the level, binding and faction of a piece", bwxGearLevelCases[:len(bwxGearLevelCases)/2])
+}
+func TestOfflineBenchmarkPvPRankGearLevelsB(t *testing.T) {
+	bwxRun(t, "pvp-rank-gear-levels-b", "Offline PvP rank gear: the level, binding and faction of a piece", bwxGearLevelCases[len(bwxGearLevelCases)/2:])
 }
 
 // TestOfflineBenchmarkPvPRankGearSources: which PvP gear a question names without a rank or the word honor, and where a rank piece is bought: the advisor says the data holds no rank or vendor and offers a guide page.
-func TestOfflineBenchmarkPvPRankGearSources(t *testing.T) {
-	bwxRun(t, "pvp-rank-gear-sources", "Offline PvP rank gear: which pieces, which rank and which vendor", []bwxCase{
-		{q: "Which PvP pieces can a priest wear?", side: "Alliance", class: "PRIEST", want: []string{bwxHon}, guide: true, ref: "cloth rank pieces such as First Sergeant's Silk Cuffs (data: no rank row)", src: bwxRankSrc, before: true},
-		{q: "Which armor can a level 55 hunter get from PvP?", side: "Horde", class: "HUNTER", level: 55, want: []string{bwxHon}, guide: true, ref: "mail rank pieces from the faction's quartermaster (data: no rank row)", src: bwxRankSrc, before: true},
-		{q: "What do I get for killing players in Hillsbrad Foothills?", side: "Alliance", class: "MAGE", want: []string{bwxHon}, guide: true, ref: "honor for an honorable kill (data: none)", src: bwxRankSrc, before: true},
-		{q: "Where can I buy the Knight-Captain's Chain Girdle?", side: "Alliance", class: "HUNTER", want: []string{bwxHon, "Knight-Captain's Chain Girdle: item level 60; requires level 55"}, guide: true, ref: "the Alliance quartermaster, for honor (data: no vendor row for the piece)", src: bwxRankSrc, before: true, data: "the dataset lists no vendor or loot row for the rank piece"},
-		{q: "Where is the honor quartermaster in Orgrimmar?", side: "Horde", class: "WARRIOR", want: []string{bwxHon}, guide: true, ref: "Horde quartermasters in Orgrimmar's Valley of Honor (data: no vendor row)", src: bwxRankSrc, data: "the dataset lists no honor vendor or its position"},
-		{q: "Which PvP gear can I buy at level 40?", side: "Alliance", class: "ROGUE", level: 40, want: []string{bwxHon}, guide: true, ref: "rank 1 and 2 pieces (data: no rank row)", src: bwxRankSrc, data: "the dataset lists no rank requirement for a piece"},
-		{q: "Is there any PvP gear below level 45?", side: "Horde", class: "HUNTER", level: 40, want: []string{bwxHon}, guide: true, ref: "the rank pieces start at level 45 in the dataset (rank: none)", src: bwxRankSrc},
-		{q: "Do I need a rank to wear a Legionnaire's piece?", side: "Horde", class: "ROGUE", want: []string{bwxHon}, guide: true, ref: "a rank piece is bought at its rank (data: none)", src: bwxRankSrc, data: "the dataset lists no rank requirement for a piece"},
-		{q: "How do I earn honor at level 30?", side: "Alliance", class: "ROGUE", level: 30, want: []string{bwxHon}, guide: true, ref: "honorable kills and battleground wins (data: none)", src: bwxRankSrc, data: "the dataset holds no honor row"},
-		{q: "Which sergeant quest is in Redridge?", side: "Alliance", class: "ROGUE", not: []string{bwxHon}, ref: "an NPC's name is no rank question", src: bwxQuietSrc},
-	})
+var bwxGearSourceCases = []bwxCase{
+	{q: "Which PvP pieces can a priest wear?", side: "Alliance", class: "PRIEST", want: []string{bwxHon}, guide: true, ref: "cloth rank pieces such as First Sergeant's Silk Cuffs (data: no rank row)", src: bwxRankSrc, before: true},
+	{q: "Which armor can a level 55 hunter get from PvP?", side: "Horde", class: "HUNTER", level: 55, want: []string{bwxHon}, guide: true, ref: "mail rank pieces from the faction's quartermaster (data: no rank row)", src: bwxRankSrc, before: true},
+	{q: "What do I get for killing players in Hillsbrad Foothills?", side: "Alliance", class: "MAGE", want: []string{bwxHon}, guide: true, ref: "honor for an honorable kill (data: none)", src: bwxRankSrc, before: true},
+	{q: "Where can I buy the Knight-Captain's Chain Girdle?", side: "Alliance", class: "HUNTER", want: []string{bwxHon, "Knight-Captain's Chain Girdle: item level 60; requires level 55"}, guide: true, ref: "the Alliance quartermaster, for honor (data: no vendor row for the piece)", src: bwxRankSrc, before: true, data: "the dataset lists no vendor or loot row for the rank piece"},
+	{q: "Where is the honor quartermaster in Orgrimmar?", side: "Horde", class: "WARRIOR", want: []string{bwxHon}, guide: true, ref: "Horde quartermasters in Orgrimmar's Valley of Honor (data: no vendor row)", src: bwxRankSrc, data: "the dataset lists no honor vendor or its position"},
+	{q: "Which PvP gear can I buy at level 40?", side: "Alliance", class: "ROGUE", level: 40, want: []string{bwxHon}, guide: true, ref: "rank 1 and 2 pieces (data: no rank row)", src: bwxRankSrc, data: "the dataset lists no rank requirement for a piece"},
+	{q: "Is there any PvP gear below level 45?", side: "Horde", class: "HUNTER", level: 40, want: []string{bwxHon}, guide: true, ref: "the rank pieces start at level 45 in the dataset (rank: none)", src: bwxRankSrc},
+	{q: "Do I need a rank to wear a Legionnaire's piece?", side: "Horde", class: "ROGUE", want: []string{bwxHon}, guide: true, ref: "a rank piece is bought at its rank (data: none)", src: bwxRankSrc, data: "the dataset lists no rank requirement for a piece"},
+	{q: "How do I earn honor at level 30?", side: "Alliance", class: "ROGUE", level: 30, want: []string{bwxHon}, guide: true, ref: "honorable kills and battleground wins (data: none)", src: bwxRankSrc, data: "the dataset holds no honor row"},
+	{q: "Which sergeant quest is in Redridge?", side: "Alliance", class: "ROGUE", not: []string{bwxHon}, ref: "an NPC's name is no rank question", src: bwxQuietSrc},
+}
+
+func TestOfflineBenchmarkPvPRankGearSourcesA(t *testing.T) {
+	bwxRun(t, "pvp-rank-gear-sources-a", "Offline PvP rank gear: which pieces, which rank and which vendor", bwxGearSourceCases[:len(bwxGearSourceCases)/2])
+}
+func TestOfflineBenchmarkPvPRankGearSourcesB(t *testing.T) {
+	bwxRun(t, "pvp-rank-gear-sources-b", "Offline PvP rank gear: which pieces, which rank and which vendor", bwxGearSourceCases[len(bwxGearSourceCases)/2:])
 }
 
 // ---- world PvP ----
 
 // TestOfflineBenchmarkWorldPvPObjectives: a zone's world PvP objective, what holding one gives and where the sides fight in the open world get the line that the data holds none and a guide page.
-func TestOfflineBenchmarkWorldPvPObjectives(t *testing.T) {
-	const wd = "no world PvP objective row in the dataset"
-	bwxRun(t, "world-pvp-objectives", "Offline world PvP: objectives by zone, what they give and where to fight", []bwxCase{
-		{q: "What does holding Silithus give?", side: "Horde", class: "MAGE", want: []string{bwxWpvp}, guide: true, ref: "Silithus: the Southwind Village and Silithyst, which pays a buff and reputation (data: none)", src: bwxWorldSrc, before: true, data: wd},
-		{q: "Where do the Horde and Alliance fight over towers?", side: "Horde", class: "MAGE", want: []string{bwxWpvp}, guide: true, ref: "the Eastern Plaguelands towers (data: none)", src: bwxWorldSrc, before: true, data: wd},
-		{q: "Where can I fight the other faction in the open world at level 40?", side: "Horde", class: "MAGE", level: 40, want: []string{bwxWpvp}, guide: true, ref: "Tarren Mill and Southshore, Stranglethorn Vale, the Eastern Plaguelands (data: none)", src: bwxWorldSrc, before: true, data: wd},
-		{q: "How do I capture the Eastern Plaguelands towers?", side: "Alliance", class: "MAGE", want: []string{bwxWpvp}, guide: true, ref: "the Plaguewood, Northpass, Eastwall, Crown Guard and Pestilent towers (data: none)", src: bwxWorldSrc, data: wd},
-		{q: "What buff does the Plaguewood tower give?", side: "Horde", class: "MAGE", want: []string{bwxWpvp}, guide: true, ref: "a faction buff for holding towers (data: none)", src: bwxWorldSrc, data: wd},
-		{q: "What is the Silithyst for?", side: "Horde", class: "MAGE", want: []string{bwxWpvp}, guide: true, ref: "turned in for the Silithus buff and reputation (data: none)", src: bwxWorldSrc, data: wd},
-		{q: "What is the Southshore versus Tarren Mill battle?", side: "Alliance", class: "MAGE", want: []string{bwxWpvp}, guide: true, ref: "the open fight between the two towns in Hillsbrad Foothills (data: none)", src: bwxWorldSrc, data: wd},
-		{q: "Which zones have world PvP objectives?", side: "Alliance", class: "MAGE", want: []string{bwxWpvp}, guide: true, ref: "Eastern Plaguelands, Silithus, Hillsbrad Foothills (data: none)", src: bwxWorldSrc, data: wd},
-		{q: "What are the Hellfire Peninsula objectives?", side: "Alliance", class: "MAGE", want: []string{bwxWpvp}, guide: true, ref: "the Hellfire Fortifications towers (data: none)", src: bwxWorldSrc, data: wd},
-		{q: "What is Halaa?", side: "Horde", class: "MAGE", want: []string{bwxWpvp}, guide: true, ref: "the Nagrand town the sides fight for (data: none)", src: bwxWorldSrc, data: wd},
-		{q: "Is Stranglethorn Vale a PvP zone with an objective?", side: "Horde", class: "MAGE", want: []string{bwxWpvp}, guide: true, ref: "open-world fights over the Stranglethorn events (data: none)", src: bwxWorldSrc, data: wd},
-		{q: "Where do I find Plaguebloom in the Eastern Plaguelands?", side: "Horde", class: "MAGE", not: []string{bwxWpvp}, ref: "an herb's zone is no objective question", src: bwxQuietSrc},
-		{q: "What quests are there in Silithus for a level 55?", side: "Alliance", class: "MAGE", level: 55, not: []string{bwxWpvp}, ref: "a quest list is no objective question", src: bwxQuietSrc},
-	})
+const bwxWorldData = "no world PvP objective row in the dataset"
+
+var bwxWorldCases = []bwxCase{
+	{q: "What does holding Silithus give?", side: "Horde", class: "MAGE", want: []string{bwxWpvp}, guide: true, ref: "Silithus: the Southwind Village and Silithyst, which pays a buff and reputation (data: none)", src: bwxWorldSrc, before: true, data: bwxWorldData},
+	{q: "Where do the Horde and Alliance fight over towers?", side: "Horde", class: "MAGE", want: []string{bwxWpvp}, guide: true, ref: "the Eastern Plaguelands towers (data: none)", src: bwxWorldSrc, before: true, data: bwxWorldData},
+	{q: "Where can I fight the other faction in the open world at level 40?", side: "Horde", class: "MAGE", level: 40, want: []string{bwxWpvp}, guide: true, ref: "Tarren Mill and Southshore, Stranglethorn Vale, the Eastern Plaguelands (data: none)", src: bwxWorldSrc, before: true, data: bwxWorldData},
+	{q: "How do I capture the Eastern Plaguelands towers?", side: "Alliance", class: "MAGE", want: []string{bwxWpvp}, guide: true, ref: "the Plaguewood, Northpass, Eastwall, Crown Guard and Pestilent towers (data: none)", src: bwxWorldSrc, data: bwxWorldData},
+	{q: "What buff does the Plaguewood tower give?", side: "Horde", class: "MAGE", want: []string{bwxWpvp}, guide: true, ref: "a faction buff for holding towers (data: none)", src: bwxWorldSrc, data: bwxWorldData},
+	{q: "What is the Silithyst for?", side: "Horde", class: "MAGE", want: []string{bwxWpvp}, guide: true, ref: "turned in for the Silithus buff and reputation (data: none)", src: bwxWorldSrc, data: bwxWorldData},
+	{q: "What is the Southshore versus Tarren Mill battle?", side: "Alliance", class: "MAGE", want: []string{bwxWpvp}, guide: true, ref: "the open fight between the two towns in Hillsbrad Foothills (data: none)", src: bwxWorldSrc, data: bwxWorldData},
+	{q: "Which zones have world PvP objectives?", side: "Alliance", class: "MAGE", want: []string{bwxWpvp}, guide: true, ref: "Eastern Plaguelands, Silithus, Hillsbrad Foothills (data: none)", src: bwxWorldSrc, data: bwxWorldData},
+	{q: "What are the Hellfire Peninsula objectives?", side: "Alliance", class: "MAGE", want: []string{bwxWpvp}, guide: true, ref: "the Hellfire Fortifications towers (data: none)", src: bwxWorldSrc, data: bwxWorldData},
+	{q: "What is Halaa?", side: "Horde", class: "MAGE", want: []string{bwxWpvp}, guide: true, ref: "the Nagrand town the sides fight for (data: none)", src: bwxWorldSrc, data: bwxWorldData},
+	{q: "Is Stranglethorn Vale a PvP zone with an objective?", side: "Horde", class: "MAGE", want: []string{bwxWpvp}, guide: true, ref: "open-world fights over the Stranglethorn events (data: none)", src: bwxWorldSrc, data: bwxWorldData},
+	{q: "Where do I find Plaguebloom in the Eastern Plaguelands?", side: "Horde", class: "MAGE", not: []string{bwxWpvp}, ref: "an herb's zone is no objective question", src: bwxQuietSrc},
+	{q: "What quests are there in Silithus for a level 55?", side: "Alliance", class: "MAGE", level: 55, not: []string{bwxWpvp}, ref: "a quest list is no objective question", src: bwxQuietSrc},
+}
+
+func TestOfflineBenchmarkWorldPvPObjectivesA(t *testing.T) {
+	bwxRun(t, "world-pvp-objectives-a", "Offline world PvP: objectives by zone, what they give and where to fight", bwxWorldCases[:len(bwxWorldCases)/2])
+}
+func TestOfflineBenchmarkWorldPvPObjectivesB(t *testing.T) {
+	bwxRun(t, "world-pvp-objectives-b", "Offline world PvP: objectives by zone, what they give and where to fight", bwxWorldCases[len(bwxWorldCases)/2:])
 }
 
 // ---- class stat priority ----
