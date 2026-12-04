@@ -75,8 +75,8 @@ func gnfRun(t *testing.T, area, title string, cases []mrcCase) {
 				if bad == "" {
 					bad = "no " + w
 				}
-			case got == "":
-				got = mrcAround(facts, w)
+			default:
+				got = mrcAround(facts, w) // the last marker is the most specific
 			}
 		}
 		for _, n := range tc.not {
