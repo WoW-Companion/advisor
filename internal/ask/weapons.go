@@ -114,7 +114,7 @@ func WeaponFacts(c character.Character, ds store.DataStore, text string) string 
 			named = "" // a question that names a weapon beside an enchant, a stone or a poison asks for no Weapon Master
 		}
 		if named == "" && WeaponQuestion(text) {
-			named = allMasterFacts(f, text)
+			named = allMasterFacts(f, text, !namesOtherClassOnly(c, text))
 		} else if masterAsk.MatchString(text) {
 			named += masterCityGap(f, questionCity(text))
 		}
@@ -229,12 +229,15 @@ var masterAsk = regexp.MustCompile(`(?i)\bweapons? (?:skills? )?(?:masters?|trai
 	`\b(?:what|which|at what|from what|when)\b[^.?!]{0,20}\b(?:levels?|lvl)\b[^.?!]{0,30}\b(?:train\w*|learn\w*|teach\w*)\b[^.?!]{0,25}\bweapons?\b|` +
 	`\b(?:does|do|can|will|could)\b[^.?!]{0,25}\b(?:class |warrior |paladin |hunter |rogue |priest |shaman |mage |warlock |druid )?trainers?\b[^.?!]{0,25}\b(?:teach\w*|train\w*|sell\w*|offer\w*|give\w*)\b[^.?!]{0,25}\bweapons?\b`)
 
+// trainNeedAsk is a question whether a weapon skill has to be trained or bought at all: "does a warlock have to train wands", "do I need to learn staves first".
+var trainNeedAsk = regexp.MustCompile(`(?i)\b(?:have|has|need|needs|must)\s+to\s+(?:train|learn|buy|pay)\w*\b`)
+
 // capitalCities are the cities a question may name a Weapon Master's city by.
 var capitalCities = []string{"Orgrimmar", "Undercity", "Thunder Bluff", "Stormwind", "Ironforge", "Darnassus"}
 
 // allMasterFacts is the faction's Weapon Masters, with the skills each teaches, for a question that asks who trains weapons or where and names no skill the list above answers: all of them, or those of
 // the city the question names (and a line saying so when the faction has none there). "" when the question is no such question or the data has no master.
-func allMasterFacts(f gear.WeaponSkillFacts, text string) string {
+func allMasterFacts(f gear.WeaponSkillFacts, text string, ownClass bool) string {
 	if !masterAsk.MatchString(text) || len(f.Masters) == 0 {
 		return ""
 	}
@@ -247,6 +250,9 @@ func allMasterFacts(f gear.WeaponSkillFacts, text string) string {
 		}
 		var skills, levels []string
 		for i, id := range m.Skills {
+			if ownClass && !f.Learnable[id] {
+				continue // a master teaches the skills of every class; for the character's own class the list is the ones it can learn
+			}
 			s := f.Names[id]
 			if i < len(m.Cost) {
 				s += " (" + gear.CostText(m.Cost[i]) + ")"
@@ -255,6 +261,9 @@ func allMasterFacts(f gear.WeaponSkillFacts, text string) string {
 			if i < len(m.MinLevel) && m.MinLevel[i] > 1 {
 				levels = append(levels, fmt.Sprintf("%s from level %d", f.Names[id], m.MinLevel[i]))
 			}
+		}
+		if len(skills) == 0 {
+			continue
 		}
 		fmt.Fprintf(&b, "\n  - %s in %s: %s", m.Name, m.Where(), strings.Join(skills, ", "))
 		if len(levels) > 0 {
@@ -334,7 +343,7 @@ func namedMasterFacts(f gear.WeaponSkillFacts, text string, listed []int64) stri
 	for _, id := range ids {
 		parts := masterClauses(f.MastersFor(id))
 		if len(parts) == 0 {
-			if f.Default[id] && f.Learnable[id] && masterAsk.MatchString(text) {
+			if f.Default[id] && f.Learnable[id] && (masterAsk.MatchString(text) || trainNeedAsk.MatchString(text)) {
 				fmt.Fprintf(&b, "\n- %s: the class starts knowing it and no Weapon Master teaches it (no master in the data), so it is no skill to train", f.Names[id])
 			}
 			continue
