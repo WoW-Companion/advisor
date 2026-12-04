@@ -1107,7 +1107,7 @@ var (
 	// "is it time to leave the Barrens at level 25?", "when should I start Silithus?").
 	zoneAfterAsk = regexp.MustCompile(`(?i)\b(?:where|which|what)\b[^.?!]{0,50}\b(?:after|following|past|beyond|done with|finished with|outgrow\w*|leaving)\b|\bnext (?:zones?|areas?)\b|\bwhen\b[^.?!]{0,30}\b(?:leave|move on|outgrow\w*|move from|stop questing in)\b|` +
 		`\b(?:after|following|done with|finished with|through with|done|finished)\b[^.?!]{0,50}\b(?:where|which|what)\b[^.?!]{0,30}\bnext\b|\b(?:zones?|areas?)\b[^.?!]{0,20}\b(?:follows?|comes? next)\b|\bhand-?offs?\b|` +
-		`\b(?:time|ready) to (?:leave|move on|move to|go to|head to|outgrow)\b|\bwhen\b[^.?!]{0,30}\b(?:should|do|can|must)\b[^.?!]{0,30}\b(?:go|head|move|travel) (?:to|on to|over to|into)\b|\bshould (?:i|we) (?:leave|move on|outgrow)\b|\bwhen\b[^.?!]{0,20}\b(?:should|do|can) (?:i|we)\b[^.?!]{0,10}\b(?:start|begin)\b`)
+		`\b(?:time|ready) to (?:leave|move on|move to|go to|head to|outgrow)\b|\bwhen should (?:an? |the |my )?(?:\w+ ){0,3}(?:players?|characters?|alts?)\b[^.?!]{0,20}\b(?:go|head|move|travel) (?:to|on to|over to|into)\b|\bshould (?:i|we) (?:leave|move on|outgrow)\b|\bwhen\b[^.?!]{0,20}\b(?:should|do|can) (?:i|we)\b[^.?!]{0,10}\b(?:start|begin)\b`)
 	// zoneMobsAsk asks where creatures of a level are, which a zone's level answers.
 	zoneMobsAsk = regexp.MustCompile(`(?i)\b(?:where|which|what)\b[^.?!]{0,30}\b(?:levell?|lvl|lv)\.? ?\d{1,2}\s+(?:mobs?|monsters?|creatures?|enemies)\b`)
 	// zonesForLevel is "leveling zones for level 55-60": a zone word, then a level.
