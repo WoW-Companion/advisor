@@ -64,12 +64,16 @@ func needsStyle(q Question) bool {
 	return TalentQuestion(q.Text) || q.Ref == "talents" || StatQuestion(q)
 }
 
-var statWords = regexp.MustCompile(`(?i)\b(stats?|strength|agility|stamina|intellect|spirit)\b`)
+var statWords = regexp.MustCompile(`(?i)\b(stats?|strength|agility|stamina|intellect|spirit|suffix(?:es)?|of the (?:eagle|owl|whale|bear|tiger|monkey|falcon|wolf|boar|gorilla))\b`)
 
 // StatQuestion reports whether a question is about the character's stats (the stat check's subject).
 func StatQuestion(q Question) bool {
-	return q.Ref == "stats" || statWords.MatchString(q.Text)
+	return q.Ref == "stats" || statWords.MatchString(statNot.ReplaceAllString(q.Text, " "))
 }
+
+// statNot are places, NPCs and spells whose names hold a stat word: the Valley of Strength and the Valley of Spirits of Orgrimmar, a spirit healer of a graveyard, a shaman's spirit wolves and the Spirit of Redemption are
+// no question about the character's stats.
+var statNot = regexp.MustCompile(`(?i)\bvalley of (?:strength|spirits?)\b|\bspirit (?:healers?|wolf|wolves|guide|of redemption|walk|link|tap|bomb)\b|\bferal spirit\b|\bspirits? of the (?:wild|air|fire|earth|water)\b`)
 
 // PlayStyleNeeded is the choices to put to the player instead of an AI call, when q needs a play style
 // the character has not saved; ok is false when it does not, or the character cannot be read (the

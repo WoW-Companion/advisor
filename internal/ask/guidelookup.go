@@ -92,7 +92,7 @@ func limitGuideQuestion(text string) bool {
 	}
 	facts := LimitFacts(text)
 	for _, m := range limitGuideMarks {
-		if strings.Contains(facts, m) && !(m == "Honor and PvP ranks:" && setPiecesAsk.MatchString(text)) && !(m == "Stack size:" && !stackWord.MatchString(text)) { // how many arrows to carry is no stack size asked
+		if strings.Contains(facts, m) && !(m == "Honor and PvP ranks:" && setPiecesAsk.MatchString(text) && !pvpPiecesWord.MatchString(text)) && !(m == "Stack size:" && !stackWord.MatchString(text)) { // how many arrows to carry is no stack size asked
 			return true
 		}
 	}
@@ -101,6 +101,9 @@ func limitGuideQuestion(text string) bool {
 
 // setPiecesAsk is a question of which pieces a set holds or how many: the item_sets rows answer it, so a rank set named in it (the Lieutenant Commander's Aegis) is no cue to read a guide page for honor ranks.
 var setPiecesAsk = regexp.MustCompile(`(?i)\b(?:which|what|how many|list)\b[^.?!]{0,25}\bpieces\b|\bpieces\b[^.?!]{0,20}\b(?:does|has|have|are in|of the)\b`)
+
+// pvpPiecesWord names the pieces of PvP gear in general ("which PvP pieces can a priest wear"): no set's piece list is asked, so the honor line keeps its guide page.
+var pvpPiecesWord = regexp.MustCompile(`(?i)\b(?:pvp|honou?r|rank(?:ed)?) (?:pieces?|armou?r|gear|items?)\b`)
 
 // ammoVendorWords make a question about ammunition one about where to buy it: the data holds no ammo vendor row, a guide page lists the vendors.
 var ammoVendorWords = regexp.MustCompile(`(?i)\b(?:vendors?|merchants?|sold|sells?|suppliers?|purchase)\b|\bwhere\b[^.?!]{0,30}\b(?:buy|get|find|purchase|stock)\b`)

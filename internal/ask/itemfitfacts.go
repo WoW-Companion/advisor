@@ -62,15 +62,26 @@ func ItemFitFacts(ds store.DataStore, text string) string {
 		}
 		lines = append(lines, line)
 	}
-	// An item named in plain words ("can a mage use the Felcloth Bag") is read for its class limit only: the kind of piece it is, its rank gear note
-	// and its level need the link.
+	// An item named in plain words ("can a mage use the Felcloth Bag") is read for its class limit and its rank gear note: the kind of piece it is and its level need the link.
 	if classLimitAsk.MatchString(text) {
 		for _, id := range itemsNamed(ds, text) {
 			if done[id] || len(lines) >= maxLootItems {
 				continue
 			}
-			if row, err := ds.Get("items", id); err == nil && row != nil && gear.ClassRestricted(row) {
-				lines = append(lines, "- "+str(row["name"])+": an item whose row limits it to "+gear.ClassList(row)+"; no other class may use it, whatever its armor type")
+			row, err := ds.Get("items", id)
+			if err != nil || row == nil {
+				continue
+			}
+			rank := itemdata.RankGearNote(itemdata.RankFaction(str(row["name"]))) // a rank piece is one faction's: say so for a piece named in plain words too
+			switch {
+			case gear.ClassRestricted(row):
+				line := "- " + str(row["name"]) + ": an item whose row limits it to " + gear.ClassList(row) + "; no other class may use it, whatever its armor type"
+				if rank != "" {
+					line += "; " + rank
+				}
+				lines = append(lines, line)
+			case rank != "":
+				lines = append(lines, "- "+str(row["name"])+": "+rank)
 			}
 		}
 	}

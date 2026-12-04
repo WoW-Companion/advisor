@@ -29,7 +29,11 @@ var worldPvPAsk = regexp.MustCompile(`(?i)\bworld ?pvp\b|\bpvp objectives?\b|\bp
 	`\b(?:silithus|eastern plaguelands|epl|hellfire(?: peninsula)?|zangarmarsh|terokkar(?: forest)?|nagrand|stranglethorn(?: vale)?|stv|alterac|hillsbrad)\b[^.?!]{0,40}\b(?:pvp|towers?|objectives?|captur\w+|control\w*|holding|hold|flags?|buffs?|silithyst|southwind|twilight|world fights?)\b|` +
 	`\b(?:captur\w+|holding|control\w*|defend\w*)\b[^.?!]{0,25}\b(?:towers?|villages?|halaa|graveyards?|the (?:horde|alliance) (?:towers?|bases?))\b|\b(?:towers?)\b[^.?!]{0,25}\b(?:captur\w+|control\w*|pvp|buffs?|objectives?)\b|` +
 	`\b(?:tarren mill|southshore)\b[^.?!]{0,30}\b(?:vs\.?|versus|battles?|raids?|pvp|fights?|wars?)\b|` +
-	`\bhellfire fortifications?\b|\b(?:twin spire ruins|spirit towers|bone wastes towers?|eastern plaguelands towers?|plaguewood tower|northpass tower|eastwall tower|crown guard tower|silithyst (?:bulge|hive)s?)\b`)
+	`\bhellfire fortifications?\b|\b(?:twin spire ruins|spirit towers|bone wastes towers?|eastern plaguelands towers?|plaguewood tower|northpass tower|eastwall tower|crown guard tower|silithyst (?:bulge|hive)s?)\b|` +
+	// holding or taking a zone's objective, the sides fighting over towers or villages, and a fight in the open world
+	`\b(?:holding|holds?|held|owning|capturing|winning|taking)\b[^.?!]{0,20}\b(?:silithus|eastern plaguelands|epl|hellfire(?: peninsula)?|zangarmarsh|terokkar(?: forest)?|nagrand)\b|` +
+	`\b(?:fight\w*|battl\w*|war|wars|contest\w*|compet\w*)\b[^.?!]{0,25}\b(?:over|for)\b[^.?!]{0,20}\b(?:towers?|villages?|objectives?|graveyards?)\b|` +
+	`\bopen[- ]world\b[^.?!]{0,25}\b(?:pvp|fights?|battles?)\b|\b(?:pvp|fights?|battles?)\b[^.?!]{0,30}\bopen[- ]world\b|\boutdoor pvp\b`)
 
 // worldPvPFact says the data holds no world PvP objective.
 const worldPvPFact = "World PvP objectives: the game data holds no world PvP objective, tower, village or capture point, no control or capture rule (how an objective is taken, held or lost), no buff, quest or reward for holding one, " +

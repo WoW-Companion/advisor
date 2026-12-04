@@ -1,6 +1,7 @@
 package ask
 
 import (
+	"fmt"
 	"regexp"
 	"slices"
 	"strings"
@@ -13,7 +14,7 @@ import (
 )
 
 // tooltipWords make a question one about an item's tooltip: its levels, its binding, or whether it can be traded, mailed, auctioned or stacked.
-var tooltipWords = regexp.MustCompile(`(?i)\b(trade|trading|tradeable|tradable|mail|mailed|mailing|soulbound|bound|bind|binds|bop|boe|auction|ah|sell|sells|selling|sold|vendor|vendors|vendoring|vendored|price|prices|priced|worth|cost|costs|how much|gold|silver|copper|cheap|cheaper|cheapest|expensive|pricey|afford|affordable|buy|buys|buying|purchase|charge|charges|tooltip|item level|ilvl|required level|requires|level|levels|lvl|equip|equips|equipped|equipping|gift|gifting|giving|give (?:it |\[[^\]]{2,60}\] |\w+ )?to|stack|stacks|stacking|stackable|unique|quest items?)\b`)
+var tooltipWords = regexp.MustCompile(`(?i)\b(trade|trading|tradeable|tradable|mail|mailed|mailing|soulbound|bound|bind|binds|bop|boe|auction|ah|sell|sells|selling|sold|vendor|vendors|vendoring|vendored|price|prices|priced|worth|cost|costs|how much|gold|silver|copper|cheap|cheaper|cheapest|expensive|pricey|afford|affordable|buy|buys|buying|purchase|charge|charges|tooltip|item level|ilvl|required level|requires|needs?|needed|level|levels|lvl|equip|equips|equipped|equipping|gift|gifting|giving|give (?:it |\[[^\]]{2,60}\] |\w+ )?to|stack|stacks|stacking|stackable|unique|quest items?)\b`)
 
 // ItemTooltipFacts is the tooltip for each item the question links by [name]: item level, required level, binding and what the binding
 // lets a player do with it, from the dataset row. "" for a question that is not about those or that links no item. An item the dataset does
@@ -23,6 +24,7 @@ func ItemTooltipFacts(ds store.DataStore, text string) string {
 		return ""
 	}
 	var lines []string
+	done := map[int64]bool{}
 	for _, m := range itemInBrackets.FindAllStringSubmatch(text, maxLootItems) {
 		name := strings.TrimSpace(m[1])
 		hits, _, err := names.Find(ds, names.Items, name, 1)
@@ -38,16 +40,59 @@ func ItemTooltipFacts(ds store.DataStore, text string) string {
 			lines = append(lines, "- "+name+": the dataset has no row for this item, so its levels, binding and whether it can be traded are not known")
 			continue
 		}
+		done[hits[0].ID] = true
 		line := "- " + name + ": " + tip.Text()
 		if note := itemdata.RankGearNote(itemdata.RankFaction(hits[0].Name)); note != "" {
 			line += "; " + note
 		}
-		lines = append(lines, line)
+		lines = append(lines, line+sameNameNote(ds, row))
+	}
+	// A PvP rank piece named in plain words ("what level is Legionnaire's Mail Cinch") gets its tooltip too: the honor line says the data holds a rank piece's
+	// level, class and binding, and a player seldom links the piece.
+	for _, id := range itemsNamed(ds, text) {
+		if done[id] || len(lines) >= maxLootItems {
+			continue
+		}
+		row, err := ds.Get("items", id)
+		if err != nil || row == nil || itemdata.RankFaction(str(row["name"])) == "" {
+			continue
+		}
+		tip, ok := gear.ItemTooltip(row)
+		if !ok {
+			continue
+		}
+		tip.VendorRows = vendorRowCount(ds, id)
+		name := str(row["name"])
+		lines = append(lines, "- "+name+": "+tip.Text()+"; "+itemdata.RankGearNote(itemdata.RankFaction(name))+sameNameNote(ds, row))
 	}
 	if len(lines) == 0 {
 		return ""
 	}
 	return "Item tooltips (from the item rows; answer from these, not from memory):\n" + strings.Join(lines, "\n")
+}
+
+// sameNameNote says when the dataset holds other item rows of the row's name that need another level, as rank pieces do (the game kept an earlier and a later version of a piece under one name): the
+// tooltip line is one row's, and a player asking what level the piece needs is told the others, never given one level as the only one. "" when every row of the name needs the same level.
+func sameNameNote(ds store.DataStore, row store.Row) string {
+	name := str(row["name"])
+	rows, err := ds.Filter("items", store.Range{Column: "name", Min: name, Max: name})
+	if err != nil {
+		return ""
+	}
+	own := num(row["required_level"])
+	seen := map[int64]bool{own: true}
+	var others []string
+	for _, r := range rows {
+		if l := num(r["required_level"]); !seen[l] {
+			seen[l] = true
+			others = append(others, fmt.Sprintf("level %d (item level %d)", l, num(r["item_level"])))
+		}
+	}
+	if len(others) == 0 {
+		return ""
+	}
+	slices.Sort(others)
+	return "; the dataset holds another item row of this name that needs " + strings.Join(others, " and ") + ": say both when the level is asked, and which one the player holds is only known from the link"
 }
 
 // vendorRowCount is how many vendor rows list the item, -1 when the table cannot be read.
@@ -347,6 +392,9 @@ const rankPieceAsk = `\b(?:marshal|warlord|champion|commander|lieutenant command
 const pvpRankWordAsk = `\branks?\s*\d{1,2}\b.{0,30}\bpvp\b|\branks?\b.{0,20}\bpvp\b|\b(?:ranks?|titles?)\b.{0,30}\b(?:sergeant(?: major)?|corporal|grunt|stone guard|blood guard|legionnaire|centurion)\b|\b(?:sergeant(?: major)?|corporal|grunt)\b.{0,30}\b(?:ranks?|titles?)\b|` +
 	`\binsignia\b.{0,40}\b(?:ranks?|honou?r|buy|vendors?|where)\b|\b(?:ranks?|honou?r)\b.{0,40}\binsignia\b`
 
+// pvpLootAsk is a question about the gear PvP gives that names neither honor nor a rank: "which PvP pieces can a priest wear", "what armor do I get from PvP", "what do I get for killing players".
+const pvpLootAsk = `\bpvp (?:pieces?|armou?r|items?|weapons?|loot|upgrades?|equipment|trinkets?)\b|\b(?:get|buy|earn|obtain|find|wear|gets?)\b[^.?!]{0,30}\bfrom pvp\b|\bkilling (?:enemy |other |opposing |rival )?players\b`
+
 // honorRankMoreAsk is a question about a PvP rank by its number, its faction's title or its reward, with no word "honor" or "pvp" in it: "what do I get at rank 14", "what is rank 1 in the Horde", "the Alliance
 // rank 7 title", "how do I become a Sergeant", "what does honor buy", "how many rank points do I need". A spell's rank ("rank 3 of Frostbolt") has a spell after the number and is no such question.
 const honorRankMoreAsk = `\b(?:horde|alliance)\b.{0,20}\b(?:ranks?|titles?)\b|\b(?:ranks?|titles?)\b.{0,25}\b(?:in|for|of) the (?:horde|alliance)\b|\bpvp (?:ranks?|titles?)\b|\brank points?\b|` +
@@ -538,7 +586,7 @@ var limitTopics = []struct {
 		"Battlegrounds: the game data holds no battleground row (no entry level, level bracket, team size, queue or objective rule, map or reward). Say so; give no level or bracket from memory. What the data does hold is the level, class and binding of a battleground's consumable or rank item." + serviceNPCPointer},
 	{worldBossAsk,
 		"World bosses: the game data holds a world boss only as a raid encounter (an instance_bosses row under a raid instance, such as The Tainted Scar, Storm Cliffs or Nightmare Grove): a name, an order and, for some instances, a player cap, with no creature linked to it. It holds no entrance, zone, spawn point, respawn timer, level, group size for the boss or loot table. Say so; name no zone, level, respawn time, group size or drop from memory beyond those rows."},
-	{regexp.MustCompile(`(?i)\bhonou?r (ranks?|points?|system|vendors?|rewards?|kills?|decay|standing|costs?|tokens?)\b|\b(how much|how many|earn|earns|gain|gains|gives?|gets?)\b.{0,30}\bhonou?r\b|\b(ranks?|points?)\b.{0,20}\bhonou?r\b|\bmarks? of honou?r\b|\bpvp\b.{0,20}\b(ranks?|titles?|vendors?|rewards?|sets?|gear)\b|` + pvpRankWordAsk + `|` + honorRankMoreAsk + `|\b(grand marshal|field marshal|high warlord|lieutenant (commander|general)|knight-(captain|lieutenant|champion)|stone guard|blood guard|legionnaire|centurion)\b|` + rankPieceAsk + `|` + honorMechanicsAsk + `|` + pvpVendorAsk),
+	{regexp.MustCompile(`(?i)\bhonou?r (ranks?|points?|system|vendors?|rewards?|kills?|decay|standing|costs?|tokens?)\b|\b(how much|how many|earn|earns|gain|gains|gives?|gets?)\b.{0,30}\bhonou?r\b|\b(ranks?|points?)\b.{0,20}\bhonou?r\b|\bmarks? of honou?r\b|\bpvp\b.{0,20}\b(ranks?|titles?|vendors?|rewards?|sets?|gear)\b|` + pvpRankWordAsk + `|` + honorRankMoreAsk + `|\b(grand marshal|field marshal|high warlord|lieutenant (commander|general)|knight-(captain|lieutenant|champion)|stone guard|blood guard|legionnaire|centurion)\b|` + rankPieceAsk + `|` + honorMechanicsAsk + `|` + pvpVendorAsk + `|` + pvpLootAsk),
 		"Honor and PvP ranks: the game data holds no honor points, rank, rank requirement or title, and no honor vendor or its prices. Say so; give no honor cost, rank number or title from memory. What the data does hold is a rank piece's required level, class and binding, and which items only one faction can wear."},
 	{travelTimesAsk,
 		"Travel times: the game data holds no hearthstone cooldown, no boat, zeppelin or tram schedule or ride time, and no flight path fare or flight time. Say so; give no cooldown, schedule, fare or duration from memory. The routes and minute estimates a plan shows come from the advisor's own hand-written travel list, not from the game data."},
@@ -1078,8 +1126,11 @@ const zoneLevelFact = "Zone levels: the game data holds no level range, bracket 
 // valleyOfHonor is Orgrimmar's district: a question about it is no question about honor.
 var valleyOfHonor = regexp.MustCompile(`(?i)\bvalley of honou?r\b`)
 
+// mailWord is the word mail in any case.
+var mailWord = regexp.MustCompile(`(?i)mail`)
+
 // mailArmor is the armor type: a question about mail armor is no question about the post.
-var mailArmor = regexp.MustCompile(`(?i)\bmail (armou?r|gear|helms?|chest|pieces?|wearers?|proficiency|items?|boots|gloves|legs|shoulders|bracers|belts?)\b|\b(wear|wearing|wears|equip) mail\b|\bmail (and|or) (plate|leather|cloth)\b|\b(plate|leather|cloth|chain)(,)? (and|or) mail\b|\bmail at level\b`)
+var mailArmor = regexp.MustCompile(`(?i)\bmail (armou?r|gear|helms?|chest|pieces?|wearers?|proficiency|items?|boots|gloves|legs|shoulders|bracers|belts?)\b|\b(wear|wearing|wears|equip) mail\b|\bmail (and|or) (plate|leather|cloth)\b|\b(plate|leather|cloth|chain)(,)? (and|or) mail\b|\bmail at level\b|\bmail (?:cinch|vambraces|grips|walkers|wristguards|hauberk|girdle|armguards|spaulders|legguards|headpiece|sabatons|gauntlets|pauldrons|greaves|coif|footguards|bracers)\b`)
 
 // rockscaleCod is the fish: its name is no cash on delivery ("COD") question, which the mail line is about.
 var rockscaleCod = regexp.MustCompile(`(?i)\brockscale cod\b`)
@@ -1107,7 +1158,8 @@ var potionStack = regexp.MustCompile(`(?i)\bstack\w*\b.{0,30}\b(?:with|together|
 func LimitFacts(text string) string {
 	worldBuff := worldBuffAsked(text)
 	text = warchiefBlessing.ReplaceAllString(text, " world-buff ") // a world buff is no paladin blessing and no faction leader
-	text = mailArmor.ReplaceAllStringFunc(rainOfFire.ReplaceAllString(valleyOfHonor.ReplaceAllString(rockscaleCod.ReplaceAllString(text, " rockscale-fish "), " "), " "), func(m string) string { return strings.ReplaceAll(m, "mail", "chainarmor") })
+	text = mailArmor.ReplaceAllStringFunc(rainOfFire.ReplaceAllString(valleyOfHonor.ReplaceAllString(rockscaleCod.ReplaceAllString(text, " rockscale-fish "), " "), " "), func(m string) string { return mailWord.ReplaceAllString(m, "chainarmor") })
+	text = itemInBrackets.ReplaceAllStringFunc(text, func(m string) string { return mailWord.ReplaceAllString(m, "chainarmor") }) // [Legionnaire's Mail Cinch] names the armor, no post
 	text = wyvernSting.ReplaceAllString(heroicAbility.ReplaceAllString(text, " "), " ")
 	if clothBagCraftAsk.MatchString(text) {
 		text = clothBag.ReplaceAllString(text, " ") // the thread of a Runecloth Bag is the recipe rows', no bag size question
