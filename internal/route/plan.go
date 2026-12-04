@@ -198,30 +198,31 @@ type followSource interface {
 type Plan struct {
 	hints     []professions.RouteHint // the profession path's facts, once per plan
 	hintsDone bool
-	walk      *walker      // in-zone walking distances over the saved trails; nil: straight lines
-	bags      *bagFacts    // what the bags review found, for the bag forecast
-	Character string       `json:"character"`
-	Zone      string       `json:"zone,omitempty"`
-	Start     *Point       `json:"start,omitempty"`
-	Steps     []Stop       `json:"steps"`
-	Later     []Stop       `json:"later,omitempty"`
-	Find      []FindStop   `json:"find,omitempty"` // objectives with no known location; not on the route
-	Distance  float64      `json:"distance"`       // route length in map percent
-	Naive     float64      `json:"naive_distance"` // the quest-by-quest order's length, for comparison
-	Total     int          `json:"total"`          // stops on the route, a travel stop included
-	Notes     []string     `json:"notes,omitempty"`
-	Follow    []FollowNote `json:"follow_ups,omitempty"` // the locked follow-ups on the route, one per quest
-	Basis     Basis        `json:"basis"`                // what the plan was built from
-	Guides    []Guide      `json:"guides,omitempty"`     // what each listed quest needs once accepted (Plan.lua 1.2)
-	Here      []Here       `json:"here,omitempty"`       // what can be done at each NPC stop (Plan.lua 1.3)
-	Finishers []Finisher   `json:"finishers,omitempty"`  // where each logged quest is handed in (Plan.lua 1.4)
-	Zones     []ZonePlan   `json:"zones,omitempty"`      // one connected route per other zone with stops (Plan.lua 1.5)
-	Exit      *Exit        `json:"exit,omitempty"`       // the run's last line: the way to the next trip (Plan.lua 1.6)
-	Trips     []Trip       `json:"trips,omitempty"`      // logged quests outside the run, by destination zone (Plan.lua 1.6)
-	Parked    []Parked     `json:"parked,omitempty"`     // logged quests set aside, and why (Plan.lua 1.6)
-	Errands   []Errand     `json:"errands,omitempty"`    // which steps are city errands (Plan.lua 1.7)
-	Areas     []Area       `json:"areas,omitempty"`      // the run by area, in route order (Plan.lua 1.8)
-	Flights   []Flight     `json:"flights,omitempty"`    // flight masters of the run's zones, known or not (Plan.lua "flights")
+	marks     map[int][]landmark // QuestieDB-positioned subzones by map, for naming areas; nil: none
+	walk      *walker            // in-zone walking distances over the saved trails; nil: straight lines
+	bags      *bagFacts          // what the bags review found, for the bag forecast
+	Character string             `json:"character"`
+	Zone      string             `json:"zone,omitempty"`
+	Start     *Point             `json:"start,omitempty"`
+	Steps     []Stop             `json:"steps"`
+	Later     []Stop             `json:"later,omitempty"`
+	Find      []FindStop         `json:"find,omitempty"` // objectives with no known location; not on the route
+	Distance  float64            `json:"distance"`       // route length in map percent
+	Naive     float64            `json:"naive_distance"` // the quest-by-quest order's length, for comparison
+	Total     int                `json:"total"`          // stops on the route, a travel stop included
+	Notes     []string           `json:"notes,omitempty"`
+	Follow    []FollowNote       `json:"follow_ups,omitempty"` // the locked follow-ups on the route, one per quest
+	Basis     Basis              `json:"basis"`                // what the plan was built from
+	Guides    []Guide            `json:"guides,omitempty"`     // what each listed quest needs once accepted (Plan.lua 1.2)
+	Here      []Here             `json:"here,omitempty"`       // what can be done at each NPC stop (Plan.lua 1.3)
+	Finishers []Finisher         `json:"finishers,omitempty"`  // where each logged quest is handed in (Plan.lua 1.4)
+	Zones     []ZonePlan         `json:"zones,omitempty"`      // one connected route per other zone with stops (Plan.lua 1.5)
+	Exit      *Exit              `json:"exit,omitempty"`       // the run's last line: the way to the next trip (Plan.lua 1.6)
+	Trips     []Trip             `json:"trips,omitempty"`      // logged quests outside the run, by destination zone (Plan.lua 1.6)
+	Parked    []Parked           `json:"parked,omitempty"`     // logged quests set aside, and why (Plan.lua 1.6)
+	Errands   []Errand           `json:"errands,omitempty"`    // which steps are city errands (Plan.lua 1.7)
+	Areas     []Area             `json:"areas,omitempty"`      // the run by area, in route order (Plan.lua 1.8)
+	Flights   []Flight           `json:"flights,omitempty"`    // flight masters of the run's zones, known or not (Plan.lua "flights")
 }
 
 // Basis is the state a plan starts from. "Done" in a plan means done after Captured: a reader judges

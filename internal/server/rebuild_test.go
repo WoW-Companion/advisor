@@ -66,3 +66,45 @@ func BenchmarkWriteDigest(b *testing.B) {
 		}
 	}
 }
+
+// realisticCapture is syntheticCapture plus what a played account carries: trails over ten zone maps and
+// observed vendors, grown to about 340 KB of SavedVariables.
+func realisticCapture(chars, quests int) string {
+	s := syntheticCapture(chars, quests)
+	var b strings.Builder
+	b.WriteString("\nWoWCompanionDB = {\n[\"trails\"] = {\n")
+	for m := 0; m < 10; m++ {
+		fmt.Fprintf(&b, "[%d] = { [\"v\"] = 1, [\"cells\"] = {", 1400+m)
+		for c := 0; c < 900; c++ {
+			fmt.Fprintf(&b, " [%d] = true,", (c*7+m*13)%10000)
+		}
+		b.WriteString(" } },\n")
+	}
+	b.WriteString("},\n[\"observed\"] = {\n[\"vendors\"] = {\n")
+	for v := 0; b.Len()+len(s) < 340_000; v++ {
+		fmt.Fprintf(&b, "{ [\"npc\"] = %d, [\"name\"] = \"Vendor %d\", [\"map\"] = %d, [\"x\"] = %d.5, [\"y\"] = %d.5, [\"t\"] = 1700000000, [\"items\"] = { { [\"id\"] = %d, [\"price\"] = 100 }, { [\"id\"] = %d, [\"price\"] = 250 } } },\n", 9000+v, v, 1400+v%10, v%100, (v*3)%100, 2000+v, 3000+v)
+	}
+	b.WriteString("},\n},\n}\n")
+	return s + b.String()
+}
+
+// BenchmarkWriteDigestRealistic times a rebuild of a capture shaped like a real account (3 characters, 36
+// logged quests each, trails, observed data, about 340 KB): save to Plan.lua written, per phase.
+// Run it with: go test ./internal/server -run '^$' -bench Realistic -benchtime 3x -v
+func BenchmarkWriteDigestRealistic(b *testing.B) {
+	cfg := syntheticGame(b, 3, 36)
+	if err := os.WriteFile(cfg.SavedVariables, []byte(realisticCapture(3, 36)), 0o644); err != nil {
+		b.Fatal(err)
+	}
+	st, _ := os.Stat(cfg.SavedVariables)
+	for i := 0; i < b.N; i++ {
+		if i == 0 {
+			keepResults(nil)
+		}
+		out, err := WriteDigest(cfg, "")
+		if err != nil {
+			b.Fatal(err)
+		}
+		b.Logf("run %d (%d bytes): Plan.lua after %v, total %v: %v", i, st.Size(), out.PlanTook, out.Took, out.Phases)
+	}
+}
