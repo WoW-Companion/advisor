@@ -3,6 +3,7 @@ package ask
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -37,7 +38,7 @@ var trainerProfessions = []struct {
 // trainerRankWord is a rank a question may put between "learn" and the profession ("learn journeyman alchemy").
 const trainerRankWord = `(?:(?:apprentice|journeyman|expert|artisan|master) )?`
 
-var trainerWhereWord = regexp.MustCompile(`\b(?:where|who|which|find|locat\w*|nearest|closest|directions?|how (?:do|can) i get to)\b|\bhow (?:do|can|could|would|should|to) (?:i |we |you )?(?:learn|train)\b|\bcan (?:i|we) (?:learn|train|start|pick up|take up)\b`)
+var trainerWhereWord = regexp.MustCompile(`\b(?:where|who|which|find|locat\w*|nearest|closest|directions?|how (?:do|can) i get to)\b|\bhow (?:do|can|could|would|should|to) (?:i |we |you )?(?:learn|train)\b|\bcan (?:i|we) (?:learn|train|start|pick up|take up)\b|\b(?:is|are) there (?:a |an |any |the )?(?:\w+ ){0,3}(?:trainers?|teachers?)\b|\b(?:does|do|has|have)\b[^.?!]{0,40}\b(?:have|has|got|teach|train)\b[^.?!]{0,12}\b(?:a |an |any |the )?(?:\w+ ){0,3}(?:trainers?|teachers?)\b`)
 
 // trainerAskers are, for each profession, the question shapes that ask its trainer: "the alchemy trainer", "trainer for alchemy" and "learn
 // alchemy" (not "learn alchemy patterns", which asks a recipe).
@@ -136,9 +137,45 @@ func ProfessionTrainerFacts(c character.Character, ds store.DataStore, text stri
 	if zones := trainerZones(ds, prof, sides); len(zones) > 0 {
 		where = strings.Join(zones, ", ")
 	}
-	return fmt.Sprintf("%s trainers (from the game data; answer from these): %s\nThe trainers table places %s trainer NPCs, with no name or position, in: %s. "+
+	capLine := ""
+	if l := capitalTrainerLine(tiers, ds, text, prof, sides); l != "" {
+		capLine = "\n" + l
+	}
+	return fmt.Sprintf("%s trainers (from the game data; answer from these): %s%s\nThe trainers table places %s trainer NPCs, with no name or position, in: %s. "+
 		"The data holds no coordinates for any profession trainer. Name no trainer, city or coordinates beyond these; where it names none, say so. A profession trainer is not a class trainer.",
-		prof, strings.Join(lines, " "), prof, where)
+		prof, strings.Join(lines, " "), capLine, prof, where)
+}
+
+// capitals are the six capitals a trainer question names, by the word a player uses and the place the dataset gives its trainers.
+var capitals = []struct{ word, place string }{
+	{"orgrimmar", "Orgrimmar"}, {"undercity", "Undercity"}, {"thunder bluff", "Thunder Bluff"},
+	{"stormwind", "Stormwind City"}, {"ironforge", "Ironforge"}, {"darnassus", "Darnassus"},
+}
+
+// capitalTrainerLine says, for each capital the question names, which of the profession's trainers the dataset places in it, or that it places none there. "" when no capital is named.
+func capitalTrainerLine(tiers []store.Row, ds store.DataStore, text, prof string, sides []string) string {
+	t := " " + spokenForm(text) + " "
+	var out []string
+	for _, c := range capitals {
+		if !strings.Contains(t, " "+c.word+" ") {
+			continue
+		}
+		var here []string
+		for _, r := range tiers {
+			if strings.EqualFold(str(r["place"]), c.place) && str(r["trainer_name"]) != "" {
+				here = addOnce(here, str(r["tier"])+": "+str(r["trainer_name"]))
+			}
+		}
+		switch {
+		case len(here) > 0:
+			out = append(out, fmt.Sprintf("In %s the dataset places %s.", c.place, strings.Join(here, "; ")))
+		case slices.Contains(trainerZones(ds, prof, sides), c.place):
+			out = append(out, fmt.Sprintf("In %s the trainers table places a %s trainer NPC with no name or position; the guide rows name none there.", c.place, prof))
+		default:
+			out = append(out, fmt.Sprintf("In %s the dataset places no %s trainer: say so and name none there; the trainers listed above stand elsewhere.", c.place, prof))
+		}
+	}
+	return strings.Join(out, " ")
 }
 
 // sideWords are the words of a question that name a side: its name and its capitals.
