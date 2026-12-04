@@ -224,7 +224,7 @@ var bareHandWords = map[string]*regexp.Regexp{
 var handNamed = regexp.MustCompile(`(?i)\b(?:one|two|1|2)[- ]?h(?:and(?:ed|er)?)?\b`)
 
 // masterAsk is a question about who trains weapon skills or where: a Weapon Master, a weapon trainer, where to train or learn a weapon, what a skill costs.
-var masterAsk = regexp.MustCompile(`(?i)\bweapon (?:masters?|trainers?|training|teachers?)\b|\b(?:where|who|which)\b[^.?!]{0,40}\b(?:train\w*|teach\w*|learn\w*)\b|\b(?:train\w*|learn\w*)\b[^.?!]{0,30}\b(?:from|at|with|by)\b|\b(?:how much|cost|costs|price|gold|silver)\b[^.?!]{0,30}\b(?:train\w*|learn\w*|skills?)\b|` +
+var masterAsk = regexp.MustCompile(`(?i)\bweapons? (?:masters?|trainers?|training|teachers?)\b|\b(?:what|how much)\b[^.?!]{0,25}\b(?:charges?|asks?)\b[^.?!]{0,10}\bfor\b[^.?!]{0,30}\bweapon\b|\b(?:where|who|which)\b[^.?!]{0,40}\b(?:train\w*|teach\w*|learn\w*)\b|\b(?:train\w*|learn\w*)\b[^.?!]{0,30}\b(?:from|at|with|by)\b|\b(?:how much|cost|costs|price|gold|silver)\b[^.?!]{0,30}\b(?:train\w*|learn\w*|skills?)\b|` +
 	`\b(?:cheap\w*|expensive|pricey|affordable)\b[^.?!]{0,30}\b(?:train\w*|learn\w*|skills?)\b|\b(?:train\w*|learn\w*)\b[^.?!]{0,30}\b(?:anywhere|somewhere|at all)\b|` +
 	`\b(?:what|which|at what|from what|when)\b[^.?!]{0,20}\b(?:levels?|lvl)\b[^.?!]{0,30}\b(?:train\w*|learn\w*|teach\w*)\b[^.?!]{0,25}\bweapons?\b|` +
 	`\b(?:does|do|can|will|could)\b[^.?!]{0,25}\b(?:class |warrior |paladin |hunter |rogue |priest |shaman |mage |warlock |druid )?trainers?\b[^.?!]{0,25}\b(?:teach\w*|train\w*|sell\w*|offer\w*|give\w*)\b[^.?!]{0,25}\bweapons?\b`)
