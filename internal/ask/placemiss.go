@@ -23,6 +23,8 @@ var placeStop = map[string]bool{
 	"horde": true, "alliance": true, "wow": true, "forever": true, "classic": true, "azeroth": true, "kalimdor": true,
 	"warrior": true, "paladin": true, "hunter": true, "rogue": true, "priest": true, "shaman": true, "mage": true, "warlock": true, "druid": true,
 	"human": true, "dwarf": true, "gnome": true, "orc": true, "troll": true, "tauren": true, "undead": true, "night": true, "elf": true,
+	"forsaken": true, "humans": true, "dwarves": true, "gnomes": true, "orcs": true, "trolls": true, "taurens": true, "elves": true, // a race as the player writes it, capitalised or plural: a race, no place the data lacks
+	"id":  true,                                                                            // the raid ID of a lockout question
 	"pvp": true, "pve": true, "bg": true, "bgs": true, "wsg": true, "av": true, "ab": true, // PvP and the battleground short names are no place the data lacks: the battleground line answers them
 	"xp": true, "exp": true, // the experience points of a rested XP or kill XP question, no place
 	"blood": true, "draenei": true, "also": true, "and": true, "or": true, "please": true, "tell": true, "show": true, "take": true,
@@ -98,10 +100,24 @@ func advisorKnown(text, name string) bool {
 	if gatherNodeName.MatchString(name) && (mineVerb.MatchString(text) || mineDo.MatchString(text) || herbWords.MatchString(text) || gatherNames.MatchString(text)) {
 		return true // "which zone has Silver Vein", "where do I mine Mithril": an ore or herb node the gathering lines answer, no place the data lacks
 	}
+	if worldBossAsk.MatchString(text) && worldBossNamed(name) {
+		return true // a world boss is the dataset's raid encounter (an instance_bosses row), no creature the npcs table must hold: the world boss line answers it
+	}
 	if rankTitle.MatchString(name) {
 		return true // "the Expert cooking trainer": a profession rank, which the profession trainer and rank lines answer, is no place or NPC the data lacks
 	}
 	return trainerWhereAsk.MatchString(text) && levelup.IsClassCity(name)
+}
+
+// worldBossNamed is true when the name is one of the six world bosses, by its full name or its key ("Lord Kazzak", "Kazzak").
+func worldBossNamed(name string) bool {
+	n := strings.ToLower(name)
+	for _, w := range worldBosses {
+		if strings.Contains(n, w.key) {
+			return true
+		}
+	}
+	return false
 }
 
 // zoneAfterNode is the zone of a capitalised run that starts with an ore or herb name and a zone ("Copper in Durotar", "Silver Vein in Hillsbrad Foothills") in a question: the node is the gathering
