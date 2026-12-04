@@ -83,6 +83,8 @@ type Result struct {
 	// altItem names the recipe item of a recipe a trainer also teaches ("" when none), so a trainer answer with no
 	// place still says the item teaches it.
 	altItem string
+	// soldNote says the rows list vendors or creatures for the recipe item that the npcs table does not name ("" when they list none).
+	soldNote string
 	// rankLine says the rank and character level the skill needs ("" when the first rank reaches it or no ranks are listed).
 	rankLine string
 }
@@ -133,6 +135,11 @@ type finder struct {
 	zone  string
 	cont  string
 	skill int // the character's skill in the recipe's profession
+	// unnamedSold counts the vendor rows of a recipe item whose vendor the npcs table does not name, unnamedPrice the lowest price listed
+	// for them (0 when none lists one), and unnamedDrops the creature drop rows whose creature it does not name: the rows say the item
+	// is sold or dropped, with no place.
+	unnamedSold, unnamedDrops int
+	unnamedPrice              int64
 }
 
 // place fills a way's zone and coordinates from the dataset row, then from Questie for what is
@@ -435,6 +442,10 @@ func (f *finder) vendorWays(item int64, name string) []Way {
 		id := i64(r["npc_id"])
 		n, err := f.ds.Get("npcs", id)
 		if err != nil || str(n["name"]) == "" {
+			f.unnamedSold++
+			if p := vendors.BasePrice(f.ds, item, i64(r["price_copper"])); p > 0 && (f.unnamedPrice == 0 || p < f.unnamedPrice) {
+				f.unnamedPrice = p
+			}
 			continue
 		}
 		w := Way{Kind: Vendor, Name: str(n["name"]), Item: name, id: id}
@@ -467,6 +478,7 @@ func (f *finder) lootWays(item int64, name string) []Way {
 		case strings.Contains(k, "creature") || strings.Contains(k, "npc"):
 			n, err := f.ds.Get("npcs", i64(l["source_id"]))
 			if err != nil || str(n["name"]) == "" {
+				f.unnamedDrops++
 				continue
 			}
 			w := Way{Kind: Drop, Name: str(n["name"]), Item: name, id: i64(l["source_id"])}
@@ -616,6 +628,9 @@ func Recipe(c character.Character, ds store.DataStore, qx *questie.Index, r stor
 			}
 		}
 	}
+	if len(ways) == 0 {
+		res.soldNote = unnamedSources(f.unnamedSold, f.unnamedPrice, f.unnamedDrops)
+	}
 	sortWays(ways)
 	if len(ways) > MaxWays {
 		ways = ways[:MaxWays]
@@ -668,6 +683,32 @@ func RankLine(rank string, floor, level, have, need int, charLevel *int) string 
 	return s
 }
 
+// unnamedSources is the sentence that adds to "names no place" what the rows do say of a recipe item whose vendors and creatures the npcs table does not name: that it is sold, that it drops, from what price. "" when the rows list none.
+func unnamedSources(sold int, price int64, drops int) string {
+	var parts []string
+	if sold > 0 {
+		p := "a vendor sells it"
+		if sold > 1 {
+			p = fmt.Sprintf("%d vendors sell it", sold)
+		}
+		if price > 0 {
+			p += " (from " + vendors.Money(price) + ")"
+		}
+		parts = append(parts, p)
+	}
+	if drops > 0 {
+		if drops == 1 {
+			parts = append(parts, "a creature drops it")
+		} else {
+			parts = append(parts, fmt.Sprintf("%d creatures drop it", drops))
+		}
+	}
+	if len(parts) == 0 {
+		return ""
+	}
+	return " Its rows do say " + strings.Join(parts, " and ") + ", without naming a vendor or creature."
+}
+
 func text(r Result) string {
 	var b strings.Builder
 	if len(r.Ways) == 0 && r.fromItem {
@@ -676,11 +717,11 @@ func text(r Result) string {
 		if r.item != "" {
 			item = "the recipe item " + r.item
 		}
-		fmt.Fprintf(&b, "It is learned from %s, but the game data you have names no place that sells or drops it.", item)
+		fmt.Fprintf(&b, "It is learned from %s, but the game data you have names no place that sells or drops it.%s", item, r.soldNote)
 	} else if len(r.Ways) == 0 {
 		fmt.Fprintf(&b, "Ask %s trainer in a city or starter zone.", wording.A(r.Profession))
 		if r.altItem != "" {
-			fmt.Fprintf(&b, " It is also taught by the recipe item %s, but the game data you have names no place that sells or drops it.", r.altItem)
+			fmt.Fprintf(&b, " It is also taught by the recipe item %s, but the game data you have names no place that sells or drops it.%s", r.altItem, r.soldNote)
 		}
 	} else {
 		b.WriteString(r.Ways[0].Line + ".")
