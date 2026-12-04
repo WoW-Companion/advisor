@@ -351,16 +351,44 @@ func estimateNote(v craftValue) string {
 // pairingAsk is a question about which professions go together: a pairing word, or which gathering or crafting profession suits a crafter or a gatherer.
 var pairingAsk = regexp.MustCompile(`(?i)\bpair\w*\b|\bgo(?:es)? (?:best |well |great )?(?:with|together)\b|\bcombin\w+\b|\bcomplement\w*\b|\b(?:best|good|right|which)\b.{0,15}\b(?:gather\w*|crafting|crafter|primary)\b.{0,20}\bprofession\b|\bwhich (?:gatherer|crafter)\b|\b(?:gathering|gatherer)\b.{0,20}\b(?:for|with)\b.{0,30}\b(?:alchemy|blacksmith\w*|engineer\w*|leatherwork\w*|tailor\w*|enchant\w*)\b`)
 
+// classProfessionAsk is a question about which professions a class should take ("which professions should a mage take", "best professions for a warrior"): the pairing notes' answer, with the class named.
+var classProfessionAsk = regexp.MustCompile(`(?i)\b(?:which|what|best|good|right|recommended|ideal|top)\b[^.?!]{0,30}\bprofessions?\b|\bprofessions?\b[^.?!]{0,30}\b(?:for|should|suit\w*|fit\w*|recommend\w*|good|best)\b`)
+
+// professionChoiceAsk is a question that sets professions against each other ("should a hunter take skinning and leatherworking or mining and herbalism", "which is better, mining or herbalism").
+var professionChoiceAsk = regexp.MustCompile(`(?i)\b(?:should|which|better|best|rather|instead|prefer|choose|pick|take)\b[^.?!]{0,80}\b(?:or|vs\.?|versus)\b`)
+
+// professionGoldWord marks a pairing question that also asks about gold or self-use.
+var professionGoldWord = regexp.MustCompile(`(?i)\b(?:gold|money|profit\w*|sell\w*|rich|income|earn\w*|cash)\b`)
+
+// pairingGoldLine is what a pairing question about gold is told: the data cannot rank the pairs by gold.
+const pairingGoldLine = "Gold or self-use: the game data holds vendor prices only, no Auction House price or demand, so it cannot say which pair earns more gold: say so and rank no pair by gold. " +
+	"A gathering profession (Mining, Herbalism, Skinning) costs no materials to level and what it yields can be sold or fed to the crafting profession it pairs with; a crafting profession spends materials on every skill-up."
+
 // ProfessionPairingFacts are the pairings of the advisor's notes (profession_notes) for the professions a pairing question names, best fit for the character first (the notes of every
 // pair when none is named), or says the notes hold none for two professions asked together. "" for any other question, or without a dataset.
 func ProfessionPairingFacts(c character.Character, ds store.DataStore, text string) string {
-	if ds == nil || !pairingAsk.MatchString(text) {
+	if ds == nil {
 		return ""
 	}
 	t := " " + spokenForm(text) + " "
 	profs := inMentionOrder(t, professionsNamed(t))
-	if len(profs) == 0 && !strings.Contains(t, " gathering ") && !strings.Contains(t, " gatherer ") && !strings.Contains(t, " crafter ") {
+	class := ""
+	if cl := talentClassesIn(text); len(cl) == 1 {
+		class = cl[0]
+	}
+	switch {
+	case pairingAsk.MatchString(text):
+	case classProfessionAsk.MatchString(text) && class != "":
+	case len(profs) >= 2 && professionChoiceAsk.MatchString(text):
+	default:
 		return ""
+	}
+	if len(profs) == 0 && class == "" && !strings.Contains(t, " gathering ") && !strings.Contains(t, " gatherer ") && !strings.Contains(t, " crafter ") {
+		return ""
+	}
+	if class != "" && !strings.EqualFold(class, c.Class) {
+		// a class the question names is the class asked about: the asking character's own class, holdings and play style are not its
+		c = character.Character{Class: class}
 	}
 	// one profession named: every pair it is in; two or more: only the pairs among them
 	named := func(a professions.Advice) bool {
@@ -396,6 +424,9 @@ func ProfessionPairingFacts(c character.Character, ds store.DataStore, text stri
 	}
 	if noNote != "" {
 		lines = append(lines, strings.TrimSpace(noNote))
+	}
+	if professionGoldWord.MatchString(text) {
+		lines = append(lines, "- "+pairingGoldLine)
 	}
 	head := "Profession pairings (the advisor's curated notes, best fit for the character first; the game data holds no rule that a pair must be taken, any two primary professions are fine, and Cooking, Fishing and First Aid cost no slot; answer from these, name no other pairing):\n"
 	if len(lines) == 0 {

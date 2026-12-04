@@ -58,6 +58,8 @@ the one teaching the most recipes.
 **Pairings.** `pairings=true` ranks the curated pairings by what the character already has, their class and
 play style. Any pair is fine, and the answer says so.
 
+A question that names a class ("which professions should a mage take?") is answered for that class, whoever asks: the pair that suits its armor first, the notes' reasons, and none of the asking character's own holdings. A question about gold or selling adds a line that the data holds vendor prices only and cannot rank pairs by gold. A question of when to stop leveling a profession for gold, or whether to level it or sell what it yields, gets the `Profession gold and skill:` limit line: the data holds no profit or stop level, so the advisor names no skill or gold figure and the model may read a guide when the player allows it.
+
 `professions.NextSkillUp` gives the one-line "next skill-up: make N × X" for the digest's profession entries.
 
 ## Benchmark command

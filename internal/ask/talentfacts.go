@@ -102,7 +102,8 @@ func talentTierFact(text string) string {
 			n = tierOrdinals[w]
 		}
 		if n >= 1 && n <= talents.Tiers {
-			f += fmt.Sprintf("A tier %d talent needs %d points spent in its tree.", n, talents.TierPoints(n))
+			f += fmt.Sprintf("A tier %d talent needs %d points spent in its tree, so the earliest level a character can take one is level %d (every point before it spent in that tree; the first point is level %d).",
+				n, talents.TierPoints(n), talents.EarliestTierLevel(n), talents.FirstTalentLevel)
 		}
 	}
 	return f
