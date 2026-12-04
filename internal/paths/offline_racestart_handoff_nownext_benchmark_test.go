@@ -194,10 +194,6 @@ func TestOfflineBenchmarkRaceClassCities(t *testing.T) {
 		if bad == "" && pl.Cross != "" {
 			bad = "a crossing first: " + pl.Cross
 		}
-		if bad != "" && !slices.Contains(levelup.ClassCities(r.faction, r.class), r.city) {
-			// the advisor's list of capitals with a trainer of the class is the Wowhead Classic list: it names no trainer of the class in the race's own capital
-			bad += " (data)"
-		}
 		out = append(out, rsCheck(r, "class trainer city from "+r.zone, got, r.city, rsSrcClass, false, bad))
 	}
 	finish(t, "race-class-cities", "Offline race class trainers: the capital that trains each race's class from its start zone", out)
