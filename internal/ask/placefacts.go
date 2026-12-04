@@ -161,6 +161,9 @@ var armorClassAsk = regexp.MustCompile(`(?i)\b(?:get|gets|getting|start(?:s)? wi
 // armorClassNot keeps a question about where the cloth or leather comes from, or what a trade makes of it, out of armorClassAsk.
 var armorClassNot = regexp.MustCompile(`(?i)\b(?:where|how|skin\w*|drops?|dropped|loot\w*|farm\w*|vendors?|buy|sell\w*|craft\w*|tailoring|leatherworking|bandages?|scraps?)\b`)
 
+// everyClassArmorAsk is the armor question about every class at once ("which classes get plate"): the armor lines of all the classes answer it.
+var everyClassArmorAsk = regexp.MustCompile(`(?i)\b(?:which|what)\b.{0,20}\bclasses\b|\ball (?:the )?classes\b|\beach class\b`)
+
 // armorLevelNot keeps a question about the post, a dungeon's or zone's level, or buying out of armorLevelAsk.
 var armorLevelNot = regexp.MustCompile(`(?i)\b(?:mailbox|post|postage|cod|send\w*|vendors?|buy\w*|sell\w*|zones?|dungeons?|instances?|skinning|leatherworking|farm\w*|drops?)\b`)
 
@@ -194,6 +197,7 @@ func ProficiencyFacts(c character.Character, ds store.DataStore, text string) st
 	classes := classesNamed(text)
 	armor := proficiencyAsk.MatchString(text) || shieldAsk.MatchString(text) || jewelleryAsk.MatchString(text) || armorLadderAsk.MatchString(text) || armorSlotAsk.MatchString(text) ||
 		armorTrainerAsk.MatchString(text) ||
+		len(classes) == 0 && everyClassArmorAsk.MatchString(text) && armorClassAsk.MatchString(text) && !armorClassNot.MatchString(text) ||
 		len(classes) > 0 && (armorMailAsk.MatchString(text) || armorLevelAsk.MatchString(text) && !armorLevelNot.MatchString(text) || armorClassAsk.MatchString(text) && !armorClassNot.MatchString(text))
 	weapon := WeaponQuestion(text)
 	relic := relicAsk.MatchString(text)
