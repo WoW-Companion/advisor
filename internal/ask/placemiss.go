@@ -91,8 +91,14 @@ func advisorKnown(text, name string) bool {
 	if transportListAsk.MatchString(text) && route.TransportNames()[strings.ToLower(name)] {
 		return true
 	}
+	if weaponMasterTitle.MatchString(name) && WeaponQuestion(text) {
+		return true // "which city has a Weapon Master": the title of the trainers the weapon facts list, no place the data lacks
+	}
 	return trainerWhereAsk.MatchString(text) && levelup.IsClassCity(name)
 }
+
+// weaponMasterTitle is the title of the NPCs who train weapon skills, as a capitalised run in a question.
+var weaponMasterTitle = regexp.MustCompile(`(?i)^weapon (?:masters?|trainers?)$`)
 
 // missedPlaces are the names a place question asks about that no source holds.
 func missedPlaces(ds store.DataStore, qx *questie.Index, text string) []string {

@@ -33,12 +33,33 @@ var byName = map[string]Reagent{
 	"flash powder":          {"ROGUE", "Vanish"},
 	"blinding powder":       {"ROGUE", "Blind"},
 	"ankh":                  {"SHAMAN", "Reincarnation"},
+	"shiny fish scales":     {"SHAMAN", "Water Breathing"},
+	"fish oil":              {"SHAMAN", "Water Walking"},
+}
+
+// shared are the reagents a second class's spells use up as well: a mage's Slow Fall uses the Light Feather a priest's Levitate does.
+var shared = map[string][]Reagent{
+	"light feather": {{"MAGE", "Slow Fall"}},
 }
 
 // Of is the class reagent an item name is, matched on the whole name in any case; ok is false for any other item.
 func Of(name string) (r Reagent, ok bool) {
 	r, ok = byName[strings.ToLower(strings.TrimSpace(name))]
 	return r, ok
+}
+
+// For is the reagent an item is for a character of the class: the one Of gives when the class's own spells use it up, or the one of a second class that shares it; ok is false for any other item or class.
+func For(name, class string) (r Reagent, ok bool) {
+	k := strings.ToLower(strings.TrimSpace(name))
+	if r, ok = byName[k]; ok && strings.EqualFold(r.Class, class) {
+		return r, true
+	}
+	for _, o := range shared[k] {
+		if strings.EqualFold(o.Class, class) {
+			return o, true
+		}
+	}
+	return Reagent{}, false
 }
 
 // stones are the items a warlock's Create spells make.

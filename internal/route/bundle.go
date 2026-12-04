@@ -214,7 +214,7 @@ func consumableCrafts(c character.Character) []craft {
 	seen := map[int64]bool{}
 	for _, b := range c.Bags {
 		id := int64(b.ItemID)
-		if r, ok := classreagent.Of(b.Name); ok && strings.EqualFold(c.Class, r.Class) && !seen[id] {
+		if r, ok := classreagent.For(b.Name, c.Class); ok && !seen[id] {
 			seen[id] = true
 			out = append(out, craft{Name: r.Spells, Reagents: []character.ItemStack{{ItemID: b.ItemID, Count: 1, Name: b.Name}}})
 		}
