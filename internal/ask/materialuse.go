@@ -12,7 +12,11 @@ import (
 )
 
 // materialUseAsk is a question about what a crafting material is used for: what it makes, which recipes take it, or what a player can craft with it.
-var materialUseAsk = regexp.MustCompile(`(?i)\b(?:used|use|uses|using)\b.{0,12}\b(?:for|in|by)\b|\bwhat (?:is|are|does|do)\b.{0,40}\b(?:for|used|uses?|need)\b|\b(?:craft|make|made|create|build|smith|sew|brew)\w*\b.{0,30}\b(?:with|from|out of|using)\b|\b(?:recipes?|crafts?|patterns?|plans?|formulas?|schematics?)\b.{0,30}\b(?:uses?|using|needs?|requires?|take|takes|with)\b|\bwhat\b.{0,20}\b(?:uses?|needs?|takes?|requires?)\b|\bneed\w*\b.{0,30}\bfor\b|\b(?:which|what)\b.{0,25}\b(?:enchants?|enchantments?|formulas?|recipes?|potions?|elixirs?|oils?)\b.{0,15}\b(?:needs?|uses?|takes?|requires?)\b|` + materialListAsk)
+var materialUseAsk = regexp.MustCompile(`(?i)\b(?:used|use|uses|using)\b.{0,12}\b(?:for|in|by)\b|\bwhat (?:is|are|does|do)\b.{0,40}\b(?:for|used|uses?|need)\b|\b(?:craft|make|made|create|build|smith|sew|brew)\w*\b.{0,30}\b(?:with|from|out of|using)\b|\b(?:recipes?|crafts?|patterns?|plans?|formulas?|schematics?)\b.{0,30}\b(?:uses?|using|needs?|requires?|take|takes|with)\b|\bwhat\b.{0,20}\b(?:uses?|needs?|takes?|requires?)\b|\bneed\w*\b.{0,30}\bfor\b|\b(?:which|what)\b.{0,25}\b(?:enchants?|enchantments?|formulas?|recipes?|potions?|elixirs?|oils?)\b.{0,15}\b(?:needs?|uses?|takes?|requires?)\b|` + materialGoesAsk + `|` + materialListAsk)
+
+// materialGoesAsk are the other ways to ask what a material is for: where it "goes into", which herbs or ores "make" a named potion or bar, and what a player holding a material "can brew".
+const materialGoesAsk = `\b(?:go|goes|going)\s+(?:in|into)\b|\b(?:which|what)\s+(?:herbs?|ores?|bars?|materials?|reagents?|ingredients?|mats)\b.{0,25}\b(?:make|makes|go|goes|are needed|is needed|needed|used)\b|` +
+	`\b(?:what|which)\b.{0,20}\b(?:can|could|should)\s+(?:i|we)\s+(?:make|brew|craft|create)\b`
 
 // recipeSkillAsk is a question about the skill a craft is learned at or how to make one: "at what skill can I learn Transmute: Arcanite", "what tailoring skill for a Runecloth Bag", "how much alchemy do I need to
 // transmute Arcanite", "can I transmute Iron to Gold", "how do I make an Arcanite Bar". It only adds a line when the question names a recipe or an item a recipe makes.
@@ -20,7 +24,25 @@ var recipeSkillAsk = regexp.MustCompile(`(?i)\b(?:what|which)\b.{0,30}\b(?:skill
 	`\bhow (?:much|high)\b.{0,30}\b(?:alchemy|blacksmithing|enchanting|engineering|leatherworking|tailoring|cooking|first aid|smithing)\b|` +
 	`\b(?:how (?:do|can|would) (?:i|you)|can i|could i|am i able to)\b.{0,15}\b(?:make|craft|create|transmute|learn|brew|sew|smelt|forge)\b|` +
 	`\b(?:who|which (?:profession|trade)|what (?:profession|trade))\b.{0,30}\b(?:makes?|crafts?|creates?|sews?|forges?|brews?)\b|` +
-	`\bsmelt\w*\b.{0,40}\b(?:skill|needs?|requires?|requirements?|levels?)\b|\b(?:what|which) (?:ores?|bars?)\b.{0,25}\b(?:makes?|gives?|smelts?)\b`)
+	`\bsmelt\w*\b.{0,40}\b(?:skill|needs?|requires?|requirements?|levels?)\b|\bwhen\b.{0,25}\b(?:start|begin|can|could)\b.{0,20}\bsmelt\w*\b|\b(?:what|which) (?:ores?|bars?)\b.{0,25}\b(?:makes?|gives?|smelts?)\b`)
+
+// smeltingName reads "smelting Thorium Bars" and "smelt the copper ore" as the recipe's own "Smelt Thorium" and "Smelt Copper"; smeltMakes reads "what ore makes Bronze" the same way. smeltAliases adds the recipe
+// names to the lower-cased question, so the recipe is found by its name whichever way the question puts the metal.
+var (
+	smeltingName = regexp.MustCompile(`\bsmelt(?:ing|s|ed)?\s+(?:(?:the|my|some|a|an)\s+)?(dark iron|[a-z]+)(?:\s+(?:bars?|ore))?\b`)
+	smeltMakes   = regexp.MustCompile(`\b(?:ores?|bars?)\s+(?:that\s+)?(?:makes?|gives?)\s+(?:the\s+|a\s+|some\s+)?(dark iron|bronze|steel|copper|tin|silver|iron|gold|mithril|truesilver|thorium)\b`)
+)
+
+func smeltAliases(t string) string {
+	for _, re := range []*regexp.Regexp{smeltingName, smeltMakes} {
+		for _, m := range re.FindAllStringSubmatch(t, -1) {
+			if m[1] != "bars" && m[1] != "ore" {
+				t += " smelt " + m[1]
+			}
+		}
+	}
+	return t
+}
 
 // transmuteName turns "transmute Arcanite" and "transmuting an Iron to Gold" into the recipe's own spelling "transmute: arcanite", so the recipe is found by its name.
 var transmuteName = regexp.MustCompile(`transmut(?:e|ing)\s+(?:an?\s+|the\s+)?`)
@@ -238,7 +260,7 @@ func MaterialUseFacts(ds store.DataStore, text string) string {
 	if !useAsk && !recipeSkillAsk.MatchString(text) && !craftListAsk(text) && !enchantNamed && !byproduct {
 		return ""
 	}
-	t := transmuteName.ReplaceAllString(strings.ToLower(text), "transmute: ")
+	t := smeltAliases(transmuteName.ReplaceAllString(strings.ToLower(text), "transmute: "))
 	if byproduct {
 		if l := smeltByproductLine(ds, t); l != "" {
 			return craftUsesHead + l
@@ -461,20 +483,25 @@ func madeByLine(ds store.DataStore, id int64) string {
 	return "it is made by " + strings.Join(parts, "; and by ")
 }
 
-// smeltGuideClause is the step of the wow-professions guide's Mining route that smelts the recipe, "; the wow-professions guide smelts it at Mining 65 to 75", or "" for a recipe the route does not
-// smelt. The guide's range is where a player does the smelt, beside the recipe's learn skill, which for a Mining smelt is the data's own estimate.
+// smeltGuideClause is the step of the wow-professions guide's route that makes the recipe: "; the wow-professions guide smelts it at Mining 65 to 75" for a Mining smelt, "; the wow-professions guide crafts
+// it at Alchemy 90 to 120" for any other craft, or "" for a recipe the route has no step for. The guide's range is where a player makes it, beside the recipe's learn skill, which for most recipes is the data's
+// own estimate; a player reads the two together.
 func smeltGuideClause(ds store.DataStore, rec store.Row) string {
-	name := str(rec["name"])
-	if str(rec["skill_line_name"]) != "Mining" || !strings.HasPrefix(name, "Smelt ") {
+	spell, prof, name := numOf(rec["spell_id"]), str(rec["skill_line_name"]), str(rec["name"])
+	if spell == 0 || prof == "" {
 		return ""
 	}
-	rows, err := ds.Filter("profession_routes", store.Range{Column: "profession", Min: "Mining", Max: "Mining"})
+	rows, err := ds.Filter("profession_routes", store.Range{Column: "recipe_spell_id", Min: spell, Max: spell})
 	if err != nil {
 		return ""
 	}
+	verb := "crafts"
+	if prof == "Mining" && strings.HasPrefix(name, "Smelt ") {
+		verb = "smelts"
+	}
 	for _, r := range rows {
-		if str(r["recipe_name"]) == name && numOf(r["skill_to"]) > numOf(r["skill_from"]) {
-			return fmt.Sprintf("; the wow-professions guide smelts it at Mining %d to %d", numOf(r["skill_from"]), numOf(r["skill_to"]))
+		if str(r["kind"]) == "craft" && str(r["profession"]) == prof && numOf(r["skill_to"]) > numOf(r["skill_from"]) {
+			return fmt.Sprintf("; the wow-professions guide %s it at %s %d to %d", verb, prof, numOf(r["skill_from"]), numOf(r["skill_to"]))
 		}
 	}
 	return ""

@@ -75,6 +75,9 @@ var toolProfessions = []struct {
 	{"Herbalism", regexp.MustCompile(`(?i)\b(?:herbalism|herbalists?)\b`)},
 }
 
+// lockPickPhrase is the picking of a lock, a lockbox or a chest ("pick locks", "picking a junkbox", "lockpick"), whose "pick" is no Mining Pick.
+var lockPickPhrase = regexp.MustCompile(`(?i)\bpick(?:ing|s)?\s+(?:a |the |an |my |any )?(?:\w+ ){0,2}(?:locks?|lock ?box(?:es)?|junk ?box(?:es)?|chests?|doors?|box(?:es)?)\b|\bpick lock\b|\block ?pick(?:s|ing)?\b`)
+
 // ProfessionToolFacts is the tool each profession a tool question names needs, from the advisor's tool table with the dataset's vendor and recipe rows: the tool
 // item, where it is bought and for how much, or that the profession makes it itself; a profession with no tool item says none is known. "" for any other question
 // or without a dataset.
@@ -85,6 +88,7 @@ func ProfessionToolFacts(ds store.DataStore, text string) string {
 	if !toolAsk.MatchString(text) && !toolMadeAsk.MatchString(text) && !(toolNeedAsk.MatchString(text) && !toolNeedNot.MatchString(text)) {
 		return ""
 	}
+	text = lockPickPhrase.ReplaceAllString(text, " ") // "pick locks" is a rogue's lockpicking, not the Mining Pick
 	var lines []string
 	for _, p := range toolProfessions {
 		if p.words.MatchString(text) {

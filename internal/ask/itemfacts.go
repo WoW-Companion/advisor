@@ -725,7 +725,7 @@ var limitTopics = []struct {
 	{firstAidAsk,
 		"First Aid bandages: the game data holds a bandage only as an item row (name, binding, price, a required level for the battleground ones) and a recipe row (the skill it is learned at and the skills it turns yellow and grey): no heal amount, no channel time or duration, no Recently Bandaged rule (its length, or what it blocks), no rule on bandaging in combat, while moving, an ally, a pet or oneself, or two bandages back to back, and no Anti-Venom, Strong Anti-Venom or Powerful Anti-Venom effect (what poison it cures). Say so; name no heal amount, seconds or cure from memory."},
 	{lockpickAsk,
-		"Lockpicking: the game data holds no lockpicking skill, no skill-up for it, no Pick Lock spell row (class_spells lists none for the rogue, so no level the rogue learns it), no lock table (what skill a lockbox, chest or door needs) and no lockbox or junkbox contents; a lockbox is only an item row (name, binding, no sell price). Say so; name no lockpicking skill number, rogue level or contents from memory."},
+		"Lockpicking: the game data holds no lockpicking skill, no skill-up for it, no Pick Lock spell row (class_spells lists none for the rogue, so no level the rogue learns it), no lock table (what skill a lockbox, chest or door needs) and no lockbox or junkbox contents; a lockbox is only an item row (name, binding, no sell price). Thieves' Tools: the data holds no item row of that name and no row says a rogue needs a tool to pick a lock, so it gives no source, vendor, price or rule for one. Say so; name no lockpicking skill number, rogue level, tool or contents from memory."},
 	{engineeringUseAsk,
 		"Engineering devices and goggles: the game data holds an engineering device, goggles or helmet only as an item row (name, level, binding, price, and the armor and stats of a helm): no Engineering skill needed to use or wear it (required_level is the character level and is often 0, so it says nothing of a skill), no charges, cooldown, duration, effect or failure chance, and no rule on who may use one; a recipe row gives only the skill to make it. Say so; name no Engineering skill to use or wear one, effect, cooldown or charge from memory."},
 	{poisonAsk,
@@ -934,8 +934,11 @@ var toolEffectAsk = regexp.MustCompile(`(?i)\b(mining picks?|pickaxes?|skinning 
 // A question about the skill a bandage needs, its price or which one to make to level First Aid is no such question: the data holds those.
 var firstAidAsk = regexp.MustCompile(`(?i)\brecently bandaged\b|\b(?:bandages?|bandaging|anti-?venoms?|tourniquets?)\b.{0,60}\b(?:heals?|healing|heal amounts?|per second|hps|channel\w*|cast time|how long|seconds?|duration|in combat|interrupt\w*|cures?|removes?|poisons?|diseases?|cooldown)\b|\b(?:heals?|healing|how long|channel\w*|cures?|removes?)\b.{0,40}\b(?:bandages?|bandaging|anti-?venoms?|tourniquets?)\b|\b(?:best|better|strongest|biggest|most)\b.{0,20}\bbandages?\b|\bwhich bandages?\b.{0,30}\b(?:use|best|better|for a level \d+|at level \d+)\b|\b(?:two|2|another|second|multiple|several)\b.{0,15}\bbandages?\b|\bbandages?\b.{0,40}\b(?:in a row|back to back|again|twice|one after|stack\w*|other players|another player|party members?|pets?|allies|ally|friends?|someone else|others)\b|\bbandag(?:e|es|ing)\b.{0,25}\b(?:on|for)\b.{0,15}\b(?:others?|another|party|friends?|allies|ally|pets?|players?|someone|group|raid|targets?)\b|\bbandage\b.{0,20}\b(?:moving|walking|running|mounted|while|stealth\w*)\b`)
 
+// metalSkeletonKey is a blacksmith's skeleton key (Silver, Golden, Truesilver, Arcanite), a key for locks and lockboxes, not a dungeon key.
+var metalSkeletonKey = regexp.MustCompile(`(?i)\b(?:silver|gold(?:en)?|truesilver|arcanite) skeleton keys?\b`)
+
 // lockpickAsk is a question about lockpicking or Pick Lock, about the skill a lockbox or a locked chest needs, or about what a lockbox or junkbox holds.
-var lockpickAsk = regexp.MustCompile(`(?i)\block ?picking\b|\block ?picks?\b|\bpick(?:ing)? (?:a |the |my )?locks?\b|\bpick lock\b|\block ?box(?:es)?\b|\bjunk ?box(?:es)?\b|\bthieves'? tools?\b|\blocked (?:chests?|doors?|boxes)\b|\bpick(?:ing)? (?:a |the |an |my )?(?:\w+ ){0,2}(?:chests?|doors?|boxes|box)\b`)
+var lockpickAsk = regexp.MustCompile(`(?i)\block ?picking\b|\block ?picks?\b|\bpick(?:ing)? (?:a |the |my )?locks?\b|\bpick lock\b|\block ?box(?:es)?\b|\bjunk ?box(?:es)?\b|\bthieves'? tools?\b|\b(?:silver|gold(?:en)?|truesilver|arcanite) skeleton keys?\b[^.?!]{0,40}\b(?:open\w*|unlock\w*|lock\w*|chests?|box\w*|doors?)\b|\blocked (?:chests?|doors?|boxes)\b|\bpick(?:ing)? (?:a |the |an |my )?(?:\w+ ){0,2}(?:chests?|doors?|boxes|box)\b`)
 
 // engineeringUseAsk is a question about what is needed to use or wear an engineering device, goggles or helmet: "do I need engineering to use the Goblin Mining Helmet", "can a non-engineer use a Shrink Ray".
 // Making one is the recipe rows'.
@@ -1380,6 +1383,9 @@ func LimitFacts(text string) string {
 		}
 		if tp.about == mountUseAsk && mountUseNot.MatchString(text) {
 			continue // a mount's price, its training or a boat ride is no question where a mount works
+		}
+		if tp.about == dungeonKeyAsk && metalSkeletonKey.MatchString(text) {
+			continue // a blacksmith's silver, golden, truesilver or arcanite skeleton key opens a lockbox: the lockpicking line's, no dungeon's key
 		}
 		if tp.about == lootRuleAsk && guildRulesAsk.MatchString(text) {
 			continue // a guild charter's signatures are no roll
