@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.7.124
+
+- Asking if a city has a profession trainer now names the ones the guides place there, or says none.
+- Asking which quests in a zone or dungeon need a group now lists the marked ones, with levels.
+- Asking about a quest's colour or experience now reads "which colour" and "7 levels above" correctly.
+- Asking which specialization makes an armor piece, or about its quest, now checks the guides.
+- Class quest questions naming a spell or class item now say there are no quest steps.
+- Asking whether a recipe is sold by a vendor now says so when the data lists a vendor it cannot name.
+- Asking which bags, quivers or ammo pouches a profession crafts now lists each with its skill level.
+- Asking how many slots a silk pack or knapsack holds now says the data holds no slot count.
+- Asking where a crafting pattern is sold now names the vendor and town the guides give.
+- Asking where to mine or pick herbs at your skill now names the zones the guides use for that skill.
+- Asking where an ore or herb grows now lists every zone the guides send you to, not only the first.
+- Asking which class can use an item now names the classes it is limited to, even for a bag or a helm.
+- Asking whether a pattern is limited to one race or side now says the game data holds no such limit.
+
 ## 0.7.123
 
 - Asking where to fish at a skill now gives the guide's fishing zones for each skill range.
