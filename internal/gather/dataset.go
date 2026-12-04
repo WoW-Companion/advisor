@@ -34,8 +34,18 @@ func (g *Gatherer) datasetNodeList() []*dataNode {
 	rows, _ := g.ds.Filter("gathering_nodes", store.Range{Column: "node_id"})
 	by := map[string]*dataNode{}
 	var order []string
+	// A row of a node the dataset holds under another language's name has no skill: it is the same node (the same id), so its zone belongs to the node that has one.
+	owner := map[int64]string{}
+	for _, r := range rows {
+		if i64(r["skill_required"]) > 0 && str(r["name"]) != "" {
+			owner[i64(r["node_id"])] = str(r["name"])
+		}
+	}
 	for _, r := range rows {
 		name, kind := str(r["name"]), kindOfProfession(str(r["profession"]))
+		if own, ok := owner[i64(r["node_id"])]; ok && i64(r["skill_required"]) <= 0 {
+			name = own
+		}
 		if name == "" || kind == "" {
 			continue
 		}
