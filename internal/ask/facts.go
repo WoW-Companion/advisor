@@ -3,6 +3,7 @@ package ask
 import (
 	"fmt"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 	"unicode"
@@ -60,7 +61,7 @@ func Facts(cfg Config, q Question) string {
 	if g, ok := digest.FindGiver(c, cc.qx, digest.PlanQuests(all), digest.PlanNPCs(all)); ok {
 		giver = "Quest giver with something for the character now (not in the plan): " + g.Text() + "."
 	}
-	return capRunes(subjectFacts(cfg, cc, q)+brief.Character(c, f.ClientOf(c), time.Now())+"\n\n"+styleLine(c)+join(seasonalFacts(c, cc.qx))+join(bagFacts(c, cc.ds))+join(protectedFacts(cc, q.Text))+join(WeaponFacts(c, cc.ds, q.Text))+join(professionPlanFacts(cc, q.Text))+join(talentFacts(c, cc.ds))+join(talentBuildFacts(c, cc.ds, q.Text))+join(StandingFacts(c, q.Text))+join(LootRollFacts(c, cc.ds, q.Text))+join(ItemTooltipFacts(cc.ds, q.Text))+join(ItemSlotFacts(cc.ds, q.Text))+join(GroupSizeFacts(cc.ds, q.Text))+join(KitBagFacts(cc.ds, q.Text))+join(DisenchantFacts(cc.ds, q.Text))+join(GatherFacts(cc.ds, q.Text))+join(RecipeSkillFacts(cc.ds, q.Text))+join(SkillColorFacts(cc.ds, q.Text))+join(MaterialUseFacts(cc.ds, q.Text))+join(ProfessionToolFacts(cc.ds, q.Text))+join(ConsumableFacts(cc.ds, q.Text))+join(SetFacts(cc.ds, q.Text))+join(CreatureFacts(cc.ds, q.Text))+join(NamedTrainerFacts(cc.ds, q.Text))+join(BossLootFacts(cc.ds, q.Text))+join(ProfessionQuestFacts(cc.ds, q.Text))+join(LimitFacts(q.Text))+join(NamedQuestFacts(cc.ds, q.Text))+join(QuestRewardFacts(c, cc.ds, cc.qx, q.Text))+join(GuideGapFacts(q.Text))+join(PlaceMissFacts(cc.ds, cc.qx, q.Text))+join(TravelRouteFacts(c, cc.qx, cc.ds, q.Text))+join(TransportListFacts(q.Text))+join(TrainerWhereFacts(c, q.Text))+join(ProfessionTrainerFacts(c, cc.ds, q.Text))+join(ProfessionRankFacts(c, cc.ds, q.Text))+join(ProfessionSlotFacts(cc.ds, q.Text))+join(SummonStoneFacts(cc.ds, q.Text))+join(CorpseRunFacts(cc.ds, q.Text))+join(ResurrectionFacts(cc.ds, q.Text))+join(WorldBossFacts(cc.ds, q.Text))+join(ProficiencyFacts(c, cc.ds, q.Text))+join(ItemFitFacts(cc.ds, q.Text))+join(HearthstoneFacts(c, q.Text, time.Now().Unix()))+join(SpellFacts(c, cc.ds, q.Text))+join(EffectFacts(c, cc.ds, q.Text))+join(XPFacts(c, q.Text))+join(StatFacts(cc.ds, q.Text))+join(PortalFacts(c, cc.ds, q.Text))+join(AmmoBagFacts(cc.ds, q.Text))+join(AmmoFacts(c, cc.ds, q.Text))+join(ResistanceGearFacts(c, cc.ds, q.Text))+join(ResistanceTopicFacts(cc.ds, q.Text))+"\n\n"+next+join(trainFacts(cc))+join(giver), FactsBudget)
+	return capRunes(subjectFacts(cfg, cc, q)+brief.Character(c, f.ClientOf(c), time.Now())+"\n\n"+styleLine(c)+join(seasonalFacts(c, cc.qx))+join(bagFacts(c, cc.ds))+join(protectedFacts(cc, q.Text))+join(WeaponFacts(c, cc.ds, q.Text))+join(professionPlanFacts(cc, q.Text))+join(talentFacts(c, cc.ds))+join(talentBuildFacts(c, cc.ds, q.Text))+join(StandingFacts(c, q.Text))+join(LootRollFacts(c, cc.ds, q.Text))+join(ItemTooltipFacts(cc.ds, q.Text))+join(ItemSlotFacts(cc.ds, q.Text))+join(GroupSizeFacts(cc.ds, q.Text))+join(KitBagFacts(cc.ds, q.Text))+join(DisenchantFacts(cc.ds, q.Text))+join(GatherFacts(cc.ds, q.Text))+join(RecipeSkillFacts(cc.ds, q.Text))+join(SkillColorFacts(cc.ds, q.Text))+join(MaterialUseFacts(cc.ds, q.Text))+join(LongestColourFacts(cc.ds, q.Text))+join(CraftSellFacts(c, cc.ds, q.Text))+join(ProfessionPairingFacts(c, cc.ds, q.Text))+join(ProfessionToolFacts(cc.ds, q.Text))+join(ConsumableFacts(cc.ds, q.Text))+join(SetFacts(cc.ds, q.Text))+join(CreatureFacts(cc.ds, q.Text))+join(NamedTrainerFacts(cc.ds, q.Text))+join(BossLootFacts(cc.ds, q.Text))+join(ProfessionQuestFacts(cc.ds, q.Text))+join(LimitFacts(q.Text))+join(NamedQuestFacts(cc.ds, q.Text))+join(QuestRewardFacts(c, cc.ds, cc.qx, q.Text))+join(GuideGapFacts(q.Text))+join(PlaceMissFacts(cc.ds, cc.qx, q.Text))+join(TravelRouteFacts(c, cc.qx, cc.ds, q.Text))+join(TransportListFacts(q.Text))+join(TrainerWhereFacts(c, q.Text))+join(ProfessionTrainerFacts(c, cc.ds, q.Text))+join(ProfessionRankFacts(c, cc.ds, q.Text))+join(ProfessionSlotFacts(cc.ds, q.Text))+join(SummonStoneFacts(cc.ds, q.Text))+join(CorpseRunFacts(cc.ds, q.Text))+join(ResurrectionFacts(cc.ds, q.Text))+join(WorldBossFacts(cc.ds, q.Text))+join(ProficiencyFacts(c, cc.ds, q.Text))+join(ItemFitFacts(cc.ds, q.Text))+join(HearthstoneFacts(c, q.Text, time.Now().Unix()))+join(SpellFacts(c, cc.ds, q.Text))+join(EffectFacts(c, cc.ds, q.Text))+join(XPFacts(c, q.Text))+join(StatFacts(cc.ds, q.Text))+join(PortalFacts(c, cc.ds, q.Text))+join(AmmoBagFacts(cc.ds, q.Text))+join(AmmoFacts(c, cc.ds, q.Text))+join(ResistanceGearFacts(c, cc.ds, q.Text))+join(ResistanceTopicFacts(cc.ds, q.Text))+"\n\n"+next+join(trainFacts(cc))+join(giver), FactsBudget)
 }
 
 func join(s string) string {
@@ -363,7 +364,7 @@ func professionAsked(c character.Character, text string) string {
 		text = text[i+len(currentMarker):]
 	}
 	t := " " + spokenForm(text) + " "
-	if !hasAny(t, levelingWords) && !getToSkill.MatchString(t) {
+	if !hasAny(t, levelingWords) && !getToSkill.MatchString(t) && !levelingRecipeAsk.MatchString(t) {
 		return ""
 	}
 	for _, p := range c.Professions {
@@ -382,6 +383,30 @@ func professionAsked(c character.Character, text string) string {
 
 // getToSkill is "get cooking to 150": a way of asking to raise a skill that names the target, which the leveling words do not.
 var getToSkill = regexp.MustCompile(`\b(get|raise|bring|take|push)\b.{0,30}\bto \d{2,3}\b`)
+
+// levelingRecipeAsk is a leveling question put as the recipe to make or the skill range to cross, with none of the leveling words: "which recipe should I make at Blacksmithing 60", "what is the best recipe for Tailoring at 100",
+// "what is the next recipe for my Leatherworking", "how do I go from 200 to 225 in Engineering". It runs on the spoken form of the question.
+var levelingRecipeAsk = regexp.MustCompile(`\b(?:which|what|best|next|cheapest|fastest|quickest|easiest|good)\b.{0,25}\b(?:recipes?|crafts?|patterns?|schematics?)\b.{0,40}\b(?:at|for|now|next|make|craft)\b|\b(?:recipes?|crafts?)\b.{0,12}\b(?:now|next)\b|\bfrom \d{1,3} to \d{1,3}\b`)
+
+// skillRange reads "from 60 to 150" and "to 225" in a question about a skill range, in the spoken form.
+var skillRange = regexp.MustCompile(`\b(?:from (\d{1,3}) )?(?:to|until|till|through|up to) (\d{1,3})\b`)
+
+// skillRangeAsked is the skill a question starts a range at (0 when it gives none) and the skill it ends at (0 when it asks no range): "how many bars from 60 to 150" is 60 and 150. A target above the game's 300 is no skill.
+func skillRangeAsked(text string) (from, to int) {
+	if i := strings.LastIndex(text, currentMarker); i >= 0 {
+		text = text[i+len(currentMarker):]
+	}
+	m := skillRange.FindStringSubmatch(spokenForm(text))
+	if m == nil {
+		return 0, 0
+	}
+	to, _ = strconv.Atoi(m[2])
+	from, _ = strconv.Atoi(m[1])
+	if to < 2 || to > 300 || from >= to {
+		return 0, 0
+	}
+	return from, to
+}
 
 // professionAliases are the other words a player uses for a secondary profession in a leveling question.
 var professionAliases = map[string][]string{
@@ -402,6 +427,11 @@ func spokenForm(text string) string {
 	return strings.ReplaceAll(strings.Join(strings.Fields(string(b)), " ")+" ", "'s ", " ")
 }
 
+// ProfessionPlanFacts is professionPlanFacts for the benchmark: the plan facts of the character's profession a leveling question names, "" for any other question.
+func ProfessionPlanFacts(c character.Character, ds store.DataStore, text string) string {
+	return professionPlanFacts(loaded{c: c, ds: ds}, text)
+}
+
 // professionPlanFacts is the profession_plan result for the profession a leveling question is about
 // (bands, recipes, materials, trainer), so the answer is the real plan and not general tips; "" for any
 // other question.
@@ -411,6 +441,9 @@ func professionPlanFacts(cc loaded, text string) string {
 		return ""
 	}
 	if route := professions.RouteFacts(cc.c, cc.ds, cc.qx, prof); route != "" {
+		if from, to := skillRangeAsked(text); to > 0 {
+			route += professions.RouteRangeFacts(cc.c, cc.ds, prof, from, to)
+		}
 		return "The character HAS " + prof + " (it is one of their professions); never say they lack it. Skill-up paths come from these route facts, never from general knowledge; use the counts and trainers as written. " + route
 	}
 	pa := professions.ComputePathWith(cc.c, cc.ds, cc.qx, prof, 0, 1)

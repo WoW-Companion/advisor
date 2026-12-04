@@ -193,3 +193,29 @@ func TestACreatureHeldPropIsNoTool(t *testing.T) {
 		t.Errorf("HasTool with only a creature's prop = %v, %v; want false, true", has, needed)
 	}
 }
+
+// RouteRangeFacts adds a material over every step of a skill range, counts a step's crafts for the part of it inside the range, and leaves out what an earlier step of the range crafts.
+func TestRouteRangeFactsTotals(t *testing.T) {
+	ds := snapshot().ds
+	c := routeChar("Tailoring", 1)
+	for _, tc := range []struct {
+		from, to int
+		want     string
+	}{
+		{0, 30, "skill 1 to 30: 30 x Bolt of Linen Cloth. Materials for the whole range: 60 Linen Cloth."},
+		{0, 55, "Materials for the whole range: 60 Linen Cloth; 28 Coarse Thread."}, // the 28 bolts of the second step are the first step's
+		{30, 55, "skill 30 to 55: 28 x Linen Belt. Materials for the whole range: 28 Bolt of Linen Cloth; 28 Coarse Thread."},
+	} {
+		if got := RouteRangeFacts(c, ds, "Tailoring", tc.from, tc.to); !strings.Contains(got, tc.want) {
+			t.Errorf("RouteRangeFacts(%d, %d) = %q, want %q", tc.from, tc.to, got, tc.want)
+		}
+	}
+	for _, to := range []int{1, 0} {
+		if got := RouteRangeFacts(c, ds, "Tailoring", 0, to); got != "" {
+			t.Errorf("a target of %d is no range, got %q", to, got)
+		}
+	}
+	if got := RouteRangeFacts(c, ds, "Mining", 0, 100); got != "" {
+		t.Errorf("a profession the character lacks has no range, got %q", got)
+	}
+}
