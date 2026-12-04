@@ -25,12 +25,21 @@ const (
 )
 
 // gbFacts is every facts line the advisor adds for a question of these areas, in the order the ask path adds them.
-func gbFacts(q string, c character.Character) string {
+func gbFacts(q string, c character.Character) string { return gbFactsOf(q, c, false) }
+
+// gbBuffFacts is gbFacts with the lines of the consumables a question names, which scan the item names and cost most of the time of a row.
+func gbBuffFacts(q string, c character.Character) string { return gbFactsOf(q, c, true) }
+
+func gbFactsOf(q string, c character.Character, consumables bool) string {
 	ts, rz := tsStore(), rzStoreOnce()
+	named := ""
+	if consumables {
+		named = ask.ConsumableFacts(rz, q)
+	}
 	var parts []string
 	for _, f := range []string{
 		ask.StandingFacts(c, q), ask.ItemTooltipFacts(rz, q), ask.ItemSlotFacts(rz, q), ask.RecipeSkillFacts(ts, q), ask.SkillColorFacts(ts, q), ask.MaterialUseFacts(ts, q), ask.ProfessionToolFacts(ts, q),
-		ask.ConsumableFacts(rz, q), ask.ConsumableTierFacts(c, rz, q), ask.LimitFacts(q), ask.GuideGapFacts(q), ask.ProfessionTrainerFacts(c, ts, q), ask.ProfessionRankFacts(c, ts, q), ask.ProfessionSlotFacts(ts, q),
+		named, ask.ConsumableTierFacts(c, rz, q), ask.LimitFacts(q), ask.GuideGapFacts(q), ask.ProfessionTrainerFacts(c, ts, q), ask.ProfessionRankFacts(c, ts, q), ask.ProfessionSlotFacts(ts, q),
 		ask.SpellFacts(c, rz, q), ask.EffectFacts(c, rz, q), ask.XPFacts(c, q), ask.TrainerWhereFacts(c, q), ask.ProfessionQuestFacts(ts, q), ask.NamedTrainerFacts(ts, q),
 	} {
 		if f != "" {
@@ -43,6 +52,11 @@ func gbFacts(q string, c character.Character) string {
 func gbRun(t *testing.T, area, title string, cases []fqCase) {
 	t.Helper()
 	fqRunWith(t, area, title, cases, gbFacts)
+}
+
+func gbBuffRun(t *testing.T, area, title string, cases []fqCase) {
+	t.Helper()
+	fqRunWith(t, area, title, cases, gbBuffFacts)
 }
 
 // TestOfflineBenchmarkGoldMoneyWordings: gold wanted at a level, what training, riding, a mount, a bag, repairs and a talent reset cost, and how much gold a character may carry. The data holds an item's vendor price
@@ -104,7 +118,7 @@ func TestOfflineBenchmarkSpecialisationWordings(t *testing.T) {
 func TestOfflineBenchmarkConsumableBuffWordings(t *testing.T) {
 	pot, food := "Potions, elixirs and flasks:", "Cooking fires and food effects:"
 	dur := "game: the duration and stacking rule are in the Warcraft Wiki; the dataset holds none"
-	gbRun(t, "consumable-buff-wordings", "Offline flasks, elixirs and food: duration, stacking, death and category", []fqCase{
+	gbBuffRun(t, "consumable-buff-wordings", "Offline flasks, elixirs and food: duration, stacking, death and category", []fqCase{
 		{q: "Can I have a flask and an elixir active at the same time?", class: "MAGE", level: 60, want: []string{pot}, guide: true, src: gbBuffSrc, ref: "dataset: no stacking rule", data: dur},
 		{q: "How many elixirs can I have on at once?", class: "MAGE", level: 60, want: []string{pot}, guide: true, src: gbBuffSrc, ref: "dataset: no active limit", data: dur},
 		{q: "Can I use a guardian elixir and a battle elixir together?", class: "MAGE", level: 60, want: []string{pot}, guide: true, src: gbBuffSrc, ref: "dataset: no battle or guardian category", data: dur},
