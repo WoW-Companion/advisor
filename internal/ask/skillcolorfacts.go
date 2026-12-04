@@ -76,7 +76,7 @@ func SkillColorFacts(ds store.DataStore, text string) string {
 	}
 	for _, r := range rows {
 		name := strings.ToLower(str(r["name"]))
-		if len(name) >= 5 && strings.Contains(t, name) && wordIn(t, name) {
+		if len(name) >= 5 && strings.Contains(t, name) && (wordIn(t, name) || pluralNamed(t, name)) {
 			add(r)
 		}
 	}
@@ -186,4 +186,9 @@ func colourAtSkill(skill, learnAt, yellow, green, grey int) string {
 		return "orange"
 	}
 	return fmt.Sprintf("below the skill the recipe is learned at (%d)", learnAt)
+}
+
+// pluralNamed is true when the lower-case question names the recipe in the plural ("Heavy Silk Bandages", "Mithril Headed Trouts"): a player puts bandages and dishes in the plural.
+func pluralNamed(t, name string) bool {
+	return strings.Contains(t, name+"s") && wordIn(t, name+"s") || strings.Contains(t, name+"es") && wordIn(t, name+"es")
 }

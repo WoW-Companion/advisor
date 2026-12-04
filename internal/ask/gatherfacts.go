@@ -528,6 +528,29 @@ func skinningFacts(ds store.DataStore, text string) string {
 	return strings.TrimRight(b.String(), "\n")
 }
 
+// fishRouteAsk is a fishing question about where to fish at a skill, how to raise the skill or what a rank needs: the guide route's bands answer it.
+var fishRouteAsk = regexp.MustCompile(`(?i)\bskill\b|\bwhere\b|\bzones?\b|\bplaces?\b|\bspots?\b|\b(?:level|raise|train|rank|start|begin|improve|increase|grind|power)\w*\b|\b(?:apprentice|journeyman|expert|artisan)\b|\b\d{1,3}\b`)
+
+// fishRouteLine is the dataset's Fishing route steps (the wow-professions guide): the skill band, the zones the guide fishes it in and its note. It is where the guide levels the skill, not a skill a zone needs. "" when the data holds no Fishing step.
+func fishRouteLine(ds store.DataStore) string {
+	steps := gatherSteps(ds, "Fishing")
+	if len(steps) == 0 {
+		return ""
+	}
+	var parts []string
+	for _, st := range steps {
+		p := fmt.Sprintf("Fishing %d to %d", st.from, st.to)
+		if len(st.zones) > 0 {
+			p += " in " + strings.Join(st.zones, ", ")
+		}
+		if st.notes != "" {
+			p += " (" + st.notes + ")"
+		}
+		parts = append(parts, p)
+	}
+	return "\nThe wow-professions guide's Fishing route (where it levels the skill, in order; the guide's own steps, not a skill a zone needs; answer a where-to-fish-at-a-skill question from it): " + strings.Join(parts, "; ") + "."
+}
+
 // fishingFacts says the data holds no fishing skill or pool, and lists the catches the data's fishing reports hold for a zone the
 // question names.
 func fishingFacts(ds store.DataStore, t string) string {
@@ -535,6 +558,9 @@ func fishingFacts(ds store.DataStore, t string) string {
 	b.WriteString("Fishing: the game data holds no fishing skill needed for a zone, a pool or a catch and no fishing pool locations. " +
 		"It also holds no lure or bait effect, no bite time and no skill gained per cast or catch (a fishing pole is only an item row). " +
 		"Say so; name no skill number, pool, lure bonus or bite time from memory.")
+	if fishRouteAsk.MatchString(t) {
+		b.WriteString(fishRouteLine(ds))
+	}
 	rows, _ := ds.Filter("fishing_catches", store.Range{Column: "zone_id"})
 	byZone := map[string][]store.Row{}
 	for _, r := range rows {

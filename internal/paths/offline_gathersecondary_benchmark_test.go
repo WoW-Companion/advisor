@@ -221,13 +221,25 @@ func TestOfflineBenchmarkGatherFactsNoAnswer(t *testing.T) {
 	}
 	var out []benchRow
 	for _, c := range cases {
-		ok := c.facts != "" && (c.never == nil || !c.never.MatchString(c.facts))
+		ok := c.facts != "" && (c.never == nil || !c.never.MatchString(withoutFishRoute(c.facts)))
 		for _, m := range c.must {
 			ok = ok && strings.Contains(c.facts, m)
 		}
 		out = append(out, benchRow{"\"" + c.q + "\"", lastLine(c.facts), "states none: " + c.ref, gsNoneSrc, resultIf(ok, "no word that the data has none, or a skill or place stated")})
 	}
 	finish(t, "advice-gather-facts-no-answer", "Offline gathering, fishing and recipes: no answer in the dataset", out)
+}
+
+// withoutFishRoute is the facts less the line that gives the guide's Fishing route (the skill bands it levels in and their zones, named as no zone's requirement): that line states the guide's skill
+// bands on purpose, and the check is that no skill is given as a zone's need.
+func withoutFishRoute(facts string) string {
+	var keep []string
+	for _, l := range strings.Split(facts, "\n") {
+		if !strings.Contains(l, "The wow-professions guide's Fishing route") {
+			keep = append(keep, l)
+		}
+	}
+	return strings.Join(keep, "\n")
 }
 
 // TestOfflineBenchmarkGatherFactsQuiet: a question about none of these gets no gathering or recipe facts.
