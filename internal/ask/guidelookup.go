@@ -87,6 +87,9 @@ func limitGuideQuestion(text string) bool {
 	if t := strings.ToLower(text); (fishWords.MatchString(t) || lureAsk.MatchString(t) && !lureNot.MatchString(t)) && fishingGuideAsk.MatchString(t) {
 		return true
 	}
+	if groupRaidRuleAsk.MatchString(text) {
+		return true // converting a party to a raid, inviting and assisting: the data holds no rule, a guide page does
+	}
 	facts := LimitFacts(text)
 	for _, m := range limitGuideMarks {
 		if strings.Contains(facts, m) && !(m == "Honor and PvP ranks:" && setPiecesAsk.MatchString(text)) && !(m == "Stack size:" && !stackWord.MatchString(text)) { // how many arrows to carry is no stack size asked

@@ -30,7 +30,7 @@ const effectSpellName = `(?:power word: ?(?:fortitude|shield)|prayer of (?:forti
 // ccVerb is a word of a crowd control spell or of what it does, ccCreature a creature type or a group of creatures a question puts beside one.
 const (
 	ccVerb     = `(?:polymorph\w*|sheep\w*|sap\w*|shackl\w*|banish\w*|hibernat\w*|traps?|trapp\w*|freez\w*|fear\w*|scare\w*|turn(?:s|ed|ing)?(?: undead)?|stun\w*|root\w*|sleep\w*|slept|enslav\w*|charm\w*|mind control\w*|seduc\w*|scatter\w*|psychic scream|howl of terror|intimidat\w*)`
-	ccCreature = `(?:beasts?|humanoids?|undead|demons?|elementals?|dragon(?:kin|s)?|giants?|mechanicals?|critters?|aberrations?|totems?|bosse?s?|elites?|players?|animals?)`
+	ccCreature = `(?:beasts?|humanoids?|undead|demons?|elementals?|dragon(?:kin|s)?|giants?|mechanicals?|critters?|aberrations?|totems?|bosse?s?|elites?|players?|animals?|mobs?|monsters?|enemies)`
 )
 
 // effectWord are the words that name a kind of effect in general: a buff, a debuff, an effect over time, a curse or a crowd control effect.
@@ -55,11 +55,14 @@ var (
 		`\b(?:what|which)\b[^.?!]{0,20}\b(?:cures?|abolish|removes?)\b[^.?!]{0,20}\b(?:curses?|poisons?|diseases?|magic)\b|\bcancel\w*\b[^.?!]{0,15}\bbuffs?\b|\bbuffs?\b[^.?!]{0,20}\bcancel\w*\b`)
 
 	// effectCCAsk is a question about crowd control: the term, diminishing returns, or one of its effects asked of a target or of a class.
-	effectCCWord     = regexp.MustCompile(`(?i)\b(?:stuns?|stunned|fears?|feared|roots?|rooted|silence[sd]?|incapacitat\w+|polymorph\w*|sheep\w*|sap|sapped|banish\w*|hibernate|disorient\w*|mind control\w*)\b`)
-	effectCCFrame    = regexp.MustCompile(`(?i)\b(?:share|shared|sharing|immune|immunity|immunities|breaks?|categor\w+|which|what|who|list|classes? (?:have|has|can)|can (?:i|a|an|you|my|we)|do(?:es)? (?:i|a|an|you|my))\b`)
-	effectCCNot      = regexp.MustCompile(`(?i)\b(?:enchant\w*|gear|trinkets?|items?|armou?r|resist\w*)\b`) // a stun resistance enchant or an item that frees a player from a fear is no crowd control question
-	effectCCExplicit = regexp.MustCompile(`(?i)\bcrowd[- ]?control\b|\bcc\b|\bhard cc\b`)
-	effectCCAsk      = regexp.MustCompile(`(?i)\bhow many times\b[^.?!]{0,40}\b(?:before|until)\b[^.?!]{0,30}\bimmune\b|\bcrowd[- ]?control\b|\bcc\b|\bdiminish\w*|\bdrs?\b|\bcc[- ]?(?:chain\w*|break\w*)\b|\bhard cc\b`)
+	effectCCWord = regexp.MustCompile(`(?i)\b(?:stuns?|stunned|fears?|feared|roots?|rooted|silence[sd]?|incapacitat\w+|polymorph\w*|sheep\w*|sap|sapped|banish\w*|hibernate|disorient\w*|mind control\w*)\b`)
+	// effectCCDurationAsk is a question how long a named crowd control spell holds a target, on a player or a creature: it gets the crowd control line beside the duration line.
+	effectCCDurationAsk = regexp.MustCompile(`(?i)\bhow (?:long|many seconds|many minutes)\b[^.?!]{0,50}\b(?:` + ccVerb + `|frost nova|cheap shot|kidney shot|gouge|blind|hammer of justice|repentance|death coil|entangling roots|bash|pounce|psychic scream|concussion blow)\b|\b(?:` + ccVerb + `|frost nova|cheap shot|kidney shot|gouge|blind|hammer of justice|repentance|death coil|entangling roots|bash|pounce|psychic scream|concussion blow)\b[^.?!]{0,40}\b(?:duration|how long|last|lasts)\b`)
+	effectCCLearn       = regexp.MustCompile(`(?i)\b(?:levels?|lvl|ranks?|learn\w*|train\w*|teach\w*|unlock\w*)\b`)
+	effectCCFrame       = regexp.MustCompile(`(?i)\b(?:share|shared|sharing|immune|immunity|immunities|breaks?|categor\w+|which|what|who|list|classes? (?:have|has|can)|can (?:i|a|an|you|my|we)|do(?:es)? (?:i|a|an|you|my))\b`)
+	effectCCNot         = regexp.MustCompile(`(?i)\b(?:enchant\w*|gear|trinkets?|items?|armou?r|resist\w*)\b`) // a stun resistance enchant or an item that frees a player from a fear is no crowd control question
+	effectCCExplicit    = regexp.MustCompile(`(?i)\bcrowd[- ]?control\b|\bcc\b|\bhard cc\b`)
+	effectCCAsk         = regexp.MustCompile(`(?i)\bhow many times\b[^.?!]{0,40}\b(?:before|until)\b[^.?!]{0,30}\bimmune\b|\bhow many times\b[^.?!]{0,40}\b(?:stunn?ed|feared|rooted|polymorphed|sheeped|sapped|silenced|slept|incapacitated|disoriented|crowd[- ]?controlled|cc'?d)\b|\b(?:stunn?ed|feared|rooted|polymorphed|sapped|silenced|slept|incapacitated|disoriented)\b[^.?!]{0,20}\b(?:in a row|back[- ]to[- ]back|over and over|repeatedly)\b|\b(?:is|are|count as|counts as)\b[^.?!]{0,35}\b(?:a|an)\b (?:fear|stun|root|sleep|silence|incapacitate|disorient|polymorph|crowd[- ]?control)\b|\bcrowd[- ]?control\b|\bcc\b|\bdiminish\w*|\bdrs?\b|\bcc[- ]?(?:chain\w*|break\w*)\b|\bhard cc\b`)
 
 	// effectCCTypeAsk is a question about which creatures a crowd control spell works on: a spell and a creature type in one question ("can I shackle an undead", "does Hibernate work on dragons"), the
 	// types a spell takes ("what can be put to sleep") or what a named spell targets ("what does Scare Beast work on").
@@ -133,7 +136,7 @@ func effectKinds(text string) []effectKind {
 	if (effectDispelAsk.MatchString(text) || effectDispelType(text)) && !(level && !effectDispelVerb.MatchString(dispelMagicSpell.ReplaceAllString(text, " "))) {
 		out = append(out, effectDispel)
 	}
-	if (effectCCAsk.MatchString(text) || effectCCWord.MatchString(text) && effectCCFrame.MatchString(text) && !level && !leave && !effectCCNot.MatchString(text) || effectCCTypeAsk.MatchString(text) && !level && !leaveType && !effectCCNot.MatchString(text)) && !(mitigationAsked(text) && !effectCCExplicit.MatchString(text)) { // dodging while stunned, or diminishing returns on dodge, is the mitigation line's
+	if (effectCCAsk.MatchString(text) || effectCCWord.MatchString(text) && effectCCFrame.MatchString(text) && !level && !leave && !effectCCNot.MatchString(text) || effectCCTypeAsk.MatchString(text) && !level && !leaveType && !effectCCNot.MatchString(text) || effectCCDurationAsk.MatchString(text) && !effectCCLearn.MatchString(text) && !leave && !effectCCNot.MatchString(text)) && !(mitigationAsked(text) && !effectCCExplicit.MatchString(text)) { // dodging while stunned, or diminishing returns on dodge, is the mitigation line's
 		out = append(out, effectCrowdControl)
 	}
 	if effectInterruptAsk.MatchString(text) && !effectInterruptNot.MatchString(text) && !level {
