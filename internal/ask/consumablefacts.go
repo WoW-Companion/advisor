@@ -19,7 +19,7 @@ var consumableWord = regexp.MustCompile(`(?i)\b(?:flasks?|elixirs?|potions?|scro
 var consumablePetFood = regexp.MustCompile(`(?i)\bpets?(?:'s|s)?\b.{0,40}\b(?:foods?|eat|eats|feed\w*|diet)\b|\b(?:foods?|feed\w*|diet)\b.{0,40}\bpets?\b`)
 
 // consumableEffectAsk asks what a consumable gives or does, how much it restores, or which one to use or take: its stat, heal or restore amount, buff, or which flask, elixir, potion or food is best.
-var consumableEffectAsk = regexp.MustCompile(`(?i)\b(?:gives?|giving|gave|grants?|provides?|adds?|boosts?|increas\w+|improv\w+|restor\w+|heal\w*|regenerat\w+|buffs?|buffed|stats?|bonus(?:es)?|effects?|amounts?|best|better|worse|worth|recommend\w*|versus|vs\.?)\b|` +
+var consumableEffectAsk = regexp.MustCompile(`(?i)\b(?:gives?|giving|gave|grants?|provides?|adds?|boosts?|increas\w+|improv\w+|restor\w+|heal\w*|regenerat\w+|buffs?|buffed|stats?|bonus(?:es)?|effects?|amounts?|best|better|worse|worth|good|great|useful|helpful|recommend\w*|versus|vs\.?)\b|` +
 	`\bhow (?:much|many)\b.{0,50}\b(?:health|mana|hp|stamina|strength|agility|intellect|spirit|damage|healing|attack power|armou?r|resist\w*|crit\w*|stats?|points?|restores?|heals?|gives?|adds?|grants?|per tick|regen\w*)\b|` +
 	`\bwhat\b.{0,40}\b(?:does|do)\b.{0,40}\b(?:do|give|add|grant|provide|restore|heal|boost)\b|\bwhat (?:\w+ ){0,3}(?:should|would|can)\b.{0,15}\b(?:use|bring|take|drink|eat|pick|choose|stock)\b|\bwhat\b.{0,15}\bto (?:use|bring|take|drink|eat|pick|choose|stock)\b|` +
 	`\bwhich\b.{0,50}\b(?:to|should i|would you)\b.{0,20}\b(?:use|bring|take|drink|eat|pick|choose|stock|raid with)\b|\bshould i\b.{0,15}\b(?:use|bring|take|drink|eat|pick|choose|stock)\b|\bwhich\b.{0,40}\bshould\b.{0,20}\b(?:i|my \w+)\b.{0,12}\b(?:use|bring|take|drink|eat|pick|choose)\b|` +
@@ -31,7 +31,7 @@ var consumableEffectAsk = regexp.MustCompile(`(?i)\b(?:gives?|giving|gave|grants
 var consumableLevelling = regexp.MustCompile(`(?i)\b(?:level\w*|skill(?:ing)?[- ]ups?|grind\w*|train\w*|raise|raising)\b.{0,40}\b(?:alchemy|cooking)\b|\b(?:alchemy|cooking)\b.{0,40}\b(?:level\w*|skill(?:ing)?[- ]ups?|from \d+ to \d+)\b|\bfrom \d+ to \d+\b`)
 
 // consumableHeldAsk asks what the data does hold of a consumable: the level it needs, its binding or its vendor price.
-var consumableHeldAsk = regexp.MustCompile(`(?i)\b(?:levels?|lvl|skill|requires?|required|requirements?|bind\w*|bound|soulbound|bop|boe|price|prices|priced|costs?|how much (?:is|does|do|for)|sell(?:s|ing)? for|worth|make|made|craft\w*)\b`)
+var consumableHeldAsk = regexp.MustCompile(`(?i)\bwhere\b[^.?!]{0,25}\b(?:get|buy|find|learn|obtain|purchase)\b|\b(?:levels?|lvl|skill|requires?|required|requirements?|bind\w*|bound|soulbound|bop|boe|price|prices|priced|costs?|how much (?:is|does|do|for)|sell(?:s|ing)? for|worth|make|made|craft\w*)\b`)
 
 // consumableItemName is a lower-case item name of a potion, elixir, flask, scroll, oil, stone or the like: the kinds of consumable a player asks the level or price of.
 var consumableItemName = regexp.MustCompile(`\b(?:potions?|elixirs?|flasks?|scrolls?|oils?|stones?|weightstones?|runes?|juju|zanza|draught|philter|tonic|brew)\b|^spirit of zanza|\bjuju\b`)
@@ -88,9 +88,15 @@ func ConsumableFacts(ds store.DataStore, text string) string {
 		return "What the data holds of the consumables named (answer from these, not from memory):\n" + strings.Join(named, "\n")
 	}
 	if !consumableWord.MatchString(text) && len(named) == 0 {
+		if raid { // "what do raiders bring", "which weapon buff in raids": no consumable named, the raid's own line
+			return raidConsumableFact
+		}
 		return ""
 	}
 	if cookingAsk.MatchString(text) && len(named) == 0 && !potionWord.MatchString(text) {
+		if raid {
+			return raidConsumableFact // the dish's restore is the cooking line's; what a raid asks players to bring is this line's
+		}
 		return "" // a dish's restore or Well Fed question: the cooking line answers it
 	}
 	out := consumableFact

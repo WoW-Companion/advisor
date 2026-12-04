@@ -555,6 +555,11 @@ var mailCapacityAsk = regexp.MustCompile(`(?i)\b(?:mails?|letters?|mailbox|inbox
 // stackWord is the word stack itself: a stack asked about with an auction is still a stack size question.
 var stackWord = regexp.MustCompile(`(?i)\bstack(s|ed|ing|able)?\b`)
 
+// statStackAsk is a question of stacking a stat ("should an enhancement shaman stack agility or strength", "is spirit worth stacking", "which stat should a feral druid stack"): a gear question, no item stack size.
+const statStackWords = `(?:strength|agility|stamina|intellect|spirit|str|agi|sta|int|spi|mp5|spell power|healing power|attack power|haste|crit|critical|hit|defen[cs]e|dodge|parry|block|armou?r|stats?)`
+
+var statStackAsk = regexp.MustCompile(`(?i)\bstack(?:s|ed|ing)?\b[^.?!]{0,25}\b` + statStackWords + `\b|\b` + statStackWords + `\b[^.?!]{0,40}\bstack(?:s|ed|ing)?\b`)
+
 // bankSlotWords is a bank slot or a bank bag slot named: what it costs and how many there are is the bag and bank size line's.
 var bankSlotWords = regexp.MustCompile(`(?i)\bbank(?: bag)? slots?\b|\bbank bags?\b|\bslots? (?:in|of|at) (?:the |my )?bank\b`)
 
@@ -605,7 +610,7 @@ const weaponRankFact = "Weapon skill levels: the game data holds which weapon sk
 // immune to crits, what resilience does and whether it matters, the expertise cap, a rating's worth against another ("hit or crit"), and which stats a class or spec should prioritise.
 var combatRatingAsk = regexp.MustCompile(`(?i)\bhit (?:cap|capped|rating|ratings|chance|percent|percentage|%)|\b(?:melee|ranged|spell|physical|dual[- ]?wield|yellow|white) hit\b|\bhit (?:and|or|vs\.?|versus|over|than) (?:crit|haste|expertise|spell power|attack power|agility|strength|stamina|intellect)\b|\b(?:crit|haste|expertise) (?:or|vs\.?|versus|over|than) hit\b|\bhit\b[^.?!]{0,15}\b(?:better|worse|worth|matters?|important|useful)\b|` +
 	`\bhow much hit\b|\b(?:need|needs|needed|stack|stacking|cap|capping|capped|enough)\s+(?:\d+%?\s+)?hit(?:\s*(?:rating|[?.!,]|$)|\s+(?:to|for|or|and|vs|against|on)\b)|\b(?:miss chance|chance to miss|miss(?:ing)? (?:a |the )?boss(?:es)?)\b|` +
-	`\bdefen[cs]e\b[^.?!]{0,20}\b(?:cap|capped|rating|ratings|needed|immun\w*|uncrit\w*)\b|\b(?:crit(?:ical)?(?: strike)?s?|crushing|crush(?:es)?) (?:immun\w+|cap|capped)\b|\b(?:immune|immunity) (?:to|from) (?:crit\w*|crushing)\b|\buncrit\w*\b|\bcrit immune\b|` +
+	`\bdefen[cs]e\b[^.?!]{0,20}\b(?:cap|capped|rating|ratings|needed|immun\w*|uncrit\w*)\b|\b\d{3} defen[cs]e\b|\bhow (?:much|many) defen[cs]e\b|\b(?:need|needs|needed|requires?|required)\b[^.?!]{0,20}\bdefen[cs]e\b|\bdefen[cs]e\b[^.?!]{0,20}\b(?:to tank|for tanking|to be (?:a )?(?:raid )?tank\w*)\b|\b(?:crit(?:ical)?(?: strike)?s?|crushing|crush(?:es)?) (?:immun\w+|cap|capped)\b|\b(?:immune|immunity) (?:to|from) (?:crit\w*|crushing)\b|\buncrit\w*\b|\bcrit immune\b|` +
 	`\bresilien(?:ce|t)\b|\bexpertise (?:cap|rating|capped)\b|\b(?:parry|dodge|block) cap\b|\bstat priorit\w+|\bprioriti[sz]\w*\b[^.?!]{0,20}\bstats?\b|\bstats?\b[^.?!]{0,25}\b(?:prioriti[sz]\w*|priority)\b|\bwhat stats? (?:should|do|does|to)\b`)
 
 // combatRatingNot is cut from a question before the combat rating line is matched: a talent named for resilience is a talent.
@@ -1362,8 +1367,8 @@ func LimitFacts(text string) string {
 		if tp.about == stackSizeAsk && setBonusAsk.MatchString(text) {
 			continue // whether two sets' bonuses stack is the item set line's, no item stack size
 		}
-		if tp.about == stackSizeAsk && combatRatingAsk.MatchString(text) {
-			continue // to stack hit or crit is a stat question, no item stack
+		if tp.about == stackSizeAsk && (combatRatingAsk.MatchString(text) || statStackAsk.MatchString(text) || statStackWhat.MatchString(text)) {
+			continue // to stack hit, crit, Agility or Spirit is a stat question, no item stack
 		}
 		if tp.about == stackSizeAsk && (poisonAsk.MatchString(text) || trinketUseAsk.MatchString(text) || trackingAsk.MatchString(text) || moveSpeedAsk.MatchString(text) || totemStackAsk.MatchString(text)) {
 			continue // poisons, a totem's or a speed effect's stacking are those lines' questions, no item stack

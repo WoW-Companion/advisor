@@ -40,7 +40,8 @@ var bossGiveAsk = regexp.MustCompile(`(?i)\b(?:which|what|who)\b[^.?!]{0,30}\b(?
 
 // raidLootAsked is true for a question about what a raid boss or a raid drops or gives: a named boss beside a loot word, a raid beside a loot word, or which boss gives an item.
 func raidLootAsked(text string) bool {
-	return raidLootAsk.MatchString(currentText(text))
+	t := currentText(text)
+	return raidLootAsk.MatchString(weaponBuffWord.ReplaceAllString(t, " ")) // "which weapon buff in raids" asks for a buff, no weapon drop
 }
 
 // tierTokenAsked is true for a question about a tier set token: which boss drops it, who takes it in, what it turns into. A world buff's head turn-in is no tier token.
@@ -59,11 +60,21 @@ func tierTokenAsked(text string) bool {
 // raidConsumableAsked is true for a question about the flasks, elixirs, potions, food or scrolls a raid, a raid boss or a raider takes, not where one is bought or how it is made.
 func raidConsumableAsked(text string) bool {
 	t := currentText(text)
-	if !(consumableWord.MatchString(t) || potionWord.MatchString(t)) || raidConsumableNot.MatchString(t) || consumablePetFood.MatchString(t) {
+	if raidConsumableNot.MatchString(t) || consumablePetFood.MatchString(t) {
 		return false
 	}
-	return raidPlaceWord.MatchString(t) || raidBossWord.MatchString(t)
+	raid := raidPlaceWord.MatchString(t) || raidBossWord.MatchString(t)
+	if !(consumableWord.MatchString(t) || potionWord.MatchString(t)) {
+		return raid && (raidPrepAsk.MatchString(t) || weaponBuffWord.MatchString(t)) && !resistWord.MatchString(t)
+	}
+	return raid
 }
+
+// raidPrepAsk is a question of what to bring or have up for a raid or a raid boss, with no consumable named: "what do raiders bring to Naxxramas", "what buffs should I have before pulling Ragnaros".
+var raidPrepAsk = regexp.MustCompile(`(?i)\b(?:what|which)\b[^.?!]{0,40}\b(?:bring|brings|bringing|stock up|prepare|prep|pre-?pot\w*)\b|\bbuffs?\b[^.?!]{0,20}\b(?:should i have|do i need|to have|before (?:pulling|the pull|a pull|the fight|the raid))\b|\bbefore (?:pulling|the pull)\b[^.?!]{0,30}\bbuffs?\b`)
+
+// weaponBuffWord is a weapon buff by its general name: an oil, a stone or a weapon enchant a raider puts on, with no item named.
+var weaponBuffWord = regexp.MustCompile(`(?i)\bweapon (?:buffs?|oils?|stones?)\b`)
 
 // tierTokenFact says what the data holds of a tier set token, which is none of what a player asks.
 const tierTokenFact = "Tier set tokens: the game data holds a raid set only as an item set (item_sets: a set id, a name and its member item ids; no tier number, no set bonus) and a token only as an item row when the items table holds it " +

@@ -700,9 +700,10 @@ var enchantSlotWords = []struct {
 	{regexp.MustCompile(`(?i)\b(?:chests?|chest ?pieces?|robes?)\b`), "Chest"},
 	{regexp.MustCompile(`(?i)\b(?:boots?|feet|foot)\b`), "Boots"},
 	{regexp.MustCompile(`(?i)\b(?:cloaks?|capes?|back)\b`), "Cloak"},
+	{regexp.MustCompile(`(?i)\b(?:2h|two[- ]?hand(?:ed|er)?)\b`), "2H Weapon"},
+	{regexp.MustCompile(`(?i)\b(?:1h|one[- ]?hand(?:ed|er)?)\b`), "Weapon"},
 	{regexp.MustCompile(`(?i)\b(?:gloves?|hands?|gauntlets?)\b`), "Gloves"},
 	{regexp.MustCompile(`(?i)\bshields?\b`), "Shield"},
-	{regexp.MustCompile(`(?i)\b(?:2h|two[- ]?hand(?:ed)?)\b`), "2H Weapon"},
 	{regexp.MustCompile(`(?i)\b(?:weapons?|swords?|axes?|maces?|daggers?)\b`), "Weapon"},
 	{regexp.MustCompile(`(?i)\b(?:necks?|necklaces?|amulets?)\b`), "Necklace"},
 	{regexp.MustCompile(`(?i)\brings?\b`), "Ring"},
@@ -712,7 +713,7 @@ var enchantSlotWords = []struct {
 // enchantSlotAsk is a question about which slot an Enchanting formula is for or which formulas a slot has: "what slot is Enchant Chest - Major Health for", "which enchants can I put on bracers".
 var (
 	enchantSlotAskRE = regexp.MustCompile(`(?i)\benchant(?:s|ing|ed|ments?)?\b`)
-	enchantSlotCtxRE = regexp.MustCompile(`(?i)\b(?:slots?|go(?:es)? on|put on|goes? onto|fits?|work(?:s)? on|which (?:piece|pieces|gear|items?)|what (?:piece|pieces|gear|items?)|which enchants?|what enchants?|enchants? (?:are there|exist|do i have)|can i (?:enchant|put)|(?:which|what) (?:enchant\w* )?formulas?|enchants? (?:for|on)|formulas? (?:for|are for))\b|\b(?:which|what)\s+(?:\w+\s+){1,2}enchants\b|\benchants\b[^.?!]{0,30}\b(?:available|can i (?:make|do|learn|craft|use|put)|(?:does|do) an? enchanter learn|do i learn)\b`)
+	enchantSlotCtxRE = regexp.MustCompile(`(?i)\b(?:slots?|go(?:es)? on|put on|goes? onto|fits?|work(?:s)? on|which (?:piece|pieces|gear|items?)|what (?:piece|pieces|gear|items?)|which enchants?|what enchants?|enchants? (?:are there|exist|do i have)|can i (?:enchant|put)|(?:which|what) (?:enchant\w* )?formulas?|enchants? (?:for|on)|formulas? (?:for|are for))\b|\benchant(?:ing)? (?:my|the|a|an|this|that|your|his|her|their)\b|\b(?:best|good|better|top|great|recommended|worth)\s+(?:\w+\s+){0,2}enchants?\b|\b(?:which|what)\s+(?:\w+\s+){1,2}enchants\b|\benchants\b[^.?!]{0,30}\b(?:available|can i (?:make|do|learn|craft|use|put)|(?:does|do) an? enchanter learn|do i learn)\b`)
 	// enchantNotRE is a disenchant question, a question of levelling the profession (its skill, trainer or rod, "levelling enchanting"): no list of the formulas of a slot.
 	enchantNotRE = regexp.MustCompile(`(?i)\b(?:disenchant\w*|enchanting (?:skill|trainer|rod|levelling|leveling)|level(?:l)?ing (?:up )?(?:my |the |your )?enchanting)\b`)
 	// enchantSlotsAsk is a question of which slots can be enchanted, asked with no slot named; enchantPluralAsk is a question of which enchants there are, asked with no slot named.
