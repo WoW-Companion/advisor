@@ -44,6 +44,7 @@ type Way struct {
 	Item    string  `json:"item,omitempty" jsonschema:"the recipe item, for a vendor, drop or quest"`
 	Price   string  `json:"price,omitempty"`
 	Seen    bool    `json:"seen_by_you,omitempty" jsonschema:"the player saw this trainer or vendor in game: it comes before the dataset"`
+	Guide   bool    `json:"from_guide,omitempty" jsonschema:"the wow-professions guide names this vendor and town; the dataset has no place or map position for it"`
 	Line    string  `json:"line"`
 
 	req   int // the skill the trainer's own window gated the offer on; 0 when none
@@ -459,6 +460,33 @@ func (f *finder) vendorWays(item int64, name string) []Way {
 	return out
 }
 
+// guideVendorWays lists the vendors the wow-professions guide names for a recipe the dataset's own vendor and drop rows place nowhere (the
+// guide's step in profession_routes holds the vendor's name and town, with no map position), for the character's side: a town of the other
+// faction's home leaves its vendor out. Nothing for a recipe the guide does not route or sends to a trainer.
+func (f *finder) guideVendorWays(spell int64, item string) []Way {
+	var out []Way
+	seen := map[string]bool{}
+	for _, r := range rows(f.ds, "profession_routes", "recipe_spell_id", spell) {
+		list, _ := r["learned_by"].([]any)
+		for _, v := range list {
+			entry, _ := v.(string)
+			name, zone := strings.TrimSpace(entry), ""
+			if i := strings.LastIndex(entry, " ("); i > 0 && strings.HasSuffix(entry, ")") {
+				name, zone = strings.TrimSpace(entry[:i]), strings.TrimSpace(entry[i+2:len(entry)-1])
+			}
+			if name == "" || seen[entry] {
+				continue
+			}
+			seen[entry] = true
+			if side := gather.SideOfZone(zone); side != "" && !factionOK(side, f.c.Faction) {
+				continue
+			}
+			out = append(out, Way{Kind: Vendor, Name: name, Item: item, Zone: zone, Guide: true})
+		}
+	}
+	return out
+}
+
 func (f *finder) lootWays(item int64, name string) []Way {
 	var out []Way
 	for _, l := range rows(f.ds, "loot_sources", "item_id", item) {
@@ -488,6 +516,9 @@ func line(w Way) string {
 	q := ""
 	if w.Questie {
 		q = " (from your Questie database)"
+	}
+	if w.Guide {
+		q = " (named by the wow-professions guide; the game data has no position for it)"
 	}
 	if w.Seen {
 		q = " (" + character.SeenByYou + ")"
@@ -615,6 +646,9 @@ func Recipe(c character.Character, ds store.DataStore, qx *questie.Index, r stor
 				ways = append(ways, f.lootWays(id, name)...)
 			}
 		}
+	}
+	if len(ways) == 0 && (from == "item" || from == "both") {
+		ways = f.guideVendorWays(spell, res.item)
 	}
 	sortWays(ways)
 	if len(ways) > MaxWays {
