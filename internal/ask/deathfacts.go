@@ -144,8 +144,8 @@ func entranceLine(ds store.DataStore, text string) (name, line string) {
 			continue
 		}
 		zone, _ := r["entrance_zone_name"].(string)
-		if zone == "" {
-			continue
+		if zone == "" || store.EntranceUnverified(r) {
+			continue // an unverified zone is a guess, never worded as where the dungeon is
 		}
 		return name, fmt.Sprintf("its entrance is in %s (level %d-%d, %d players)", zone, numOf(r["min_level"]), numOf(r["max_level"]), dungeons.PartySize(name, r["instance_type"] == "raid", int(numOf(r["max_players"]))))
 	}

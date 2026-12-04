@@ -5,6 +5,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/WoW-Companion/advisor/internal/dungeons"
 	"github.com/WoW-Companion/advisor/internal/provider"
 )
 
@@ -48,16 +49,29 @@ var webMissRE = []*regexp.Regexp{
 	regexp.MustCompile(`(?i)\b(is|are)\b.*\b(in|on)\b.*\b(wow )?forever\b`),
 }
 
+// whereAsk is a question about where something is or how to get there (not about its bosses or loot).
+var whereAsk = regexp.MustCompile(`(?i)\bwhere\b|\b(?:entrance|located|location|find)\b|\bhow\b.*\b(?:get|go|reach|travel|run|fly|enter)\b|\b(?:directions?|route|way)\b.*\bto\b`)
+
+// verifiedEntrance is a dungeon fact with the entrance zone and its coordinates: Questie's "entrance in Stranglethorn Vale (41.5, 62.2)"
+// or the dataset's position line.
+var verifiedEntrance = regexp.MustCompile(`entrance in [^;)(]+ \(\d+\.\d, \d+\.\d\)|` + regexp.QuoteMeta(dungeons.EntrancePosition))
+
 // WebGap reports whether the facts cannot answer the question: a dataset gap or lookup (GuideLookup), or
 // something the data misses (webMissRE). A travel question the facts already routed is answered.
 func WebGap(text, facts string) bool {
 	if GuideLookup(text) {
 		return true
 	}
+	if strings.Contains(facts, dungeons.UnverifiedEntrance) && whereAsk.MatchString(text) {
+		return true // the data only guesses the dungeon's entrance: search, whatever route the facts hold
+	}
 	text = currentText(text)
 	for _, re := range webMissRE {
 		if re.MatchString(text) {
-			return !strings.Contains(facts, "Travel route (from the advisor's travel engine)")
+			if verifiedEntrance.MatchString(facts) {
+				return false // the dungeon's entrance zone and coordinates are verified: the facts answer where it is
+			}
+			return !strings.Contains(facts, "Travel route (from the advisor's travel engine)") || strings.Contains(facts, "cannot place the destination")
 		}
 	}
 	return false

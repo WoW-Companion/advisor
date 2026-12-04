@@ -73,6 +73,12 @@ type DungeonPick struct {
 	EntranceX, EntranceY float64
 	HasEntranceXY        bool
 	EntranceFromQuestie  bool
+	// WorldX and WorldY are the dataset's entrance position in game world units (entrance_x, entrance_y), not map percent.
+	WorldX, WorldY float64
+	HasWorldXY     bool
+	// EntranceGuess is the dataset's entrance zone when it is unverified (an observed zone with no coordinates):
+	// EntranceZone is then empty unless Questie names one, and the guess is worded only as "not confirmed".
+	EntranceGuess string
 	// Inside are the creatures that live in the dungeon, bosses first, when Questie knows them.
 	Inside []Inhabitant
 	// Curated is true when the level range is the advisor's typical range (level_source curated).
@@ -137,7 +143,11 @@ func pickOfType(row store.Row, qx *questie.Index, raids bool) (DungeonPick, bool
 		p.MaxPlayers = &n
 	}
 	p.EntranceZone, _ = row["entrance_zone_name"].(string)
-	if p.EntranceZone == "" && p.MaxPlayers == nil && qx.FindDungeon(int(p.MapID), p.Name) == nil {
+	p.WorldX, p.WorldY, p.HasWorldXY = store.EntranceXY(row)
+	if store.EntranceUnverified(row) {
+		p.EntranceGuess, p.EntranceZone = p.EntranceZone, ""
+	}
+	if p.EntranceZone == "" && p.EntranceGuess == "" && p.MaxPlayers == nil && qx.FindDungeon(int(p.MapID), p.Name) == nil {
 		return DungeonPick{}, false
 	}
 	src, _ := row["level_source"].(string)
