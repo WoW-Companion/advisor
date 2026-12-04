@@ -250,20 +250,17 @@ func allMasterFacts(f gear.WeaponSkillFacts, text string, ownClass bool) string 
 		}
 		var skills, levels []string
 		for i, id := range m.Skills {
-			if ownClass && !f.Learnable[id] {
-				continue // a master teaches the skills of every class; for the character's own class the list is the ones it can learn
-			}
 			s := f.Names[id]
 			if i < len(m.Cost) {
 				s += " (" + gear.CostText(m.Cost[i]) + ")"
+			}
+			if ownClass && !f.Learnable[id] {
+				s += " [the class cannot learn it]" // a master teaches the skills of every class: the ones the character's class cannot learn are marked
 			}
 			skills = append(skills, s)
 			if i < len(m.MinLevel) && m.MinLevel[i] > 1 {
 				levels = append(levels, fmt.Sprintf("%s from level %d", f.Names[id], m.MinLevel[i]))
 			}
-		}
-		if len(skills) == 0 {
-			continue
 		}
 		fmt.Fprintf(&b, "\n  - %s in %s: %s", m.Name, m.Where(), strings.Join(skills, ", "))
 		if len(levels) > 0 {
@@ -274,7 +271,7 @@ func allMasterFacts(f gear.WeaponSkillFacts, text string, ownClass bool) string 
 	if n == 0 {
 		return masterCityGap(f, city)
 	}
-	return "\n- Weapon Masters of the character's faction" + map[bool]string{true: " in " + city, false: ""}[city != ""] + " and what each teaches (a master teaches no skill the class cannot learn; never the class trainer):" + b.String()
+	return "\n- Weapon Masters of the character's faction" + map[bool]string{true: " in " + city, false: ""}[city != ""] + " and what each teaches (a skill marked [the class cannot learn it] is taught there to the classes that can learn it, not to this one; never the class trainer):" + b.String()
 }
 
 // masterCityGap is the line for a city the question names that has no Weapon Master of the character's faction (Stormwind, asked by a Horde character): where the faction's masters stand.

@@ -119,13 +119,13 @@ func ammoVendorAsk(text string) bool {
 var consumableGuideWord = regexp.MustCompile(`(?i)\b(?:flasks?|elixirs?|potions?|scrolls?|juju|zanza|oils?|(?:sharpening|weight) ?stones?|weightstones?)\b`)
 
 // consumableEffectGuide is true for a question of what a flask, elixir, potion, scroll or oil gives, whether it is worth using or which one to use: the data holds the item's level, binding and price and no effect
-// (ConsumableFacts says so), and a guide page holds the effect. Where one is bought or how it is made, a pet's food and the potion cooldown line are other questions.
+// (ConsumableFacts says so), and a guide page holds the effect. Where one is bought or how it is made, a pet's food, the potion cooldown line and the potions an herb goes into ("which potions use Briarthorn") are other questions.
 func consumableEffectGuide(text string) bool {
 	t := currentText(text)
 	if tierHealAsk.MatchString(t) || tierManaAsk.MatchString(t) || consumableLevelOrPrice.MatchString(t) {
 		return false // the potion tier line orders healing and mana potions by level, and a level or price is the item row's
 	}
-	return consumableGuideWord.MatchString(t) && consumableEffectAsk.MatchString(t) && !raidConsumableNot.MatchString(t) && !consumablePetFood.MatchString(t) && !consumableLevelling.MatchString(t) && !potionAsk.MatchString(t)
+	return consumableGuideWord.MatchString(t) && consumableEffectAsk.MatchString(t) && !gatherNames.MatchString(t) && !raidConsumableNot.MatchString(t) && !consumablePetFood.MatchString(t) && !consumableLevelling.MatchString(t) && !potionAsk.MatchString(t)
 }
 
 // consumableLevelOrPrice asks the level, the requirement, the binding or the price of a consumable, which its item row holds.

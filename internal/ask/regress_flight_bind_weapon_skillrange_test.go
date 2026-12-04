@@ -48,17 +48,20 @@ func TestSkillColorFactsSkillRangeWordings(t *testing.T) {
 	}
 }
 
-// TestWeaponFactsMasterListIsTheClassSkills: the Weapon Masters of a city, asked with no skill named, teach to the character only the skills its class can learn; a question about another class keeps that class's skills.
-func TestWeaponFactsMasterListIsTheClassSkills(t *testing.T) {
+// TestWeaponFactsMasterListMarksOtherClassSkills: the Weapon Masters of a city, asked with no skill named, are listed with each skill the character's class cannot learn marked; a question about another class marks none.
+func TestWeaponFactsMasterListMarksOtherClassSkills(t *testing.T) {
 	c := weaponPriest()
 	c.SkillsCaptured, c.Skills = false, nil
 	got := WeaponFacts(c, weaponDS(t), "Which weapon master do I visit in Undercity?")
-	if !strings.Contains(got, "Archibald in Undercity, War Quarter: Daggers (10s)") || strings.Contains(got, "Polearms") {
-		t.Errorf("a priest's list of the Undercity master holds a skill it cannot learn, or lost one it can:\n%s", got)
+	if !strings.Contains(got, "Archibald in Undercity, War Quarter: Daggers (10s), Polearms (10s) [the class cannot learn it]") {
+		t.Errorf("a priest's list of the Undercity master does not mark the skill it cannot learn:\n%s", got)
+	}
+	if strings.Contains(got, "a master teaches no skill the class cannot learn") {
+		t.Errorf("the list claims a master teaches no skill the class cannot learn:\n%s", got)
 	}
 	got = WeaponFacts(c, weaponDS(t), "Which weapon master in Undercity do rogues visit?")
-	if !strings.Contains(got, "Polearms (10s)") {
-		t.Errorf("a question about another class lost that class's skills:\n%s", got)
+	if !strings.Contains(got, "Polearms (10s)") || strings.Contains(got, "Polearms (10s) [the class cannot learn it]") {
+		t.Errorf("a question about another class marked that class's skills:\n%s", got)
 	}
 }
 
@@ -99,5 +102,15 @@ func TestLimitFactsFlightBindSkillRiseWordings(t *testing.T) {
 		if f := LimitFacts(tc.q); strings.Contains(f, tc.mark) {
 			t.Errorf("LimitFacts(%q) wrongly has %q:\n%s", tc.q, tc.mark, f)
 		}
+	}
+}
+
+// TestConsumableEffectGuideIsNoHerbQuestion: the potions an herb goes into are a recipe question, no guide page for what a potion gives; a potion asked for its effect keeps it.
+func TestConsumableEffectGuideIsNoHerbQuestion(t *testing.T) {
+	if consumableEffectGuide("Which potions use Briarthorn?") {
+		t.Error("an herb's potions were taken for a question of what a potion gives")
+	}
+	if !consumableEffectGuide("Which potions are best for a mage raid?") {
+		t.Error("a potion asked for its worth lost its guide page")
 	}
 }
