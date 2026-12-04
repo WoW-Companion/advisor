@@ -40,7 +40,34 @@ var (
 	poisonRankAsk    = regexp.MustCompile(`(?i)\branks?\b|\bversions?\b`)
 	poisonFamilyName = regexp.MustCompile(`(?i)\b(instant|deadly|wound|crippling|mind[- ]?numbing|anesthetic)\s+poisons?\b`)
 	poisonCureWord   = regexp.MustCompile(`(?i)\b(?:anti-?venoms?|bandages?|bandaging|cures?|cleanse|antidote)\b`)
+
+	// elixirListAsk and gadgetListAsk ask for the elixirs of Alchemy or the gadgets of Engineering a skill reaches, with no recipe named: "which elixirs can I make at alchemy skill 1", "what engineering gadget can
+	// I make at skill 100". skillCeiling is the skill the question gives.
+	elixirListAsk   = regexp.MustCompile(`(?i)\b(?:which|what|list|all)\b.{0,50}\belixirs\b|\belixirs\b.{0,50}\b(?:are there|can i|could i|available|list|teach\w*|learn\w*|make|craft\w*)\b|\b(?:which|what)\s+(?:alchemy\s+)?elixir\s+(?:do|can|does|should|is|are|will)\b`)
+	gadgetListAsk   = regexp.MustCompile(`(?i)\b(?:which|what|list|all)\b.{0,40}\b(?:gadgets?|gizmos?|engineering (?:recipes?|devices?|items?))\b|\b(?:gadgets?|gizmos?|engineering (?:recipes?|devices?|items?))\b.{0,40}\b(?:are there|can i|could i|do i|available|list|teach\w*|learn\w*|make|craft\w*|unlock\w*)\b`)
+	alchemyWord     = regexp.MustCompile(`(?i)\balchem\w*\b`)
+	engineeringWord = regexp.MustCompile(`(?i)\bengineer\w*\b`)
+	skillCeiling    = regexp.MustCompile(`(?i)\b(?:skill|at|with)\s+(?:of\s+)?(\d{1,3})\b|\b(\d{1,3})\s+(?:skill|alchemy|engineering)\b`)
 )
+
+// skillGiven is the skill a question names ("at skill 100", "at 200 alchemy"), 0 when it names none.
+func skillGiven(t string) int64 {
+	m := skillCeiling.FindStringSubmatch(t)
+	if m == nil {
+		return 0
+	}
+	n, _ := strconv.ParseInt(m[1]+m[2], 10, 64)
+	return n
+}
+
+// elixirSkillList and gadgetSkillList are true for a list of the elixirs or gadgets a skill reaches.
+func elixirSkillList(t string) bool {
+	return skillGiven(t) > 0 && elixirListAsk.MatchString(t) && alchemyWord.MatchString(t)
+}
+
+func gadgetSkillList(t string) bool {
+	return skillGiven(t) > 0 && gadgetListAsk.MatchString(t) && engineeringWord.MatchString(t)
+}
 
 // poisonRanksFamily is the family a question about a poison's ranks names, in the recipe rows' spelling lower-cased ("deadly poison", "mind-numbing poison"), or "".
 func poisonRanksFamily(t string) string {
@@ -61,17 +88,21 @@ func craftListAsk(text string) bool {
 		return false
 	}
 	return transmuteListAsk.MatchString(text) || bagListAsk.MatchString(text) && len(professionsNamed(" "+spokenForm(text)+" ")) > 0 || enchantSlotAsk(text) || kitMakerAsk.MatchString(text) ||
-		smeltListAsk.MatchString(text) || gearListAsk.MatchString(text) && engineerWord.MatchString(text) || poisonListAsk.MatchString(text) || poisonRanksFamily(strings.ToLower(text)) != ""
+		smeltListAsk.MatchString(text) || gearListAsk.MatchString(text) && engineerWord.MatchString(text) || elixirSkillList(text) || gadgetSkillList(text) || poisonListAsk.MatchString(text) || poisonRanksFamily(strings.ToLower(text)) != ""
 }
 
-// maxListed is how many recipes a list line names.
-const maxListed = 40
+// maxListed is how many recipes a list line names; maxCeilingListed is how many of the recipes a skill reaches, the highest first dropped last.
+const (
+	maxListed        = 40
+	maxCeilingListed = 12
+)
 
 // craftListLines are the lists a question asks for with no recipe named: every Alchemy transmute with its learn skill, the bag, quiver, ammo pouch and satchel recipes of the profession the question
 // names, every Mining smelt, an engineer's goggles and helmets or bombs, and the Poisons recipes (a poison's ranks when the question names one), each with its learn skill, from the recipe rows. A
 // learn skill the data calls an estimate is starred and the line says so. The rows hold no bag size, so a list gives none.
 func craftListLines(ds store.DataStore, t string) []string {
 	var lines []string
+	var ceiling int64 // the skill a list reaches: only the recipes learned at or below it
 	list := func(title, prof string, match func(string) bool) {
 		recs, err := ds.Filter("recipes", store.Range{Column: "skill_line_name", Min: prof, Max: prof})
 		if err != nil {
@@ -84,7 +115,7 @@ func craftListLines(ds store.DataStore, t string) []string {
 		}
 		var rs []rec
 		for _, r := range recs {
-			if n := str(r["name"]); match(n) {
+			if n := str(r["name"]); match(n) && (ceiling == 0 || numOf(r["learn_skill"]) <= ceiling) {
 				rs = append(rs, rec{n, numOf(r["learn_skill"]), str(r["learn_skill_source"]) == "estimate"})
 			}
 		}
@@ -97,6 +128,10 @@ func craftListLines(ds store.DataStore, t string) []string {
 			}
 			return rs[i].name < rs[j].name
 		})
+		if ceiling > 0 && len(rs) > maxCeilingListed {
+			title += fmt.Sprintf(" (the %d closest to it of %d)", maxCeilingListed, len(rs))
+			rs = rs[len(rs)-maxCeilingListed:]
+		}
 		var parts []string
 		estimates := false
 		for i, r := range rs {
@@ -133,6 +168,16 @@ func craftListLines(ds store.DataStore, t string) []string {
 				list(prof+" quivers and ammo pouches", prof, func(n string) bool { return quiverRecipe.MatchString(n) })
 			}
 		}
+	}
+	if elixirSkillList(t) {
+		ceiling = skillGiven(t)
+		list(fmt.Sprintf("Alchemy elixirs learned at skill %d or lower", ceiling), "Alchemy", func(n string) bool { return strings.Contains(n, "Elixir") })
+		ceiling = 0
+	}
+	if gadgetSkillList(t) {
+		ceiling = skillGiven(t)
+		list(fmt.Sprintf("Engineering recipes (gadgets, devices, parts and explosives) learned at skill %d or lower", ceiling), "Engineering", func(string) bool { return true })
+		ceiling = 0
 	}
 	if slot := enchantSlotList(t); slot != "" {
 		enchantSlotLine(ds, slot, askedSkill(t), &lines)
@@ -638,7 +683,7 @@ func sameName(rows []store.Row, name, prof string) int {
 // kitMakerAsk is a question that asks which profession makes an armor kit, a quiver or an ammo pouch, or lists the armor kits there are: "which profession makes quivers", "what armor kits does
 // leatherworking make", "list the armor kits".
 var (
-	kitMakerAsk  = regexp.MustCompile(`(?i)\b(?:which|what|who)\b.{0,40}\b(?:professions?|trades?|makes?|crafts?|creates?|sews?)\b.{0,40}\b(?:quivers?|ammo pouch(?:es)?|armou?r kits?)\b|\b(?:quivers?|ammo pouch(?:es)?|armou?r kits?)\b.{0,40}\b(?:made by|crafted by|which profession|what profession)\b|\b(?:which|what|list|all)\b.{0,30}\barmou?r kits?\b.{0,40}\b(?:there|are|make|can|craft\w*|skill|exist|available)\b|\b(?:list|all)\b.{0,20}\b(?:quivers|ammo pouch(?:es)?)\b`)
+	kitMakerAsk  = regexp.MustCompile(`(?i)\b(?:which|what|who)\b.{0,40}\b(?:professions?|trades?|makes?|crafts?|creates?|sews?)\b.{0,40}\b(?:quivers?|ammo pouch(?:es)?|armou?r kits?)\b|\b(?:quivers?|ammo pouch(?:es)?|armou?r kits?)\b.{0,40}\b(?:made by|crafted by|which profession|what profession)\b|\b(?:which|what|list|all)\b.{0,30}\barmou?r kits?\b.{0,40}\b(?:there|are|make|can|craft\w*|skill|exist|available)\b|\b(?:list|all)\b.{0,20}\b(?:quivers|ammo pouch(?:es)?)\b|\b(?:can|could|does|do|may)\b.{0,30}\b(?:tailors?|leatherworkers?|blacksmiths?|engineers?|enchanters?|alchemists?|tailoring|leatherworking|blacksmithing|engineering)\b.{0,25}\b(?:make|craft|create|sew)\b.{0,15}\barmou?r kits?\b|\bhow\b.{0,20}\b(?:make|craft|create)\b.{0,10}\barmou?r kits\b|\barmou?r kits\b.{0,30}\b(?:as an?|with|for an?)\s+(?:leatherworker|tailor|blacksmith|engineer|leatherworking)\b`)
 	kitName      = regexp.MustCompile(`(?i)\barmou?r kits?\b`)
 	quiverName   = regexp.MustCompile(`(?i)\bquivers?\b|\bammo pouch(?:es)?\b`)
 	quiverRecipe = regexp.MustCompile(`(?i)\bquiver\b|\bammo pouch\b`)
