@@ -57,15 +57,26 @@ func bszStore() store.DataStore {
 	return bszCache
 }
 
-// bszFacts is every facts line the advisor adds for a question of these kinds, in the order the ask path adds them, for a level 40 mage.
+// bszFacts is every facts line the advisor adds for a question of the craft kinds (armor kits, bags, gadgets, elixirs), in the order the ask path adds them, for a level 40 mage.
 func bszFacts(q string) string {
 	ds := bszStore()
 	lv := 40
 	ch := character.Character{Name: "Benchtest", Faction: "Alliance", Class: "MAGE", Level: &lv}
+	return bszJoin(ask.WeaponFacts(ch, ds, q), ask.ItemTooltipFacts(ds, q), ask.KitBagFacts(ds, q), ask.CraftedBagFacts(ds, q), ask.RecipeSkillFacts(ds, q), ask.SkillColorFacts(ds, q),
+		ask.MaterialUseFacts(ds, q), ask.ConsumableFacts(ds, q), ask.ConsumableTierFacts(ch, ds, q), ask.LimitFacts(q), ask.GuideGapFacts(q), ask.PlaceMissFacts(ds, nil, q))
+}
+
+// bszLightFacts is the lines for the battleground, summoning and disenchant questions: the ones that read no item or recipe name.
+func bszLightFacts(q string) string {
+	ds := bszStore()
+	lv := 40
+	ch := character.Character{Name: "Benchtest", Faction: "Alliance", Class: "MAGE", Level: &lv}
+	return bszJoin(ask.ItemTooltipFacts(ds, q), ask.DisenchantFacts(ds, q), ask.LimitFacts(q), ask.GuideGapFacts(q), ask.PlaceMissFacts(ds, nil, q), ask.SummonStoneFacts(ds, q), ask.SpellFacts(ch, ds, q), ask.EffectFacts(ch, ds, q))
+}
+
+func bszJoin(facts ...string) string {
 	var parts []string
-	for _, f := range []string{ask.WeaponFacts(ch, ds, q), ask.ItemTooltipFacts(ds, q), ask.KitBagFacts(ds, q), ask.CraftedBagFacts(ds, q), ask.DisenchantFacts(ds, q), ask.RecipeSkillFacts(ds, q), ask.SkillColorFacts(ds, q),
-		ask.MaterialUseFacts(ds, q), ask.ProfessionToolFacts(ds, q), ask.ConsumableFacts(ds, q), ask.ConsumableTierFacts(ch, ds, q), ask.LimitFacts(q), ask.GuideGapFacts(q), ask.PlaceMissFacts(ds, nil, q),
-		ask.SummonStoneFacts(ds, q), ask.SpellFacts(ch, ds, q), ask.EffectFacts(ch, ds, q)} {
+	for _, f := range facts {
 		if f != "" {
 			parts = append(parts, f)
 		}
@@ -78,12 +89,17 @@ func bszRun(t *testing.T, area, title string, cases []mxCase) {
 	mxRunWith(t, bszFacts, area, title, cases)
 }
 
+func bszRunLight(t *testing.T, area, title string, cases []mxCase) {
+	t.Helper()
+	mxRunWith(t, bszLightFacts, area, title, cases)
+}
+
 // TestOfflineBenchmarkBattlegroundLevelQueueWordings: the level a battleground opens at, the bracket of a level and where to queue by faction, asked in words the earlier benchmarks did not use. The dataset holds no
 // battleground row, so the advisor says so, names no level, bracket or queue NPC from memory and points at the player's QuestieDB for the battlemaster and at a guide page.
 func TestOfflineBenchmarkBattlegroundLevelQueueWordings(t *testing.T) {
 	d := "the dataset holds no battleground entry level, bracket, team size or battlemaster row"
 	vend := "call find_vendor"
-	bszRun(t, "battleground-level-queue", "Offline battlegrounds: the opening level, the bracket and where each faction queues", []mxCase{
+	bszRunLight(t, "battleground-level-queue", "Offline battlegrounds: the opening level, the bracket and where each faction queues", []mxCase{
 		{q: "What level do I need to join Warsong Gulch?", want: []string{bszBG, "give no level or bracket from memory"}, guide: 1, game: "Warsong Gulch has an entry level on the Forever battleground guide", src: bszBGSrc, data: d},
 		{q: "Does Arathi Basin open at level 20?", want: []string{bszBG, "give no level or bracket from memory"}, guide: 1, game: "Arathi Basin has an entry level on the Forever battleground guide", src: bszBGSrc, data: d},
 		{q: "What's the level cap per bracket for Warsong Gulch?", want: []string{bszBG, "give no level or bracket from memory"}, guide: 1, game: "each bracket spans ten levels on the Forever battleground guide", src: bszBGSrc, data: d},
@@ -129,13 +145,13 @@ func TestOfflineBenchmarkMeetingStoneDungeonWordings(t *testing.T) {
 			game: fmt.Sprintf("%s: entrance in %s, level %d-%d (the instances row); the stone itself is on the Forever dungeon guide", c.dungeon, zone, lo, hi), src: bszStoneSrc, before: c.before,
 			data: "the dataset holds no summoning stone row or position"})
 	}
-	bszRun(t, "meeting-stone-dungeon", "Offline meeting stones: a dungeon's entrance from the instances row, no stone row", cases)
+	bszRunLight(t, "meeting-stone-dungeon", "Offline meeting stones: a dungeon's entrance from the instances row, no stone row", cases)
 }
 
 // TestOfflineBenchmarkMeetingStoneSummonWordings: who can summon, what a stone needs and how the warlock's own summon differs, asked in words the earlier benchmarks did not use.
 func TestOfflineBenchmarkMeetingStoneSummonWordings(t *testing.T) {
 	d := "the dataset holds no stone row, rule or number of players a stone needs"
-	bszRun(t, "meeting-stone-summon", "Offline meeting stones and summoning: who can summon, what it takes and the warlock's ritual", []mxCase{
+	bszRunLight(t, "meeting-stone-summon", "Offline meeting stones and summoning: who can summon, what it takes and the warlock's ritual", []mxCase{
 		{q: "Who can use a summoning stone?", want: []string{bszStone, "No dungeon is named"}, guide: 1, game: "any member of the group at the stone clicks it (the Forever dungeon guides)", src: bszStoneSrc, data: d},
 		{q: "How many people need to click the meeting stone to summon someone?", want: []string{bszStone}, guide: 1, game: "a number of players click the stone to summon one", src: bszStoneSrc, data: d},
 		{q: "Do both factions share a summoning stone?", want: []string{bszStone}, guide: 1, game: "a stone summons one's own group", src: bszStoneSrc, data: d},
@@ -183,7 +199,7 @@ func TestOfflineBenchmarkDisenchantSkillBandWordings(t *testing.T) {
 	skill := "the data holds no Enchanting skill needed"
 	d := "the dataset holds no Enchanting skill for a disenchant"
 	vision := bszBand(t, "armor", "uncommon", 40)
-	bszRun(t, "disenchant-skill-band", "Offline disenchanting: the Enchanting skill, the item level bands and the quality", []mxCase{
+	bszRunLight(t, "disenchant-skill-band", "Offline disenchanting: the Enchanting skill, the item level bands and the quality", []mxCase{
 		{q: "At what enchanting skill can I disenchant a level 30 green item?", want: []string{bszDE, skill}, guide: 1, game: "a disenchant asks an Enchanting skill by item level (the Forever Enchanting guide)", src: bszDESrc, data: d},
 		{q: "How high does my enchanting need to be to disenchant blues?", want: []string{bszDE, skill}, guide: 1, game: "a disenchant asks an Enchanting skill by item level (the Forever Enchanting guide)", src: bszDESrc, data: d},
 		{q: "What is the minimum enchanting skill to break down uncommon gear?", want: []string{bszDE, skill}, guide: 1, game: "a disenchant asks an Enchanting skill by item level (the Forever Enchanting guide)", src: bszDESrc, data: d, before: true},
@@ -364,7 +380,8 @@ func TestOfflineBenchmarkCraftRecipeGuideRoute(t *testing.T) {
 		bad := ""
 		kind, note := text(step["learned_from"]), text(step["notes"])
 		rank := ""
-		if m := bszRank.FindStringSubmatch(note); m != nil {
+		// The note is the rank the step's skill range needs: the recipe itself needs the rank only when its own learn skill is above the rank's floor.
+		if m := bszRank.FindStringSubmatch(note); m != nil && skill > map[string]int64{"Journeyman": 75, "Expert": 150, "Artisan": 225}[m[1]] {
 			rank = fmt.Sprintf("the %s rank, trained from character level %s", m[1], m[2])
 		}
 		switch {
