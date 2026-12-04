@@ -192,6 +192,9 @@ func Travel(c character.Character, qx *questie.Index, opt Options, from, to stri
 	src := &questieSource{qx: qx, opt: opt}
 	g := newGraph(c)
 	g.geo = opt.Geo.withLandmarks(qx)
+	if opt.OnFoot {
+		g.walkOnly()
+	}
 	var near *[2]float64
 	if out.From == "" && c.Location != nil && c.Location.X != nil && c.Location.Y != nil {
 		near = &[2]float64{*c.Location.X, *c.Location.Y}
@@ -216,18 +219,23 @@ func Travel(c character.Character, qx *questie.Index, opt Options, from, to stri
 		out.Notes = []string{"The advisor cannot place the destination '" + out.To + "'."}
 		return out
 	}
-	flights := flightPoints(c, src)
-	fms := flightMasterZones(c, qx)
+	flights, fms := flightPoints(c, src), flightMasterZones(c, qx)
+	if opt.OnFoot {
+		flights, fms = map[string][]flightPoint{}, nil
+	}
 
 	legs, minutes, ok := g.route(start, dest, flights)
 	if !ok {
 		out.Notes = []string{fmt.Sprintf("The travel graph does not join %s and %s.", start, dest)}
+		if opt.OnFoot {
+			out.Notes = []string{fmt.Sprintf("No way on foot joins %s and %s in the travel graph: a boat, zeppelin, tram or flight is the only way, so there is no walking time to give.", start, dest)}
+		}
 		return out
 	}
 	out.Found = true
 	var hearthLeg *TravelLeg
 	// The hearthstone, only when it is ready now and its bind is on a faster path.
-	if wait, usable := c.HearthWait(cmp.Or(opt.Now, derefInt64(c.CapturedAt))); usable && wait == 0 {
+	if wait, usable := c.HearthWait(cmp.Or(opt.Now, derefInt64(c.CapturedAt))); usable && wait == 0 && !opt.OnFoot {
 		if hz, ok := placeBind(g, src, c.Hearth); ok && !strings.EqualFold(hz, start) {
 			if hl, hm, ok := g.route(hz, dest, flights); ok && hearthMinutes+hm < minutes {
 				legs, minutes = hl, hearthMinutes+hm

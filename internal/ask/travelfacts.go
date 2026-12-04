@@ -14,11 +14,16 @@ import (
 
 // travelRouteAsk is a question about the way from one place to another: "how do I get to Badlands", "how do I go from
 // Orgrimmar to Badlands", "route from X to Y", "fastest way to Y".
-var travelRouteAsk = regexp.MustCompile(`(?i)\bhow (?:do|can|should|would|could) (?:i|we)\b.{0,20}\b(?:get|go|travel|ride|run|walk|fly|make my way|head)\b.{0,12}\b(?:to|from)\b|\bhow (?:to|do you) (?:get|go|travel)\b.{0,12}\b(?:to|from)\b|\b(?:route|path|way|directions?)\b.{0,12}\b(?:from|to)\b.{2,}|\b(?:fastest|quickest|best|shortest) (?:way|route|path)\b.{0,12}\bto\b|\bhow (?:far|long)\b.{0,30}\bfrom\b.{2,40}\bto\b`)
+var travelRouteAsk = regexp.MustCompile(`(?i)\bhow (?:do|can|should|would|could) (?:i|we)\b.{0,20}\b(?:get|go|travel|ride|run|walk|fly|make my way|head)\b.{0,12}\b(?:to|from)\b|\bhow (?:to|do you) (?:get|go|travel)\b.{0,12}\b(?:to|from)\b|\b(?:route|path|way|directions?)\b.{0,12}\b(?:from|to)\b.{2,}|\b(?:fastest|quickest|best|shortest) (?:way|route|path)\b.{0,12}\bto\b|\bhow (?:far|long)\b.{0,30}\bfrom\b.{2,40}\bto\b|\bhow (?:long|many (?:minutes|hours))\b[^.?!]{0,30}\b(?:walk|run|ride|travel|hike|get|go)\b[^.?!]{0,10}\b(?:to|from)\b[^.?!]{2,}|\bhow far\b[^.?!]{0,10}\bis\b[^.?!]{2,40}\bfrom\b[^.?!]{2,}|\b(?:walk(?:ing)?|run(?:ning)?|travel(?:ling)?|trip|ride|riding|on foot)\b[^.?!]{0,8}\b(?:times?|distance|duration)\b[^.?!]{0,15}\b(?:from|to|between)\b[^.?!]{2,}`)
+
+// onFootAsk is a travel question that asks for the way on foot: its time is the walking time, with no flight, boat, zeppelin, tram or hearthstone in it.
+var onFootAsk = regexp.MustCompile(`(?i)\bwalk(?:ing|s|ed)?\b|\bon foot\b|\bby foot\b|\bhik(?:e|es|ing)\b|\brun(?:ning)? (?:from|to)\b`)
 
 var (
 	travelFromTo = regexp.MustCompile(`(?i)\bfrom\s+(.+?)\s+to\s+(.+)$`)
 	travelTo     = regexp.MustCompile(`(?i)\b(?:get|go|travel|ride|run|walk|fly|way|route|path|directions?|head)\b[^.?!]{0,12}?\bto\s+(.+)$`)
+	travelToFrom = regexp.MustCompile(`(?i)^.*\bto\s+(.+?)\s+from\s+(.+)$`)
+	travelFarIs  = regexp.MustCompile(`(?i)\bhow far\s+is\s+(?:it\s+)?(?:the (?:way|walk|trip|run)\s+)?(?:to\s+)?(.+?)\s+from\s+(.+)$`)
 	travelTail   = regexp.MustCompile(`(?i)\s+(?:with|as|on|by|using|without|if|when|please|from here|at level|and then)\b.*$`)
 )
 
@@ -35,6 +40,14 @@ func travelEnds(text string) (from, to string) {
 	}
 	if m := travelFromTo.FindStringSubmatch(text); m != nil {
 		return clean(m[1]), clean(m[2])
+	}
+	if m := travelFarIs.FindStringSubmatch(text); m != nil {
+		return clean(m[2]), clean(m[1])
+	}
+	if m := travelToFrom.FindStringSubmatch(text); m != nil {
+		if f := clean(m[2]); !strings.EqualFold(f, "here") {
+			return f, clean(m[1])
+		}
 	}
 	if m := travelTo.FindStringSubmatch(text); m != nil {
 		return "", clean(m[1])
@@ -62,7 +75,7 @@ func travelRoute(c character.Character, qx *questie.Index, ds store.DataStore, t
 	if to == "" {
 		return r, false
 	}
-	return route.Travel(c, qx, route.Options{Now: time.Now().Unix(), Geo: route.GeoFrom(ds)}, from, to), true
+	return route.Travel(c, qx, route.Options{Now: time.Now().Unix(), Geo: route.GeoFrom(ds), OnFoot: onFootAsk.MatchString(text)}, from, to), true
 }
 
 // TravelRouteFacts is the route for a travel question, from the same travel graph the plan uses; "" for any other question or
@@ -73,6 +86,9 @@ func TravelRouteFacts(c character.Character, qx *questie.Index, ds store.DataSto
 		return ""
 	}
 	rule := travelRouteRule
+	if onFootAsk.MatchString(text) {
+		rule += " The question asks for the walk: give the walking time above, on foot with no flight, boat, zeppelin, tram or hearthstone, and say a flight, boat or tram is not part of it."
+	}
 	if len(r.WalkSteps()) > 0 {
 		rule += " " + travelListRule
 	}
