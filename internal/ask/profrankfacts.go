@@ -21,10 +21,10 @@ var rankOrder = []string{"Journeyman", "Expert", "Artisan", "Master"}
 var rankWord = regexp.MustCompile(`\b(apprentice|journeyman|expert|artisan|master)\b`)
 
 // rankGeneral is a question about the ranks or tiers of a profession as a whole.
-var rankGeneral = regexp.MustCompile(`\b(?:ranks?|tiers?)\b`)
+var rankGeneral = regexp.MustCompile(`\b(?:ranks?|tiers?|upgrad\w+|skill (?:levels?|caps?|limits?|ceilings?|brackets?|thresholds?)|how high|(?:highest|max(?:imum)?) (?:skill|level|rank)|cap(?:ped)? (?:at|is|of))\b`)
 
 // rankNeeds is a word that asks what a rank takes, as opposed to where it is taught or what a recipe needs.
-var rankNeeds = regexp.MustCompile(`\b(?:need|needs|needed|require|requires|required|requirements?|prerequisites?|level|skill|cost|costs|price|much|unlock|unlocks|reach|available|open|get|how|when|what)\b`)
+var rankNeeds = regexp.MustCompile(`\b(?:need|needs|needed|require|requires|required|requirements?|prerequisites?|level|skill|cost|costs|price|much|unlock|unlocks|reach|available|open|get|how|when|what|books?|manuals?)\b`)
 
 // professionsNamed are the professions a question names, in the order of trainerProfessions.
 func professionsNamed(t string) []string {
