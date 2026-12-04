@@ -54,7 +54,7 @@ func GuideLookup(text string) bool {
 		return true
 	}
 	text = currentText(text)
-	if levelRouteQuestion(text) || limitGuideQuestion(text) || DisenchantSkillAsked(text) || ResistanceGearAsked(text) || resistGuideAsk(text) || ammoVendorAsk(text) || gatherGuideQuestion(text) || summonQuestion(text) || summonPeopleAsk.MatchString(text) || worldBossAsk.MatchString(text) || raidLootAsked(text) || tierTokenAsked(text) || raidConsumableAsked(text) || repGuideAsk(text) || resurrectWhoAsk.MatchString(text) || effectGuideAsk(text) || xpGuideAsk(text) || statGuideAsk(text) || tabardGuideAsk.MatchString(text) || dungeonQuestNamedAsk.MatchString(text) && instanceWord.MatchString(text) {
+	if levelRouteQuestion(text) || limitGuideQuestion(text) || DisenchantSkillAsked(text) || ResistanceGearAsked(text) || resistGuideAsk(text) || ammoVendorAsk(text) || gatherGuideQuestion(text) || summonQuestion(text) || summonPeopleAsk.MatchString(text) || worldBossAsk.MatchString(text) || raidLootAsked(text) || tierTokenAsked(text) || raidConsumableAsked(text) || consumableEffectGuide(text) || enchantPickGuide(text) || repGuideAsk(text) || resurrectWhoAsk.MatchString(text) || effectGuideAsk(text) || xpGuideAsk(text) || statGuideAsk(text) || tabardGuideAsk.MatchString(text) || dungeonQuestNamedAsk.MatchString(text) && instanceWord.MatchString(text) {
 		return true
 	}
 	for _, re := range guideLookupRE {
@@ -113,4 +113,32 @@ var ammoVendorWords = regexp.MustCompile(`(?i)\b(?:vendors?|merchants?|sold|sell
 // ammoVendorAsk is true for a question about where to buy arrows, bullets or other ammunition.
 func ammoVendorAsk(text string) bool {
 	return ammoAsk.MatchString(text) && ammoVendorWords.MatchString(text)
+}
+
+// consumableGuideWord is a flask, elixir, potion, scroll, oil or stone: a consumable whose effect the data does not hold and a guide page does.
+var consumableGuideWord = regexp.MustCompile(`(?i)\b(?:flasks?|elixirs?|potions?|scrolls?|juju|zanza|oils?|(?:sharpening|weight) ?stones?|weightstones?)\b`)
+
+// consumableEffectGuide is true for a question of what a flask, elixir, potion, scroll or oil gives, whether it is worth using or which one to use: the data holds the item's level, binding and price and no effect
+// (ConsumableFacts says so), and a guide page holds the effect. Where one is bought or how it is made, a pet's food and the potion cooldown line are other questions.
+func consumableEffectGuide(text string) bool {
+	t := currentText(text)
+	if tierHealAsk.MatchString(t) || tierManaAsk.MatchString(t) || consumableLevelOrPrice.MatchString(t) {
+		return false // the potion tier line orders healing and mana potions by level, and a level or price is the item row's
+	}
+	return consumableGuideWord.MatchString(t) && consumableEffectAsk.MatchString(t) && !raidConsumableNot.MatchString(t) && !consumablePetFood.MatchString(t) && !consumableLevelling.MatchString(t) && !potionAsk.MatchString(t)
+}
+
+// consumableLevelOrPrice asks the level, the requirement, the binding or the price of a consumable, which its item row holds.
+var consumableLevelOrPrice = regexp.MustCompile(`(?i)\b(?:levels?|lvl|requires?|required|requirements?|bind\w*|bound|prices?|costs?)\b`)
+
+// enchantPickAsk is a question of which enchant is best or which to put on a slot or for a class: the data holds each Enchanting formula and no enchant effect or ranking (the enchants line says so), and a guide page ranks them.
+var enchantPickAsk = regexp.MustCompile(`(?i)\b(?:best|better|good|great|top|recommended|worth)\s+(?:\w+\s+){0,3}enchants?\b|\b(?:which|what)\s+(?:\w+\s+){0,3}enchants?\b[^.?!]{0,30}\b(?:should|to (?:use|get|put)|do i|for)\b|\bwhat should i enchant\b|\benchants?\b[^.?!]{0,20}\b(?:should i|to (?:use|get|put))\b`)
+
+// enchantPickNot is a question of an enchant formula (its skill, trainer, materials, cost or slot), which the recipe rows answer.
+var enchantPickNot = regexp.MustCompile(`(?i)\b(?:skill|formulas?|learn\w*|trainers?|materials?|reagents?|costs?|price|recipes?|rods?|slot is|which slot|what slot|disenchant\w*)\b`)
+
+// enchantPickGuide is true for a question of which enchant to use, so the model may read a guide page for what the data does not rank.
+func enchantPickGuide(text string) bool {
+	t := currentText(text)
+	return enchantPickAsk.MatchString(t) && !enchantPickNot.MatchString(t) && !gemBag.MatchString(t)
 }

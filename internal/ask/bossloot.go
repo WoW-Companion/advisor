@@ -115,6 +115,7 @@ func bossesNamed(ds store.DataStore, text string) (found []boss, anyLinked bool)
 
 // bossLootAsked is true for a question that asks what a boss, raid or dungeon gives: a loot word, which boss gives an item, or a kind of item asked where it comes from.
 func bossLootAsked(text string) bool {
+	text = weaponBuffWord.ReplaceAllString(text, " ") // "which weapon buff in raids" asks for a buff, no weapon drop
 	return bossLootWord.MatchString(text) || bossGiveAsk.MatchString(text) || bossKindWord.MatchString(text) && bossComeWord.MatchString(text)
 }
 

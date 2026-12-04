@@ -68,8 +68,11 @@ var statWords = regexp.MustCompile(`(?i)\b(stats?|strength|agility|stamina|intel
 
 // StatQuestion reports whether a question is about the character's stats (the stat check's subject).
 func StatQuestion(q Question) bool {
-	return q.Ref == "stats" || statWords.MatchString(statNot.ReplaceAllString(q.Text, " "))
+	return q.Ref == "stats" || statWords.MatchString(statNot.ReplaceAllString(q.Text, " ")) || statStackWhat.MatchString(currentText(q.Text))
 }
+
+// statStackWhat is a question of what a class or spec should stack, with no stat named: "what should a fury warrior stack first", "which should I stack". An item's stack size is asked with how many.
+var statStackWhat = regexp.MustCompile(`(?i)\b(?:what|which)\b[^.?!]{0,50}\bstack(?:ing)?\b(?: first| most| more| the most)?\s*[?.!]?\s*$`)
 
 // statNot are places, NPCs and spells whose names hold a stat word: the Valley of Strength and the Valley of Spirits of Orgrimmar, a spirit healer of a graveyard, a shaman's spirit wolves and the Spirit of Redemption are
 // no question about the character's stats.
