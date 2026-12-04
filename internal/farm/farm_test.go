@@ -218,3 +218,39 @@ func TestValueSaysWhatAVendorPaysAndGivesNoGoldPerHour(t *testing.T) {
 		t.Errorf("no dataset: %q", got)
 	}
 }
+
+type nodeRow struct {
+	NodeID   int32  `parquet:"node_id"`
+	Name     string `parquet:"name"`
+	Prof     string `parquet:"profession"`
+	Skill    *int16 `parquet:"skill_required,optional"`
+	ZoneName string `parquet:"zone_name"`
+	Reports  int32  `parquet:"reporters"`
+}
+
+// An ore or herb node is named, given its skill and its zones from gathering_nodes, the most reported zones first and a row with no skill (a localized row) left out.
+func TestNodeNamesSkillAndZones(t *testing.T) {
+	ds := store.New(store.ReaderSource{
+		"items":        table(t, []itemRow{{1, "Copper Ore"}}),
+		"loot_sources": table(t, []lootRow{{1, "object", 50, 10, 10}}),
+		"gathering_nodes": table(t, []nodeRow{
+			{50, "Copper Vein", "Mining", i16(1), "Durotar", 4}, {50, "Copper Vein", "Mining", i16(1), "The Barrens", 2}, {50, "Gisement de cuivre", "Mining", nil, "Mulgore", 9},
+			{50, "Copper Vein", "Mining", i16(1), "Tirisfal Glades", 3}, {50, "Copper Vein", "Mining", i16(1), "Westfall", 1}, {50, "Copper Vein", "Mining", i16(1), "Loch Modan", 1},
+			{50, "Copper Vein", "Mining", i16(1), "Ashenvale", 1}, {50, "Copper Vein", "Mining", i16(1), "Elwynn Forest", 1},
+		}),
+	})
+	got := Render("Copper Ore", Spots(at(10), ds, 1), false, 3)
+	want := "1. Copper Vein (object 50): needs Mining 1 skill, Durotar, Tirisfal Glades, The Barrens, Ashenvale, Elwynn Forest, and 2 more (from gathering_nodes), 80.0% of 10 loot windows"
+	if !strings.Contains(got, "Copper Vein (object 50): needs Mining 1 skill, Durotar, Tirisfal Glades, The Barrens,") || strings.Contains(got, "Mulgore") || !strings.Contains(got, "and 2 more (from gathering_nodes)") {
+		t.Errorf("node line = %q, want like %q", got, want)
+	}
+}
+
+// With no creature or object to list, the answer says skinning, disenchanting and prospecting are not in the data, whether the item is crafted or not.
+func TestNoSpotSaysYieldsAreMissing(t *testing.T) {
+	for _, crafted := range []bool{false, true} {
+		if got := Render("X", nil, crafted, 5); !strings.Contains(got, "no skinning, disenchanting or prospecting yields") {
+			t.Errorf("crafted %v: %q", crafted, got)
+		}
+	}
+}

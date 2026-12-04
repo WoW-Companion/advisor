@@ -599,3 +599,30 @@ func TestNamedQuestFactsDungeonQuests(t *testing.T) {
 		t.Errorf("NamedQuestFacts = %q, want the quest's row with its tag and level", got)
 	}
 }
+
+func TestLimitFactsVendorOrAuctionAndClassTrainingPrice(t *testing.T) {
+	for _, tc := range []struct{ q, want string }{
+		{"Should I vendor or auction my Linen Cloth?", "Auction House:"},
+		{"Vendor or auction for Silk Cloth?", "Auction House:"},
+		{"Should I vendor or AH my Mageweave Cloth?", "Auction House:"},
+		{"Do I sell Runecloth to a vendor or list it?", "Auction House:"},
+		{"Is Wool Cloth better at the AH or to a vendor?", "Auction House:"},
+		{"How much does it cost to learn Frostbolt Rank 3?", "Class trainer prices:"},
+		{"What is the total training cost from 1 to 20 for a mage?", "Class trainer prices:"},
+		{"How much will it cost to train everything up to level 40?", "Class trainer prices:"},
+		{"How much gold will my spells cost up to level 35?", "Class trainer prices:"},
+		{"Is a Runecloth Bag better than a Mageweave Bag?", "Bag and bank size:"},
+	} {
+		if got := LimitFacts(tc.q); !strings.Contains(got, tc.want) {
+			t.Errorf("LimitFacts(%q) = %q, want %q", tc.q, got, tc.want)
+		}
+	}
+	for _, q := range []string{"How much does Expert Enchanting cost to learn?", "How much does it cost to learn Polearms?", "How much gold do I need to learn riding at level 40?", "Should I vendor my gray items or keep them?"} {
+		got := LimitFacts(q)
+		for _, f := range []string{"Class trainer prices:", "Auction House:"} {
+			if strings.Contains(got, f) {
+				t.Errorf("LimitFacts(%q) holds %s", q, f)
+			}
+		}
+	}
+}

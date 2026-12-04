@@ -548,3 +548,33 @@ func TestPlayerInCapitalGetsThatCapitalsTrainerFirst(t *testing.T) {
 		t.Errorf("%v", wayNames(ws))
 	}
 }
+
+type pricedSpell struct {
+	Npc   int32 `parquet:"npc_id"`
+	Spell int32 `parquet:"spell_id"`
+	Skill int16 `parquet:"required_skill"`
+	Cost  int64 `parquet:"cost_copper"`
+}
+
+// A trainer's price for the recipe is the trainer_spells row's cost, the trainer's own first and the lowest any trainer showed for a trainer with none.
+func TestTrainerPriceIsTheRowsCost(t *testing.T) {
+	ds := store.New(store.ReaderSource{
+		"recipes": table(t, []recipeRow{{501, "Blacksmithing", "Bronze Hammer", 91, 90, "trainer"}}),
+		"trainers": table(t, []trainerRow{
+			{1, "Alliance Smith", "Blacksmithing", 12, "Elwynn Forest", fp(40), fp(60), "Alliance", 20, 3},
+			{3, "Far Alliance Smith", "Blacksmithing", 1537, "Ironforge", fp(50), fp(40), "Alliance", 30, 3},
+		}),
+		"trainer_spells": table(t, []pricedSpell{{1, 501, 90, 500}, {3, 501, 90, 0}}),
+		"npcs":           table(t, []npcRow{{1, "Alliance Smith", ""}}),
+		"items":          table(t, []itemRow{{91, "Bronze Hammer"}}),
+	})
+	res, err := Find(char("Alliance", "Elwynn Forest"), ds, nil, "Bronze Hammer")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"Learn it from Alliance Smith in Elwynn Forest (40, 60) for 5s", "Far Alliance Smith in Ironforge (50, 40) for 5s"} {
+		if !strings.Contains(res.Text, want) {
+			t.Errorf("lacks %q:\n%s", want, res.Text)
+		}
+	}
+}
