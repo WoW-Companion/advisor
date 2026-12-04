@@ -30,6 +30,10 @@ var (
 	spellRankSpoken = regexp.MustCompile(`(?i)\b(?:(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth)\s+rank|rank\s+(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve))\b`)
 )
 
+// spellNameRoman is a Roman numeral written straight after a spell's name, as the game's own tooltips write a rank: "Mind Blast IV", "Fireball VI". It is read only in capitals and
+// only after the spell's name (see spellRankAfter), so "Phase II" or "Tier X" is no rank.
+var spellNameRoman = regexp.MustCompile(`^\s+(XII|XI|X|IX|VIII|VII|VI|V|IV|III|II)\b`)
+
 var spellRankWords = map[string]int{"first": 1, "second": 2, "third": 3, "fourth": 4, "fifth": 5, "sixth": 6, "seventh": 7, "eighth": 8, "ninth": 9, "tenth": 10, "eleventh": 11, "twelfth": 12,
 	"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12,
 	"ii": 2, "iii": 3, "iv": 4, "v": 5, "vi": 6, "vii": 7, "viii": 8, "ix": 9, "x": 10, "xi": 11, "xii": 12}
@@ -50,6 +54,26 @@ func askedRank(text string) int {
 		return spellRankWords[strings.ToLower(m[1]+m[2])]
 	}
 	return 0
+}
+
+// spellRankAfter is the rank written as a Roman numeral straight after the spell's name in the question ("Mind Blast IV"), 0 when none. The name is matched in any case, the numeral in capitals.
+func spellRankAfter(text, name string) int {
+	low := strings.ToLower(text)
+	n := strings.ToLower(name)
+	if len(low) != len(text) {
+		return 0
+	}
+	for from := 0; ; {
+		i := strings.Index(low[from:], n)
+		if i < 0 {
+			return 0
+		}
+		end := from + i + len(n)
+		if m := spellNameRoman.FindStringSubmatch(text[end:]); m != nil {
+			return spellRankWords[strings.ToLower(m[1])]
+		}
+		from = end
+	}
 }
 
 // spellTopRank is a question for the highest rank: "the max rank", "the highest rank", "the last rank".
@@ -245,10 +269,18 @@ func talentOnlyLines(c character.Character, ds store.DataStore, text string, cla
 	return out
 }
 
+// firstTalentLevel is the level of a character's first talent point: none exists before it, whatever level class_spells lists a talent's spell at.
+const firstTalentLevel = 10
+
+const talentFloorNote = "no talent point exists before level 10 (the first comes at level 10, one more each level), so a talent cannot be had before level 10, and the data holds no talent tier to say how much later. Give no level below 10 for it."
+
 // untrainedLine is the line for a spell the dataset lists for the class that no class trainer teaches: a talent, a rune ability, or the passive or effect half of another spell.
 func untrainedLine(class string, u levelup.Untrained) string {
 	switch u.Kind {
 	case "talent":
+		if u.Level < firstTalentLevel {
+			return fmt.Sprintf("- %s (%s): a talent (talent_nodes), so a talent point buys it and no class trainer teaches it; class_spells lists it at level %d, but %s", u.Name, class, u.Level, talentFloorNote)
+		}
 		return fmt.Sprintf("- %s (%s): a talent (talent_nodes), so a talent point buys it and no class trainer teaches it; class_spells lists it at level %d, the lowest level it can be had at.", u.Name, class, u.Level)
 	case "rune":
 		return fmt.Sprintf("- %s (%s): a rune ability (class_spells lists it at level %d with a rune spell id), taught by a rune item, not by level or by a class trainer.", u.Name, class, u.Level)
@@ -344,6 +376,10 @@ func spellFamilyLines(c character.Character, ds store.DataStore, text string, cl
 		}
 		for _, u := range levelup.UntrainedSpells(ds, f.class, nil) {
 			if u.Kind == "talent" && f.has(u.Name) {
+				if u.Level < firstTalentLevel {
+					all = append(all, member{fmt.Sprintf("%s (a talent: a point buys it, no trainer teaches it; class_spells lists it at level %d, but %s)", u.Name, u.Level, strings.TrimSuffix(talentFloorNote, ".")), u.Level})
+					continue
+				}
 				all = append(all, member{fmt.Sprintf("%s (a talent: a point buys it, no trainer teaches it; the lowest level it can be had at is %d)", u.Name, u.Level), u.Level})
 			}
 		}
@@ -403,7 +439,9 @@ func levelLine(ds store.DataStore, class string, level int) string {
 			if r.Level != level {
 				continue
 			}
-			if a.Talent && r.Rank == a.Ranks[0].Rank {
+			if a.Talent && r.Rank == a.Ranks[0].Rank && r.Level < firstTalentLevel {
+				items = append(items, fmt.Sprintf("%s Rank %d (a talent: a point buys it, and %s)", a.Name, r.Rank, strings.TrimSuffix(talentFloorNote, ".")))
+			} else if a.Talent && r.Rank == a.Ranks[0].Rank {
 				items = append(items, fmt.Sprintf("%s Rank %d (a talent: a point buys it; the level is only the lowest it can be had at)", a.Name, r.Rank))
 			} else if r.Rank > 0 {
 				items = append(items, fmt.Sprintf("%s Rank %d", a.Name, r.Rank))
@@ -463,7 +501,15 @@ func spellLevelLines(c character.Character, ds store.DataStore, text string, cla
 				}
 				continue
 			}
-			lines = append(lines, abilityLine(ab[0], rank, top))
+			r := rank
+			if r == 0 {
+				r = spellRankAfter(text, n)
+			}
+			l := abilityLine(ab[0], r, top)
+			if r == 0 {
+				l += rankAtLevelNote(ab[0], text, c, top)
+			}
+			lines = append(lines, l)
 			shown++
 		}
 		for _, k := range none {
@@ -527,9 +573,60 @@ func abilityLine(a levelup.Ability, rank int, top bool) string {
 		l += " A class quest teaches it: " + a.Quest + "."
 	}
 	if a.Talent {
-		l += " It is also a talent (talent_nodes): a talent point buys its first rank, so Rank 1's level is the lowest it can be had at, not a trainer visit, and the trainer teaches the later ranks."
+		if a.Ranks[0].Level < firstTalentLevel {
+			l += " It is also a talent (talent_nodes): a talent point buys its first rank, not a trainer visit, and the trainer teaches the later ranks; Rank 1's class_spells level is " + strconv.Itoa(a.Ranks[0].Level) + ", but " + talentFloorNote
+		} else {
+			l += " It is also a talent (talent_nodes): a talent point buys its first rank, so Rank 1's level is the lowest it can be had at, not a trainer visit, and the trainer teaches the later ranks."
+		}
 	}
 	return l
+}
+
+// rankNowAsk is a question for the rank a character has, can learn or should use at a level: "which rank of Frostbolt do I have at level 25", "what rank should I be using", "when is the next
+// rank of Immolate".
+var rankNowAsk = regexp.MustCompile(`(?i)\b(?:which|what|best|highest|current|newest|latest|next)\b[^.?!]{0,25}\branks?\b|\branks?\b[^.?!]{0,30}\b(?:do i|can i|should i|am i|will i|have|use|using|learn|train)\b`)
+
+// rankLevelNamed is a level a question names for the rank it asks about: "at level 25", "by 30", "a level 12 mage".
+var rankLevelNamed = regexp.MustCompile(`(?i)\b(?:level|lvl)\s*(\d{1,2})\b|\b(?:at|by)\s+(\d{1,2})\b`)
+
+// rankAtLevelNote says which rank of the ability the class can have at a level and when the next one comes, from the ranks' own levels, so the model reads no list to find it. The level is the one the
+// question names, else the character's own; "" when the question asks for no rank, the level is unknown or the ability has no ranks.
+func rankAtLevelNote(a levelup.Ability, text string, c character.Character, top bool) string {
+	if !rankNowAsk.MatchString(text) && !top || len(a.Ranks) == 0 || a.Ranks[len(a.Ranks)-1].Rank == 0 {
+		return ""
+	}
+	lv := 0
+	if m := rankLevelNamed.FindStringSubmatch(text); m != nil {
+		lv, _ = strconv.Atoi(m[1] + m[2])
+	} else if top {
+		return "" // "the highest rank" with no level is the ability's top rank, not the one a level allows
+	} else if c.Level != nil {
+		lv = *c.Level
+	}
+	if lv <= 0 {
+		return ""
+	}
+	var have, next *levelup.RankLevel
+	for i := range a.Ranks {
+		if a.Ranks[i].Level <= lv {
+			have = &a.Ranks[i]
+		} else if next == nil {
+			next = &a.Ranks[i]
+		}
+	}
+	var b strings.Builder
+	switch {
+	case have == nil:
+		fmt.Fprintf(&b, " At level %d no rank is learnable yet.", lv)
+	default:
+		fmt.Fprintf(&b, " At level %d the highest rank learnable is Rank %d (level %d).", lv, have.Rank, have.Level)
+	}
+	if next != nil {
+		fmt.Fprintf(&b, " The next, Rank %d, comes at level %d.", next.Rank, next.Level)
+	} else {
+		b.WriteString(" No higher rank follows.")
+	}
+	return b.String()
 }
 
 func rankAt(a levelup.Ability, rank int) int {

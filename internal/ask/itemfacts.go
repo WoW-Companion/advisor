@@ -45,6 +45,9 @@ func ItemTooltipFacts(ds store.DataStore, text string) string {
 		if note := itemdata.RankGearNote(itemdata.RankFaction(hits[0].Name)); note != "" {
 			line += "; " + note
 		}
+		if isBagRow(row) {
+			line += bagNoSlots
+		}
 		lines = append(lines, line+sameNameNote(ds, row))
 	}
 	// A PvP rank piece or a mount named in plain words ("what level is Legionnaire's Mail Cinch", "is the Gray Kodo soulbound") gets its tooltip too: the honor and the riding lines say the data
@@ -54,7 +57,12 @@ func ItemTooltipFacts(ds store.DataStore, text string) string {
 			continue
 		}
 		row, err := ds.Get("items", id)
-		if err != nil || row == nil || itemdata.RankFaction(str(row["name"])) == "" && !plainMount(row, text) {
+		if err != nil || row == nil {
+			continue
+		}
+		name := str(row["name"])
+		bag := isBagRow(row)
+		if itemdata.RankFaction(name) == "" && !bag && !plainMount(row, text) {
 			continue
 		}
 		tip, ok := gear.ItemTooltip(row)
@@ -62,10 +70,13 @@ func ItemTooltipFacts(ds store.DataStore, text string) string {
 			continue
 		}
 		tip.VendorRows = vendorRowCount(ds, id)
-		name := str(row["name"])
 		line := "- " + name + ": " + tip.Text()
 		if note := itemdata.RankGearNote(itemdata.RankFaction(name)); note != "" {
 			line += "; " + note
+		}
+		if bag {
+			// A bag, quiver or ammo pouch named in plain words ("how much is the Linen Bag") gets its price and levels from its row; the row holds no slot count.
+			line += bagNoSlots
 		}
 		lines = append(lines, line+sameNameNote(ds, row))
 	}
@@ -78,6 +89,15 @@ func ItemTooltipFacts(ds store.DataStore, text string) string {
 // plainMount is true for a mount item (class 15, subclass 5) a question names in plain words, unless the question is a hunter's about a pet: a kodo or a ram named beside taming or feeding is no mount.
 func plainMount(row store.Row, text string) bool {
 	return num(row["class_id"]) == 15 && num(row["subclass_id"]) == 5 && !ridingPetWords.MatchString(text)
+}
+
+// bagNoSlots is the end of a bag's tooltip line: the row holds no slot count.
+const bagNoSlots = "; the data holds no slot count for this bag, so give none from memory"
+
+// isBagRow is an item row that is a container (items class 1) or a quiver or ammo pouch (class 11).
+func isBagRow(row store.Row) bool {
+	c := num(row["class_id"])
+	return c == 1 || c == 11
 }
 
 // sameNameNote says when the dataset holds other item rows of the row's name that need another level, as rank pieces do (the game kept an earlier and a later version of a piece under one name): the
