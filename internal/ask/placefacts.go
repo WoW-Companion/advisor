@@ -69,16 +69,27 @@ func TrainerWhereFacts(c character.Character, text string) string {
 }
 
 // summonAsk is a question about a dungeon's summoning stone (also called a meeting stone): where it stands, whether a dungeon has one, how to summon the party at the entrance.
-var summonAsk = regexp.MustCompile(`(?i)\b(?:summoning|meeting) (?:stones?|rituals?)\b|\bsummon\w*\b.{0,30}\b(?:friends?|guild\w*|party|group|members?|team|raid)\b.{0,30}\b(?:to|into|at|in|inside)\b.{0,40}\b(?:dungeons?|raids?|instances?|entrances?)\b|\bsummon\w*\b.{0,40}\b(?:party|group|friends?|members?|guild\w*|everyone|them|the rest)\b.{0,40}\b(?:dungeon|raid|instance|entrance|outside|stone)\b|\b(?:party|group|friends?|members?|everyone|them)\b.{0,30}\b(?:summon\w*)\b.{0,30}\b(?:dungeon|raid|instance|entrance|outside|stone)\b`)
+var summonAsk = regexp.MustCompile(`(?i)\b(?:summoning|meeting) (?:stones?|rituals?)\b|\bsummon\w*\b.{0,30}\b(?:friends?|guild\w*|party|group|members?|team|raid)\b.{0,30}\b(?:to|into|at|in|inside)\b.{0,40}\b(?:dungeons?|raids?|instances?|entrances?)\b|\bsummon\w*\b.{0,40}\b(?:party|group|friends?|members?|guild\w*|everyone|them|the rest)\b.{0,40}\b(?:dungeon|raid|instance|entrance|outside|stone)\b|\b(?:party|group|friends?|members?|everyone|them)\b.{0,30}\b(?:summon\w*)\b.{0,30}\b(?:dungeon|raid|instance|entrance|outside|stone)\b|\bstones?\b.{0,40}\bsummon\w*\b|\b(?:is there|are there|does|do|where(?:'s| is| are)?)\b.{0,30}\bstones?\b.{0,30}\b(?:outside|at|by|near|in|inside|for|of)\b.{0,30}\b(?:dungeons?|raids?|instances?|entrances?|` + instanceNames + `)\b`)
 
 // summonPeopleAsk is a question about summoning the party, a guild or friends; with a dungeon named it asks how to get them to the entrance.
 var summonPeopleAsk = regexp.MustCompile(`(?i)\bsummon\w*\b.{0,40}\b(?:friends?|guild\w*|party|group|members?|team|raid|everyone|them|someone|somebody|anyone|a player|other players|people|players)\b`)
 
+// stoneThing is a stone that is no summoning stone: a creature of a dungeon (the Stone Guard of Uldaman), a dish or an item. It is cut from a question before the stone words are looked for.
+var stoneThing = regexp.MustCompile(`(?i)\bstone (?:guards?|golems?|keepers?|elementals?|spirits?|watchers?|sentinels?|tablets?|skin|steward|rock|soup|ring|giants?|fiends?)\b`)
+
+// summonQuestion is true for a question about a summoning stone or about summoning people to a dungeon, with the stones that are no summoning stone cut from it first.
+func summonQuestion(text string) bool {
+	return summonAsk.MatchString(stoneThing.ReplaceAllString(text, " "))
+}
+
+// summonContext is a word that makes summoning people a question of the stone or the warlock's ritual with no dungeon named: an instance, a dungeon, a raid, an entrance, a stone or a warlock.
+var summonContext = regexp.MustCompile(`(?i)\b(?:dungeons?|raids?|instances?|entrances?|stones?|warlocks?|ritual)\b`)
+
 // SummonStoneFacts is the line for a question about a summoning stone: the dataset holds the dungeon and its entrance zone, level range and group size, and no stone row or position.
 func SummonStoneFacts(ds store.DataStore, text string) string {
 	name, line := entranceLine(ds, text)
-	if !summonAsk.MatchString(text) && !(summonPeopleAsk.MatchString(text) && name != "") {
-		return "" // a dungeon named beside summoning the party is the stone question too
+	if !summonQuestion(text) && !(summonPeopleAsk.MatchString(text) && (name != "" || summonContext.MatchString(text))) {
+		return "" // a dungeon named beside summoning the party is the stone question too, and so is summoning people to an instance, a raid or a stone, or a warlock's summon
 	}
 	var b strings.Builder
 	b.WriteString("Summoning stones (also called meeting stones): the game data holds no summoning stone row, no stone position and no list of which dungeons or raids have one. Say so; give no stone coordinates and do not promise a stone stands at an entrance. ")
