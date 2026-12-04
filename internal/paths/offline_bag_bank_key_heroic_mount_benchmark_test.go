@@ -226,7 +226,7 @@ func TestOfflineBenchmarkBagMountDatasetRows(t *testing.T) {
 	use := usabStore()
 	q := rowByName(t, use, "items", "Heavy Quiver")
 	facts := ask.AmmoBagFacts(use, "how many slots does the Heavy Quiver hold?")
-	good := strings.Contains(facts, fmt.Sprintf("the Heavy Quiver needs %d", num(q["required_level"]))) && strings.Contains(facts, "no slot count")
+	good := strings.Contains(facts, fmt.Sprintf("Heavy Quiver (needs level %d,", num(q["required_level"]))) && strings.Contains(facts, "no slot count")
 	out = append(out, benchRow{"Heavy Quiver: its level and its slots", fmt.Sprintf("needs %d to carry; no slot count", num(q["required_level"])), fmt.Sprintf("dataset items row %d: required_level %d, no slot column", num(q["id"]), num(q["required_level"])), bkBagSrc,
 		resultIf(good, "the quiver's level differs from the row, or a slot count was stated")})
 	finish(t, "bag-mount-dataset-rows", "Offline bags and mounts: what the dataset does hold", out)
