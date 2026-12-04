@@ -299,6 +299,9 @@ func MaterialUseFacts(ds store.DataStore, text string) string {
 	if spellRankLevelAsk.MatchString(text) && !craftWord.MatchString(text) {
 		return "" // the level of a spell's rank is the spell level line's, even when a recipe or a material has the spell's name (Corruption)
 	}
+	if (vendorPriceAsk.MatchString(text) || repairAsk.MatchString(text)) && !craftWord.MatchString(text) {
+		return "" // what a vendor pays or charges and what a repair costs are priced by the item row and the gold line, not a quantity of a material for a recipe ("how much ... for")
+	}
 	useAsk := materialUseAsk.MatchString(text) || craftCostAsk.MatchString(text)
 	enchantNamed := enchantGemAsk(text) || enchantShortAsk(text) // an enchant asked about by name has its recipe's line, whatever it is asked
 	byproduct := smeltByproductAsk.MatchString(text)
