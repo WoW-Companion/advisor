@@ -548,6 +548,7 @@ var limitTopics = []struct {
 		"Faction leaders: the game data marks no NPC as a faction or city leader (no title, ruler or leadership row) and holds no leader's position, level or reputation reward. Say so; name no leader, title or position from memory."},
 	{zoneTerritoryAsk,
 		zoneTerritoryFact},
+	{levelCapPrepAsk, levelCapPrepFact},
 	{duelAsk, duelFact},
 	{pvpFlagAsk, pvpFlagFact},
 	{worldPvPAsk, worldPvPFact},
@@ -941,11 +942,18 @@ var (
 		regexp.MustCompile(`(?i)\b(?:zones?|areas?)\b[^.?!]{0,30}\b(?:at|for|by|around)\b[^.?!]{0,6}\b\d{2}\b`),
 		regexp.MustCompile(`(?i)\b(?:levell?|lvl|lv)\.? ?\d{1,2} ?(?:to|-|–) ?\d{1,2}\b[^.?!]{0,15}\b(?:quests?|mobs?|zones?|areas?)\b`),
 		regexp.MustCompile(`(?i)\b(?:hardest|toughest|highest|lowest|easiest)\b[^.?!]{0,15}\b(?:zones?|areas?)\b|\b(?:zones?|areas?)\b[^.?!]{0,15}\b(?:hardest|toughest|highest|lowest|easiest)\b`),
+		// "I'm level 38, should I go to Tanaris or Feralas?" (the level first) and "best questing zone 45-50" (a range of levels, no "at").
+		regexp.MustCompile(`(?i)\b(?:levell?|lvl|lv)\.? ?\d{1,2}\b[^.?!]{0,30}\bshould (?:i|we) (?:go|head|move|travel|level|quest|grind|stay|continue)\b`),
+		regexp.MustCompile(`(?i)\b(?:best|good|great|top|ideal)\b[^.?!]{0,25}\b(?:zones?|areas?)\b[^.?!]{0,15}\b\d{2}\s?(?:-|–|to)\s?\d{2}\b`),
 	}
 	// zoneFitAsk asks whether a zone suits a level; it needs a zone in the question.
-	zoneFitAsk = regexp.MustCompile(`(?i)\b(?:is|are)\b[^.?!]{0,50}\b(?:good|ok|okay|fine|suitable|right|too (?:high|low|hard|easy)|worth)\b[^.?!]{0,25}\b(?:for|at)\b[^.?!]{0,25}\b(?:(?:levell?|lvl|lv)\.? ?\d{1,2}|(?:levell?ing|questing|grinding|farming)\b[^.?!]{0,6}\bat \d{1,2})\b|\b(?:is|are)\b[^.?!]{0,40}\b(?:for|meant for|made for|designed for|aimed at)\b[^.?!]{0,8}\b(?:levell?|lvl|lv)\.? ?\d{1,2}\b`)
+	zoneFitAsk = regexp.MustCompile(`(?i)\b(?:is|are)\b[^.?!]{0,50}\b(?:good|ok|okay|fine|suitable|right|too (?:high|low|hard|easy)|worth)\b[^.?!]{0,25}\b(?:for|at)\b[^.?!]{0,25}\b(?:(?:levell?|lvl|lv)\.? ?\d{1,2}|(?:levell?ing|questing|grinding|farming)\b[^.?!]{0,6}\bat \d{1,2})\b|\b(?:is|are)\b[^.?!]{0,40}\b(?:for|meant for|made for|designed for|aimed at)\b[^.?!]{0,8}\b(?:levell?|lvl|lv)\.? ?\d{1,2}\b|\b(?:is|are)\b[^.?!]{0,50}\bworth\b[^.?!]{0,15}\b(?:at|for)\b[^.?!]{0,6}\b\d{2}\b`)
 	// zoneAfterAsk asks which zone follows the one the player is leaving ("which zone comes after Elwynn Forest", "where do I go after Durotar"); it needs a zone in the question.
-	zoneAfterAsk = regexp.MustCompile(`(?i)\b(?:where|which|what)\b[^.?!]{0,50}\b(?:after|following|past|beyond|done with|finished with|outgrow\w*|leaving)\b|\bnext (?:zones?|areas?)\b|\bwhen\b[^.?!]{0,30}\b(?:leave|move on|outgrow\w*|move from|stop questing in)\b`)
+	// It also reads the hand-off asked the other way round ("I'm done with Hillsbrad Foothills, where next?", "after Redridge, which zone next?", "which zone follows Stonetalon Mountains?",
+	// "is it time to leave the Barrens at level 25?", "when should I start Silithus?").
+	zoneAfterAsk = regexp.MustCompile(`(?i)\b(?:where|which|what)\b[^.?!]{0,50}\b(?:after|following|past|beyond|done with|finished with|outgrow\w*|leaving)\b|\bnext (?:zones?|areas?)\b|\bwhen\b[^.?!]{0,30}\b(?:leave|move on|outgrow\w*|move from|stop questing in)\b|` +
+		`\b(?:after|following|done with|finished with|through with|done|finished)\b[^.?!]{0,50}\b(?:where|which|what)\b[^.?!]{0,30}\bnext\b|\b(?:zones?|areas?)\b[^.?!]{0,20}\b(?:follows?|comes? next)\b|\bhand-?offs?\b|` +
+		`\b(?:time|ready) to (?:leave|move on|move to|go to|head to|outgrow)\b|\bshould (?:i|we) (?:leave|move on|outgrow)\b|\bwhen\b[^.?!]{0,20}\b(?:should|do|can) (?:i|we)\b[^.?!]{0,10}\b(?:start|begin)\b`)
 	// zoneMobsAsk asks where creatures of a level are, which a zone's level answers.
 	zoneMobsAsk = regexp.MustCompile(`(?i)\b(?:where|which|what)\b[^.?!]{0,30}\b(?:levell?|lvl|lv)\.? ?\d{1,2}\s+(?:mobs?|monsters?|creatures?|enemies)\b`)
 	// zonesForLevel is "leveling zones for level 55-60": a zone word, then a level.
@@ -1070,6 +1078,9 @@ func LimitFacts(text string) string {
 		}
 		if tp.about != potionAsk {
 			q = potionStack.ReplaceAllString(q, " ")
+		}
+		if strings.HasPrefix(tp.fact, "Capital city services:") {
+			q = darkPortalWords.ReplaceAllString(q, " ") // the Dark Portal is no capital's portal row: the transport list names it
 		}
 		if tp.about == languageAsk && languageNot.MatchString(text) {
 			continue // the client's language, a translation or a programming language is no language of the game
