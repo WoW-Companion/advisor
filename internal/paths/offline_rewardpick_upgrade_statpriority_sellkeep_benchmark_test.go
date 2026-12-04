@@ -573,23 +573,29 @@ type skCase struct {
 	note               string
 }
 
-// TestOfflineBenchmarkSellOrKeepBags: where the bag review puts one item for a class: a grey item is vendor trash, ammunition is kept by the three classes that fire it and sold by the
+// sellOrKeepBags: where the bag review puts one item for a class: a grey item is vendor trash, ammunition is kept by the three classes that fire it and sold by the
 // others, gear a class cannot wear yet is kept until the level, gear it can never wear says it is no use to it, a bind on equip green says the Auction House, and what a quest or
 // recipe needs is never sold.
-func TestOfflineBenchmarkSellOrKeepBags(t *testing.T) {
+func TestOfflineBenchmarkSellOrKeepBagsAmmo(t *testing.T)  { sellOrKeepBags(t, "ammo", skCases[:4]) }
+func TestOfflineBenchmarkSellOrKeepBagsGearA(t *testing.T) { sellOrKeepBags(t, "gear-a", skCases[4:7]) }
+func TestOfflineBenchmarkSellOrKeepBagsGearB(t *testing.T) { sellOrKeepBags(t, "gear-b", skCases[7:]) }
+
+var skCases = []skCase{
+	{label: "a mage holding Crafted Heavy Shot", class: "MAGE", level: 30, item: 8068, group: inventory.Vendor, reason: "cannot use ammo", before: true},
+	{label: "a warrior holding Crafted Heavy Shot", class: "WARRIOR", level: 30, item: 8068, group: inventory.Keep, reason: "ammunition your class can fire", before: true},
+	{label: "a hunter with a gun holding arrow-less bullets", class: "HUNTER", level: 30, worn: map[string]int{"ranged": 4362}, item: 8068, group: inventory.Keep, reason: "ammunition your class can fire", before: true},
+	{label: "a rogue with a gun holding Crafted Light Shot", class: "ROGUE", level: 30, worn: map[string]int{"ranged": 4362}, item: 8067, group: inventory.Keep, reason: "ammunition your class can fire", before: true},
+	{label: "a priest holding Platemail Armor", class: "PRIEST", level: 30, item: 8094, group: inventory.Bank, reason: "no use to this character", before: true},
+	{label: "a level 30 warrior holding Platemail Armor (level 45)", class: "WARRIOR", level: 30, item: 8094, group: inventory.Keep, reason: "you can wear it from level 45", before: true},
+	{label: "a level 40 warrior holding Platemail Armor", class: "WARRIOR", level: 40, item: 8094, group: inventory.Keep, reason: "you can wear it from level 45", before: true},
+	{label: "a mage holding Dusky Leather Armor (bind on equip, level 30)", class: "MAGE", level: 30, item: 7374, group: inventory.Bank, reason: "Auction House", before: true},
+	{label: "a mage holding the soulbound Ribbed Breastplate", class: "MAGE", level: 30, item: 3750, group: inventory.Bank, reason: "sell it to a vendor", before: true},
+}
+
+func sellOrKeepBags(t *testing.T, part string, cases []skCase) {
 	ds := rpStore()
 	var out []benchRow
-	for _, tc := range []skCase{
-		{label: "a mage holding Crafted Heavy Shot", class: "MAGE", level: 30, item: 8068, group: inventory.Vendor, reason: "cannot use ammo", before: true},
-		{label: "a warrior holding Crafted Heavy Shot", class: "WARRIOR", level: 30, item: 8068, group: inventory.Keep, reason: "ammunition your class can fire", before: true},
-		{label: "a hunter with a gun holding arrow-less bullets", class: "HUNTER", level: 30, worn: map[string]int{"ranged": 4362}, item: 8068, group: inventory.Keep, reason: "ammunition your class can fire", before: true},
-		{label: "a rogue with a gun holding Crafted Light Shot", class: "ROGUE", level: 30, worn: map[string]int{"ranged": 4362}, item: 8067, group: inventory.Keep, reason: "ammunition your class can fire", before: true},
-		{label: "a priest holding Platemail Armor", class: "PRIEST", level: 30, item: 8094, group: inventory.Bank, reason: "no use to this character", before: true},
-		{label: "a level 30 warrior holding Platemail Armor (level 45)", class: "WARRIOR", level: 30, item: 8094, group: inventory.Keep, reason: "you can wear it from level 45", before: true},
-		{label: "a level 40 warrior holding Platemail Armor", class: "WARRIOR", level: 40, item: 8094, group: inventory.Keep, reason: "you can wear it from level 45", before: true},
-		{label: "a mage holding Dusky Leather Armor (bind on equip, level 30)", class: "MAGE", level: 30, item: 7374, group: inventory.Bank, reason: "Auction House", before: true},
-		{label: "a mage holding the soulbound Ribbed Breastplate", class: "MAGE", level: 30, item: 3750, group: inventory.Bank, reason: "sell it to a vendor", before: true},
-	} {
+	for _, tc := range cases {
 		c := rpChar(tc.class, "", "damage", tc.level, tc.worn)
 		c.Bags, c.BagsCaptured, c.BankCaptured = []character.ItemStack{{ItemID: tc.item, Count: 1}}, true, true
 		res := inventory.Review(c, ds)
@@ -608,5 +614,5 @@ func TestOfflineBenchmarkSellOrKeepBags(t *testing.T) {
 		ref := fmt.Sprintf("%s (class %d/%d, quality %d, bonding %d, required level %d, sells %d copper): %s, %s", text(row["name"]), num(row["class_id"]), num(row["subclass_id"]), num(row["quality"]), num(row["bonding"]), num(row["required_level"]), num(row["sell_price"]), tc.group, tc.reason)
 		out = append(out, prRow("Should I sell or keep "+text(row["name"])+"? "+tc.label, fmt.Sprintf("%s: %s", gotG, gotWhy), ref, rpKeepSrc, tc.before, bad))
 	}
-	finish(t, "sell-or-keep-bags", "Offline sell or keep: the bag review for ammunition, gear and grey items", out)
+	finish(t, "sell-or-keep-bags-"+part, "Offline sell or keep: the bag review for ammunition and gear ("+part+")", out)
 }
