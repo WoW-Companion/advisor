@@ -140,7 +140,7 @@ func TestOfflineBenchmarkGatherChainNodeSkill(t *testing.T) {
 		{"What skill does Silver Vein need?", "Silver Vein", "Mining", false},
 		{"How much mining for Iron Deposit?", "Iron Deposit", "Mining", true},
 		{"What herbalism skill do I need for Peacebloom?", "Peacebloom", "Herbalism", true},
-		{"At what herbalism skill do I pick Earthroot?", "Earthroot", "Herbalism", true},
+		{"At what herbalism skill do I pick Earthroot?", "Earthroot", "Herbalism", false},
 		{"What skill is needed for Briarthorn?", "Briarthorn", "Herbalism", false},
 	} {
 		cases = append(cases, ckCase{q: c.q, ref: gcRef(t, c.node), src: gcNodeSrc, facts: gcFacts(c.prof, 1), want: []string{gcLine(t, c.node)}, before: c.before})
@@ -377,7 +377,7 @@ func TestOfflineBenchmarkGatherChainSmeltOre(t *testing.T) {
 	iron, _ := gcSmelt(t, "Smelt Iron", false)
 	cases := []ckCase{
 		{q: "What ore for Silver Bar?", ref: "Smelt Silver makes Silver Bar from 1 Silver Ore", src: gcSmeltSrc, facts: gcFacts("Mining", 1), want: []string{"it is made by Mining recipe Smelt Silver", "from 1 Silver Ore"}, before: true},
-		{q: "Which ore do I need for Mithril Bar?", ref: "Smelt Mithril makes Mithril Bar from 1 Mithril Ore", src: gcSmeltSrc, facts: gcFacts("Mining", 1), want: []string{"it is made by Mining recipe Smelt Mithril", "from 1 Mithril Ore"}, before: true},
+		{q: "Which ore do I need for Mithril Bar?", ref: "Smelt Mithril makes Mithril Bar from 1 Mithril Ore", src: gcSmeltSrc, facts: gcFacts("Mining", 1), want: []string{"it is made by Mining recipe Smelt Mithril", "from 1 Mithril Ore"}},
 		{q: "Does smelting Iron give anything extra?", ref: "the Mining smelt rows make one item, the bar: " + strings.Join(iron, "; "), src: gcSmeltSrc, facts: gcFacts("Mining", 1),
 			want: []string{"Smelting byproducts:", "no second item, byproduct or chance of one for any smelt", "Smelt Iron makes Iron Bar from 1 Iron Ore"}, before: true},
 		{q: "Does smelting give a byproduct?", ref: "the Mining smelt rows make one item, the bar", src: gcSmeltSrc, facts: gcFacts("Mining", 1), want: []string{"Smelting byproducts:", "say it gives the bar only"}, before: true},
