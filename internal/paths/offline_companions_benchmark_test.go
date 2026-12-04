@@ -400,6 +400,10 @@ func TestOfflineBenchmarkCookingRecipeSources(t *testing.T) {
 		}
 		trainerRows := len(compRows(t, "trainer_spells", "spell_id", spell))
 		ok := true
+		guideOnly := len(res.Ways) > 0 // every way is a vendor the wow-professions guide names (profession_routes), none a row of the snapshot's own
+		for _, w := range res.Ways {
+			guideOnly = guideOnly && w.Guide
+		}
 		switch {
 		case need > 1 && src == "estimate":
 			ok = strings.Contains(res.Text, fmt.Sprintf("It needs about %s %d.", skillLine, need)) && res.Gate.Skill == int(need)
@@ -411,16 +415,19 @@ func TestOfflineBenchmarkCookingRecipeSources(t *testing.T) {
 		if from == "trainer" || from == "both" {
 			ok = ok && strings.HasPrefix(res.Text, "Ask "+wording.A(skillLine)+" trainer")
 		} else {
-			ok = ok && !strings.Contains(res.Text, "Ask "+wording.A(skillLine)+" trainer") && strings.Contains(res.Text, "recipe item")
-			if len(itemNames) > 0 {
-				found := false
-				for _, n := range itemNames {
-					found = found || strings.Contains(res.Text, n)
+			ok = ok && !strings.Contains(res.Text, "Ask "+wording.A(skillLine)+" trainer")
+			if !guideOnly {
+				ok = ok && strings.Contains(res.Text, "recipe item")
+				if len(itemNames) > 0 {
+					found := false
+					for _, n := range itemNames {
+						found = found || strings.Contains(res.Text, n)
+					}
+					ok = ok && found
 				}
-				ok = ok && found
 			}
 		}
-		ok = ok && len(res.Ways) == 0 // no trainer or vendor row of the snapshot is named
+		ok = ok && (len(res.Ways) == 0 || guideOnly) // no trainer or vendor row of the snapshot is named; the guide's vendor and town may be
 		ref := fmt.Sprintf("learned from %s; learn_skill %d (%s); %d trainer rows; recipe items %v, %d vendor rows", from, need, src, trainerRows, itemNames, vendRows)
 		out = append(out, benchRow{fmt.Sprintf("%s (%s): where the recipe is learned", tc.name, tc.faction), strings.ReplaceAll(strings.TrimSpace(res.Text), "\n", " "), ref, compCookSrc,
 			resultIf(ok, "the skill, the trainer or the recipe item the row says, or a place the dataset does not name")})

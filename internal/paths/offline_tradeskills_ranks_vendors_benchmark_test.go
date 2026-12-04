@@ -238,7 +238,11 @@ func recipeSources(t *testing.T, part string, cases []rvRecipe) {
 			}
 			bad = "a vendor or a recipe item for a trainer recipe"
 		case "item":
-			ok = !strings.Contains(res.Text, "Ask ") && (vendNamed > 0 && strings.Contains(res.Text, "Buy the recipe from") || vendNamed == 0 && strings.Contains(res.Text, "recipe item "+itemName))
+			guided := len(res.Ways) > 0 // every way is a vendor and town the wow-professions guide names (profession_routes), none a vendor row of the dataset
+			for _, w := range res.Ways {
+				guided = guided && w.Guide && w.Kind == learn.Vendor
+			}
+			ok = !strings.Contains(res.Text, "Ask ") && (vendNamed > 0 && strings.Contains(res.Text, "Buy the recipe from") || vendNamed == 0 && (strings.Contains(res.Text, "recipe item "+itemName) || guided && strings.Contains(res.Text, "Buy the recipe from")))
 			bad = "a trainer for an item recipe, or a vendor the dataset does not name"
 		}
 		ok = ok && res.Gate.Skill == int(need)

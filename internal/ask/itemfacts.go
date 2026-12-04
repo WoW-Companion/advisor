@@ -366,6 +366,16 @@ var raceClassAccessAsk = regexp.MustCompile(`(?i)\b(?:races?|tauren|taurens|orcs
 	`\b(?:can|may|could)\b.{0,12}\b(?:the )?(?:horde|alliance)\b.{0,25}\b(?:enter|visit|use|go (?:in|into|to)|walk|access|get into|ride)\b|\buse\b.{0,40}\bas an? (?:horde|alliance)\b|` +
 	`\bwhich faction\b.{0,30}\b(?:does|is|owns?|controls?|belong\w*|run)\b`)
 
+// recipeSideAsk is a question whether a race or a faction may learn, buy or use a recipe, pattern, plan, formula or schematic, or whether one is limited to a side: "can a Horde
+// player learn the Frostsaber Boots pattern", "is the Kodo Hide Bag pattern only for Horde", "is that recipe faction specific".
+var recipeSideAsk = regexp.MustCompile(`(?i)\b(?:can|could|may|does|do|is|are|will)\b[^.?!]{0,30}\b(?:horde|alliance|tauren|taurens|orcs?|trolls?|undead|forsaken|humans?|dwarf|dwarves|gnomes?|night ?elf|night ?elves|draenei|blood ?elf|blood ?elves)\b[^.?!]{0,40}\b(?:learn|buy|use|make|craft|get|obtain|purchase|have|access)\b[^.?!]{0,40}\b(?:patterns?|recipes?|plans|formulas?|schematics?)\b|` +
+	`\b(?:patterns?|recipes?|plans|formulas?|schematics?)\b[^.?!]{0,50}(?:\bonly (?:for|to|by|available to|usable by) (?:the )?(?:horde|alliance|tauren|taurens|orcs?|trolls?|undead|forsaken|humans?|dwarf|dwarves|gnomes?|night ?elf|night ?elves|draenei|blood ?elf|blood ?elves)\b|\b(?:horde|alliance)[- ]only\b)|` +
+	`\b(?:patterns?|recipes?|plans|formulas?|schematics?)\b[^.?!]{0,50}\b(?:faction|race|racial)[- ](?:specific|restricted|exclusive|locked|only)\b|\b(?:faction|race|racial)[- ](?:specific|restricted|exclusive|locked|only)\b[^.?!]{0,50}\b(?:patterns?|recipes?|plans|formulas?|schematics?)\b`)
+
+// recipeSideFact says the data holds no race or faction limit on an item or recipe.
+const recipeSideFact = "Race and faction limits on a recipe or pattern: the game data holds no race limit and no faction flag for an item, a recipe item or a recipe (an item row carries a class limit, not a race limit). " +
+	"Say so; name no race or faction restriction from memory. What the data does hold is the faction of the NPC that trains or sells it, so the where-to-learn answer lists only the trainers and vendors that serve the character's side."
+
 // classGearAsk is a weapon, armor, shield or dual wield word that makes "which classes can ..." a question about gear, and raceNameWord a race that makes it one about who may play a class.
 var (
 	classGearAsk = regexp.MustCompile(`(?i)\b(?:wear|wears|wield|wields|equip|equips|dual[- ]?wield\w*|shields?|plate|mail|leather|cloth|armou?r|weapons?|swords?|axes?|maces?|daggers?|bows?|guns?|crossbows?|staves|staffs?|wands?|polearms?|spears?|fist|thrown|two-?handers?|one-?handers?|relics?|librams?|idols?|totems?)\b`)
@@ -535,6 +545,7 @@ var limitTopics = []struct {
 	{transportSideAsk,
 		"Boats and zeppelins: the game data holds no boat, zeppelin, tram or airship row: no list of ports, no list of which ports a route joins and no faction that may ride one. Say so; name no port, route or faction from memory. What the advisor has is its own short hand-written list that words the route steps of a plan (the Horde zeppelins, the Alliance boats and the Ratchet to Booty Bay boat both sides share); the route step a plan shows is the answer to a route question."},
 	{raceClassAccessAsk, raceClassAccessFact},
+	{recipeSideAsk, recipeSideFact},
 	{ridingAsk, ridingFact},
 	{flightPathAsk,
 		"Flight paths: the game data holds no flight path, flight master or flight node row: no list of which nodes exist, where a flight master stands, which nodes link to which, or the order to discover them in. Say so; name no node, link, fare or order from memory. What the advisor does have is the flight masters the character opened (the capture) and a short hand-written list of the direct flights to each class trainer city." + serviceNPCPointer},

@@ -15,6 +15,9 @@ import (
 // itemFitAsk is a question whether a class can use, wear, carry or hold a linked [item]: "can a priest equip [Banded Buckler]", "which classes can use [Tenets of the Silver Hand]".
 var itemFitAsk = regexp.MustCompile(`(?i)\b(?:can|could|may|able|allowed|does|do|will|which|what|who)\b[^.?!]{0,50}\b(?:use|uses|wear|wears|equip\w*|carry|carries|hold|holds|wield\w*)\b`)
 
+// classLimitAsk is a question which class, or whether a named class, can use an item: the class words that name the asker.
+var classLimitAsk = regexp.MustCompile(`(?i)\b(?:class(?:es)?|warriors?|paladins?|hunters?|rogues?|priests?|shamans?|mages?|warlocks?|druids?)\b`)
+
 // ItemFitFacts says what kind of piece each linked [item] is when the question asks who can use it, for the kinds the class rules turn on: a wand (the Wands weapon skill), a shield (the classes that
 // carry one), a relic (the one class whose relic slot takes it), a trinket and an item held in the off hand (no armor type, so any class), with the class limit and level the item row holds.
 // "" for a question that is not about using a linked item, an item the dataset lacks, or a piece of no such kind.
@@ -23,6 +26,7 @@ func ItemFitFacts(ds store.DataStore, text string) string {
 		return ""
 	}
 	var lines []string
+	done := map[int64]bool{}
 	for _, m := range itemInBrackets.FindAllStringSubmatch(text, maxLootItems) {
 		name := strings.TrimSpace(m[1])
 		hits, _, err := names.Find(ds, names.Items, name, 1)
@@ -33,24 +37,42 @@ func ItemFitFacts(ds store.DataStore, text string) string {
 		if err != nil || row == nil {
 			continue
 		}
+		done[hits[0].ID] = true
 		kind := itemFitKind(ds, row)
 		rank := itemdata.RankGearNote(itemdata.RankFaction(hits[0].Name))
-		if kind == "" && rank == "" {
+		limited := gear.ClassRestricted(row)
+		if kind == "" && rank == "" && !limited {
 			continue
 		}
 		line := "- " + hits[0].Name + ": " + kind
-		if kind == "" {
+		switch {
+		case kind == "" && rank == "":
+			line = "- " + hits[0].Name + ": an item whose row limits it to " + gear.ClassList(row) + "; no other class may use it, whatever its armor type"
+			limited = false
+		case kind == "":
 			line = "- " + hits[0].Name + ": " + rank
-		} else if rank != "" {
+		case rank != "":
 			line += "; " + rank
 		}
-		if gear.ClassRestricted(row) {
+		if limited {
 			line += "; its row limits it to " + gear.ClassList(row)
 		}
 		if r := num(row["required_level"]); r > 0 {
 			line += fmt.Sprintf("; requires level %d", r)
 		}
 		lines = append(lines, line)
+	}
+	// An item named in plain words ("can a mage use the Felcloth Bag") is read for its class limit only: the kind of piece it is, its rank gear note
+	// and its level need the link.
+	if classLimitAsk.MatchString(text) {
+		for _, id := range itemsNamed(ds, text) {
+			if done[id] || len(lines) >= maxLootItems {
+				continue
+			}
+			if row, err := ds.Get("items", id); err == nil && row != nil && gear.ClassRestricted(row) {
+				lines = append(lines, "- "+str(row["name"])+": an item whose row limits it to "+gear.ClassList(row)+"; no other class may use it, whatever its armor type")
+			}
+		}
 	}
 	if len(lines) == 0 {
 		return ""

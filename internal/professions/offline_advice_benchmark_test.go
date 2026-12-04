@@ -498,13 +498,17 @@ func TestOfflineBenchmarkRecipeVendor(t *testing.T) {
 		named, rows := refVendors(ds, tc.item, tc.faction)
 		var got []string
 		ok := true
+		guided := len(res.Ways) > 0 // every way is a vendor and town the wow-professions guide names (profession_routes), none a vendor row of the dataset
 		for _, w := range res.Ways {
-			ok = ok && w.Kind == learn.Vendor && strings.Contains(strings.Join(named, "|"), w.Name)
+			ok = ok && w.Kind == learn.Vendor && (w.Guide || strings.Contains(strings.Join(named, "|"), w.Name))
+			guided = guided && w.Guide
 			got = append(got, w.Name)
 		}
 		ref := fmt.Sprintf("learned from %s; %d vendor rows, %d named", asText(itemRow["name"]), rows, len(named))
 		if len(named) > 0 {
 			ok = ok && len(got) > 0 && strings.Contains(res.Text, "Buy the recipe from")
+		} else if guided {
+			ok = ok && strings.Contains(res.Text, "Buy the recipe from") && !strings.Contains(res.Text, "trainer")
 		} else {
 			ok = ok && len(got) == 0 && strings.Contains(res.Text, "learned from the recipe item "+asText(itemRow["name"])) && !strings.Contains(res.Text, "trainer")
 		}

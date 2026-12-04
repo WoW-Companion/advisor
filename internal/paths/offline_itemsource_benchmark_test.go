@@ -294,9 +294,14 @@ func TestOfflineBenchmarkItemSourceUnnamedVendors(t *testing.T) {
 		}
 		rows, _ := isVendorRows(t, isItem(t, "Recipe: Slitherskin Mackerel"))
 		skill := num(rowByName(t, isStore(), "recipes", "Slitherskin Mackerel")["learn_skill"])
+		guided := len(r.Ways) > 0 // every way is a vendor and town the wow-professions guide names (profession_routes), none a vendor row of the dataset
+		for _, w := range r.Ways {
+			guided = guided && w.Guide && w.Kind == learn.Vendor
+		}
+		unnamed := strings.Contains(r.Text, "Recipe: Slitherskin Mackerel") && strings.Contains(r.Text, "names no place")
 		out = append(out, benchRow{fmt.Sprintf("Where do I learn Slitherskin Mackerel? (%s)", side), firstLine(r.Text),
-			fmt.Sprintf("the recipe item is sold by %d vendors, none named: says the item and that no place is named (learn skill %d: a client minimum states no number)", len(rows), skill), isNoNameSrc,
-			resultIf(strings.Contains(r.Text, "Recipe: Slitherskin Mackerel") && strings.Contains(r.Text, "names no place") && (skill <= 1 || strings.Contains(r.Text, fmt.Sprintf("Cooking %d", skill))), "the item, the missing place or the skill")})
+			fmt.Sprintf("the recipe item is sold by %d vendors, none named: says the item and that no place is named, or names the vendor and town of the guide's route (learn skill %d: a client minimum states no number)", len(rows), skill), isNoNameSrc,
+			resultIf((unnamed || guided) && (skill <= 1 || strings.Contains(r.Text, fmt.Sprintf("Cooking %d", skill))), "the item, the missing place or the skill")})
 	}
 	finish(t, "advice-item-source-unnamed-vendors", "Offline item sources: vendors the dataset does not name", out)
 }
