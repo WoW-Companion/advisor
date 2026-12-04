@@ -3,6 +3,7 @@ package ask
 import (
 	"fmt"
 	"regexp"
+	"sort"
 	"strings"
 
 	"github.com/WoW-Companion/advisor/internal/dungeons"
@@ -113,12 +114,16 @@ func NamedQuestFacts(ds store.DataStore, text string) string {
 		}
 	}
 	ids := namedQuests(ds, text)
+	headingLine := ""
+	if questGroupLoose.MatchString(text) || questGroupAsk.MatchString(text) {
+		headingLine = headingGroupLine(ds, text)
+	}
 	var dungeonLine string
 	if dungeonQuestNamedAsk.MatchString(text) && dungeons.Mentioned(ds, nil, text) != "" && !strings.Contains(LimitFacts(text), firstWords(dungeonQuestFact)) {
 		dungeonLine = dungeonQuestFact
 	}
 	if len(ids) == 0 {
-		return dungeonLine
+		return strings.TrimSpace(dungeonLine + "\n" + headingLine)
 	}
 	inLine := true
 	for _, id := range ids {
@@ -138,14 +143,26 @@ func NamedQuestFacts(ds store.DataStore, text string) string {
 	add(questTurnInLoose.MatchString(text), questTurnInFact)
 	add(questPrereqLoose.MatchString(text) && !inLine, questPrereqFact)
 	add(questItemLoose.MatchString(text), questItemFact)
+	rowGiven := false // the named quest's row (faction, heading, level, tag) is given once
 	if questSideLoose.MatchString(text) && !raceQuestAsk.MatchString(text) {
 		want = append(want, raceQuestFact+namedQuestSides(ds, ids))
+		rowGiven = true
 	}
 	add(questGroupLoose.MatchString(text), questGroupFact)
 	if dungeonLine != "" {
 		want = append(want, dungeonLine+namedQuestSides(ds, ids))
+		rowGiven = true
 	} else if dungeonQuestAsk.MatchString(text) { // the kind-only dungeon line is LimitFacts's: the named quest's row (its heading and its tag) is added to it
 		want = append(want, strings.TrimSpace(namedQuestSides(ds, ids)))
+		rowGiven = true
+	}
+	if (questGroupLoose.MatchString(text) || questGroupAsk.MatchString(text)) && !rowGiven { // a group question names the tag a player gave the quest, which is the only group fact the data holds
+		if row := namedQuestTags(ds, ids); row != "" {
+			want = append(want, row+" A \"group\" or \"dungeon\" tag is a player's mark, no size; an empty tag says nothing.")
+		}
+	}
+	if headingLine != "" {
+		want = append(want, headingLine)
 	}
 	return strings.Join(want, "\n")
 }
@@ -227,4 +244,111 @@ func namedQuests(ds store.DataStore, text string) []int64 {
 		}
 	}
 	return ids
+}
+
+// maxHeadingQuests caps the quests listed for one heading.
+const maxHeadingQuests = 8
+
+// headingGroupLine is, for each quest heading (a zone, a dungeon or a class) a group, elite or party size question names, the quests of quests_observed under it that a player tagged "group" or
+// "dungeon", with their level and side, and that the data holds no size for any of them. "" when the text names no heading. The line opens with the group fact's own heading so a guide page may be read.
+func headingGroupLine(ds store.DataStore, text string) string {
+	rows, err := ds.Filter("quests_observed", store.Range{Column: "quest_id", Min: int64(1)})
+	if err != nil {
+		return ""
+	}
+	norm := " " + names.Normalize(text) + " "
+	byHeading := map[string][]store.Row{}
+	var headings []string
+	for _, r := range rows {
+		cat, _ := r["category"].(string)
+		if cat == "" {
+			continue
+		}
+		if _, ok := byHeading[cat]; !ok {
+			if n := names.Normalize(cat); len([]rune(strings.ReplaceAll(n, " ", ""))) >= questTitleMinRune-2 && strings.Contains(norm, " "+n+" ") {
+				headings = append(headings, cat)
+				byHeading[cat] = nil
+			} else {
+				continue
+			}
+		}
+		byHeading[cat] = append(byHeading[cat], r)
+	}
+	if len(headings) == 0 {
+		return ""
+	}
+	sort.Strings(headings)
+	var parts []string
+	for _, h := range headings {
+		var tagged []store.Row
+		for _, r := range byHeading[h] {
+			if tag, _ := r["tag"].(string); tag != "" {
+				tagged = append(tagged, r)
+			}
+		}
+		sort.SliceStable(tagged, func(i, j int) bool { return num(tagged[i]["level"]) < num(tagged[j]["level"]) })
+		if len(tagged) == 0 {
+			parts = append(parts, fmt.Sprintf("under %s no quest carries a tag (that is no sign of a solo quest)", h))
+			continue
+		}
+		var list []string
+		for i, r := range tagged {
+			if i == maxHeadingQuests {
+				list = append(list, fmt.Sprintf("and %d more", len(tagged)-maxHeadingQuests))
+				break
+			}
+			title, _ := r["title"].(string)
+			tag, _ := r["tag"].(string)
+			side, _ := r["faction"].(string)
+			if side == "" {
+				side = "no faction given"
+			}
+			list = append(list, fmt.Sprintf("%s (level %d, %s tag, %s)", title, num(r["level"]), tag, side))
+		}
+		parts = append(parts, fmt.Sprintf("under %s players tagged: %s", h, strings.Join(list, "; ")))
+	}
+	extra := ""
+	for _, h := range headings {
+		if dungeons.Mentioned(ds, nil, h) != "" {
+			extra = fmt.Sprintf(" A dungeon takes a party of %d players (the instances rows), so a quest inside one is done with up to %d.", dungeons.DungeonParty, dungeons.DungeonParty)
+			break
+		}
+	}
+	return "Elite and group quests: the quests players tagged, by heading (quests_observed), " + strings.Join(parts, ". ") + ". The tag is a player's mark; the data holds no suggested group size for any quest. Say so; name no size or elite status from memory." + extra
+}
+
+// maxNamedTags caps the rows listed for the quests a group question names.
+const maxNamedTags = 5
+
+// namedQuestTags is what quests_observed holds of the tag, level, side and heading of each quest a group question names, the tagged rows first (a title can sit on several rows, and the tag is on one of them).
+func namedQuestTags(ds store.DataStore, ids []int64) string {
+	var tagged, plain []string
+	for _, id := range ids {
+		rows, err := ds.Filter("quests_observed", store.Range{Column: "quest_id", Min: id, Max: id})
+		if err != nil || len(rows) == 0 {
+			continue
+		}
+		r := rows[0]
+		title, _ := r["title"].(string)
+		side, _ := r["faction"].(string)
+		if side == "" {
+			side = "no faction given"
+		}
+		cat, _ := r["category"].(string)
+		tag, _ := r["tag"].(string)
+		row := fmt.Sprintf("%s: level %d, faction %s, heading %q, tag %s", title, num(r["level"]), side, cat, map[bool]string{true: tag, false: "none"}[tag != ""])
+		if tag != "" {
+			tagged = append(tagged, row)
+		} else {
+			plain = append(plain, row)
+		}
+	}
+	rows := append(tagged, plain...)
+	if len(rows) == 0 {
+		return ""
+	}
+	if len(rows) > maxNamedTags {
+		rows = rows[:maxNamedTags]
+	}
+	return "What quests_observed holds for the quest named: " + strings.Join(rows, "; ") + "."
 }

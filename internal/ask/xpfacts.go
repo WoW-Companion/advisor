@@ -32,7 +32,7 @@ var (
 
 	// xpColourAsk is a question about the colour of a creature or quest, or what a colour means.
 	xpColourAsk = regexp.MustCompile(`(?i)\b(?:red|orange|yellow|green|skull|gr[ae]y)\b[^.?!]{0,25}\b(?:` + creature + `|quests?)\b|\b(?:` + creature + `|quests?)\b[^.?!]{0,30}\b(?:colou?rs?|skull)\b|` +
-		`\b(?:mob|monster|creature|quest|level|difficulty|name) (?:difficulty|colou?rs?)\b|\bdifficulty colou?rs?\b|\bwhat colou?rs? (?:is|are|does|do|will|would)\b|\bcolou?r[- ](?:code|coding|coded)\b|` +
+		`\b(?:mob|monster|creature|quest|level|difficulty|name) (?:difficulty|colou?rs?)\b|\bdifficulty colou?rs?\b|\b(?:what|which) colou?rs? (?:is|are|does|do|will|would)\b|\b(?:creature|quests?)\b[^.?!]{0,25}\b(?:red|orange|yellow|green|gr[ae]y)\b[^.?!]{0,25}\b(?:for|to|at) (?:a |an |my |the )?(?:level \d+|lvl \d+|characters?|players?|me)\b|\bcolou?r[- ](?:code|coding|coded)\b|` +
 		`\bwhat (?:does|do|is|are) (?:a |an |the )?(?:red|orange|yellow|green|skull|gr[ae]y)\b|\b(?:red|orange|yellow|green|gr[ae]y)\b[^.?!]{0,25}\b(?:for|to) (?:a |an |my |the )?(?:level \d+|lvl \d+|characters?|players?|me)\b|\b(?:red|orange|yellow|green|skull)\b[^.?!]{0,15}\b(?:mean|means|difficulty)\b`)
 
 	// xpTurnAsk is a question about when a creature or quest changes colour: "when does a quest turn green", "at what level do mobs go grey".
@@ -46,11 +46,13 @@ var (
 	xpQuestAsk = regexp.MustCompile(`(?i)\bquests?\b[^.?!]{0,60}\b` + xpWord + `\b|\b` + xpWord + `\b[^.?!]{0,60}\bquests?\b`)
 
 	// xpMobLevel is a creature's or quest's level named in a question: "a level 45 mob", "the mob is level 45", "a level 30 quest".
-	xpMobLevel = regexp.MustCompile(`(?i)\b(?:level|lvl)\s*(\d{1,2})\s+(?:\w+\s+)?(?:` + creature + `|quests?)\b|\b(?:` + creature + `|quests?)\s+(?:is |are |was |of |at |that is |that's )?(?:level|lvl)\s*(\d{1,2})\b`)
+	xpMobLevel = regexp.MustCompile(`(?i)\b(?:level|lvl)\s*(\d{1,2})\s+(?:\w+\s+)?(?:` + creature + `|quests?)\b|\b(?:` + creature + `|quests?)\s+(?:in (?:my|the) (?:quest )?log )?(?:is |are |was |of |at |that is |that's )?(?:level|lvl)\s*(\d{1,2})\b`)
 	// xpPlayerLevel is a level that is no creature's: the character's.
 	xpPlayerLevel = regexp.MustCompile(`(?i)\b(?:level|lvl)\s*(\d{1,2})\b|\b(\d{1,2})(?:st|nd|rd|th) level\b`)
 	// xpLevelsApart is "3 levels higher" or "5 levels below": the creature's level against the character's.
 	xpLevelsApart = regexp.MustCompile(`(?i)\b(\d{1,2}) levels? (above|higher|over|more|below|lower|under|less|beneath)\b`)
+	// xpSelfApart is the character's own gap: "I'm 7 levels above the quest" puts the character above the quest, not the quest above the character.
+	xpSelfApart = regexp.MustCompile(`(?i)\b(?:i am|i'm|im|we are|we're|my character is)\s+(?:(?:about|only|just|already|now|currently|still) )?(\d{1,2}) levels? (?:above|higher|over|more|below|lower|under|less|beneath)\b`)
 )
 
 // xpCreatureWord is a creature or a quest named in a question.
@@ -119,10 +121,17 @@ func xpLevels(c character.Character, text string) (player, mob int) {
 	}
 	if m := xpLevelsApart.FindStringSubmatch(text); m != nil && mob == 0 && player > 0 {
 		n, _ := strconv.Atoi(m[1])
+		above := false
 		switch strings.ToLower(m[2]) {
 		case "above", "higher", "over", "more":
+			above = true
+		}
+		if xpSelfApart.MatchString(text) { // "I'm 7 levels above the quest": the character is the one that is above
+			above = !above
+		}
+		if above {
 			mob = player + n
-		default:
+		} else {
 			mob = player - n
 		}
 		if mob < 1 {
