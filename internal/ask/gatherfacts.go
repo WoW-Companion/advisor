@@ -75,24 +75,42 @@ type gatherNode struct {
 	prof  string
 	skill int64
 	zones []string
+	ids   map[int64]bool // the node ids of its rows
 }
 
 func gatherNodes(ds store.DataStore) []gatherNode {
 	rows, _ := ds.Filter("gathering_nodes", store.Range{Column: "node_id"})
 	by := map[string]*gatherNode{}
 	var order []string
+	// A row of a node the dataset holds under another language's name has no skill: it is the same node (the same id), so its zone belongs to the node that has one.
+	type named struct {
+		name  string
+		skill int64
+	}
+	skilled := map[int64]named{}
+	for _, r := range rows {
+		if sk := i64(r["skill_required"]); sk > 0 && str(r["name"]) != "" {
+			if have, ok := skilled[i64(r["node_id"])]; !ok || sk < have.skill {
+				skilled[i64(r["node_id"])] = named{str(r["name"]), sk}
+			}
+		}
+	}
 	for _, r := range rows {
 		name, prof, skill := str(r["name"]), str(r["profession"]), i64(r["skill_required"])
+		if own, ok := skilled[i64(r["node_id"])]; ok && skill <= 0 {
+			name, skill = own.name, own.skill
+		}
 		if name == "" || skill <= 0 {
 			continue
 		}
 		key := strings.ToLower(prof + "/" + name)
 		n := by[key]
 		if n == nil {
-			n = &gatherNode{name: name, prof: prof, skill: skill}
+			n = &gatherNode{name: name, prof: prof, skill: skill, ids: map[int64]bool{}}
 			by[key] = n
 			order = append(order, key)
 		}
+		n.ids[i64(r["node_id"])] = true
 		n.skill = min(n.skill, skill)
 		if z := str(r["zone_name"]); z != "" {
 			dup := false
@@ -179,6 +197,64 @@ func nodeLine(n gatherNode) string {
 		where = strings.Join(zones, ", ") + more
 	}
 	return fmt.Sprintf("- %s: needs %s %d; found in %s", n.name, n.prof, n.skill, where)
+}
+
+// nodeYieldAsk is a question about what a node gives besides the ore or herb itself.
+var nodeYieldAsk = regexp.MustCompile(`(?i)\b(?:gives?|yields?|drops?|loot|by-?products?|extras?|besides|stones?|gems?|seeds?|get from|comes? from|come from)\b`)
+
+// nodeYieldMax is how many items a node's yield line names.
+const nodeYieldMax = 5
+
+// nodeYieldLine is what players saw the node give, from the dataset's yield rows (the most seen first, the count a pick gave), "" when the table holds none for it.
+func nodeYieldLine(ds store.DataStore, n gatherNode) string {
+	rows, _ := ds.Filter("gathering_yields", store.Range{Column: "node_id"})
+	seen := map[int64]int64{}
+	most := map[int64]int64{}
+	least := map[int64]int64{}
+	for _, r := range rows {
+		if !n.ids[i64(r["node_id"])] {
+			continue
+		}
+		id := i64(r["item_id"])
+		seen[id] += i64(r["windows"])
+		most[id] = max(most[id], i64(r["max_count"]))
+		if lo := i64(r["min_count"]); least[id] == 0 || lo < least[id] {
+			least[id] = lo
+		}
+	}
+	if len(seen) == 0 {
+		return fmt.Sprintf("- %s gives: the data holds no yield rows for it, so name nothing it gives from memory", n.name)
+	}
+	ids := make([]int64, 0, len(seen))
+	for id := range seen {
+		ids = append(ids, id)
+	}
+	sort.Slice(ids, func(i, j int) bool {
+		if seen[ids[i]] != seen[ids[j]] {
+			return seen[ids[i]] > seen[ids[j]]
+		}
+		return ids[i] < ids[j]
+	})
+	var parts []string
+	for _, id := range ids {
+		name := fmt.Sprintf("item %d", id)
+		if it, err := ds.Get("items", id); err == nil && str(it["name"]) != "" {
+			name = str(it["name"])
+		}
+		count := fmt.Sprint(least[id])
+		if most[id] != least[id] {
+			count = fmt.Sprintf("%d to %d", least[id], most[id])
+		}
+		parts = append(parts, fmt.Sprintf("%s (%s)", name, count))
+		if len(parts) == nodeYieldMax {
+			break
+		}
+	}
+	more := ""
+	if len(ids) > nodeYieldMax {
+		more = fmt.Sprintf(" and %d more", len(ids)-nodeYieldMax)
+	}
+	return fmt.Sprintf("- %s gives (what players saw a pick give, most often first, the count per pick): %s%s; the data holds no drop chance for them", n.name, strings.Join(parts, ", "), more)
 }
 
 // nodesOf are the nodes a node question lists: the named ones, else every node of the professions it names.
@@ -453,6 +529,9 @@ func nodeFacts(ds store.DataStore, t string) string {
 	case len(named) > 0 || len(gnamed) > 0:
 		for _, n := range named {
 			lines = append(lines, nodeLine(n))
+			if nodeYieldAsk.MatchString(t) {
+				lines = append(lines, nodeYieldLine(ds, n))
+			}
 		}
 		for _, g := range gnamed {
 			lines = append(lines, guideNodeLine(g))

@@ -148,8 +148,14 @@ func gtYieldZones(t *testing.T, item string) []string {
 	var zones []string
 	for _, it := range tsRows(t, "items", "name", item) {
 		for _, y := range tsRows(t, "gathering_yields", "item_id", num(it["id"])) {
-			for _, n := range tsRows(t, "gathering_nodes", "node_id", num(y["node_id"])) {
-				if z := text(n["zone_name"]); z != "" && num(n["skill_required"]) > 0 && !slices.Contains(zones, z) {
+			// the rows of one node id are one node: a row with no skill is the node under another language's name, and its zone counts when another row of the id has a skill
+			rows := tsRows(t, "gathering_nodes", "node_id", num(y["node_id"]))
+			skilled := false
+			for _, n := range rows {
+				skilled = skilled || num(n["skill_required"]) > 0
+			}
+			for _, n := range rows {
+				if z := text(n["zone_name"]); z != "" && skilled && !slices.Contains(zones, z) {
 					zones = append(zones, z)
 				}
 			}
@@ -204,15 +210,21 @@ func TestOfflineBenchmarkGatherToolLevel(t *testing.T) {
 		res := g.ForLevel(c, gather.KindOf(tc.kind))
 		nodes := map[string]int64{}
 		zonesOf := map[string][]string{}
-		for _, r := range tsRows(t, "gathering_nodes", "profession", tc.prof) {
+		profRows := tsRows(t, "gathering_nodes", "profession", tc.prof)
+		nameOfID := map[int64]string{} // the rows of one node id are one node: a row with no skill is the node under another language's name
+		for _, r := range profRows {
 			name, s := text(r["name"]), num(r["skill_required"])
 			if s <= 0 {
 				continue
 			}
+			nameOfID[num(r["node_id"])] = name
 			if cur, ok := nodes[name]; !ok || s < cur {
 				nodes[name] = s
 			}
-			if z := text(r["zone_name"]); !slices.Contains(zonesOf[name], z) {
+		}
+		for _, r := range profRows {
+			name, ok := nameOfID[num(r["node_id"])]
+			if z := text(r["zone_name"]); ok && !slices.Contains(zonesOf[name], z) {
 				zonesOf[name] = append(zonesOf[name], z)
 			}
 		}

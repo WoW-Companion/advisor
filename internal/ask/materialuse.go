@@ -175,7 +175,40 @@ const materialListAsk = `\b(?:reagents?|ingredients?|materials?|mats|components?
 	`\b(?:made|crafted|created|built|brewed|sewn)\s+(?:of|from|out of|with)\b|` +
 	`\b(?:does|do|did|will|can)\b.{0,50}\b(?:need|require|take|use)s?\b|` +
 	`\bhow (?:many|much)\b.{0,40}\b(?:for|from|to (?:make|craft))\b|` +
-	`\b(?:what|which)\s+(?:thread|cloth|leather|dyes?|bolts?|bars?|powders?)\b.{0,12}\b(?:for|in|into)\b`
+	`\b(?:what|which)\s+(?:thread|cloth|leather|dyes?|bolts?|bars?|powders?|ores?|stones?)\b.{0,12}\b(?:for|in|into)\b`
+
+// smeltByproductAsk is a question about what else smelting gives besides the bar.
+var smeltByproductAsk = regexp.MustCompile(`(?i)\bsmelt\w*\b.{0,50}\b(?:by-?products?|extras?|anything (?:else|extra|more)|also (?:give|gives|get|make|makes|drop|drops|yield|yields)|bonus|besides|other than|gems?|stones?)\b|\b(?:by-?products?|extras?|anything else|gems?|stones?)\b.{0,40}\bsmelt\w*\b`)
+
+// smeltByproductLine says what the Mining smelt rows make: one bar, and no second item. The smelts the question names get their own recipe, bar and ore.
+func smeltByproductLine(ds store.DataStore, t string) string {
+	recs, err := ds.Filter("recipes", store.Range{Column: "skill_line_name", Min: "Mining", Max: "Mining"})
+	if err != nil {
+		return ""
+	}
+	var named []string
+	for _, r := range recs {
+		name := str(r["name"])
+		metal, ok := strings.CutPrefix(strings.ToLower(name), "smelt ")
+		if !ok || !wordIn(t, metal) {
+			continue
+		}
+		bar := ""
+		if id := numOf(r["creates_item_id"]); id > 0 {
+			if it, err := ds.Get("items", id); err == nil {
+				bar = str(it["name"])
+			}
+		}
+		if bar != "" {
+			named = append(named, name+" makes "+bar+reagentClause(ds, numOf(r["spell_id"])))
+		}
+	}
+	line := "- Smelting byproducts: each Mining smelt recipe row makes one item, the bar, and the data holds no second item, byproduct or chance of one for any smelt; say it gives the bar only and name no extra from memory"
+	if len(named) > 0 {
+		line += " (" + strings.Join(named, "; ") + ")"
+	}
+	return line
+}
 
 // maxUseItems is how many materials a question gets a line for; maxUseExamples is how many recipes a profession's line names.
 const (
@@ -191,10 +224,16 @@ func MaterialUseFacts(ds store.DataStore, text string) string {
 	}
 	useAsk := materialUseAsk.MatchString(text) || craftCostAsk.MatchString(text)
 	enchantNamed := enchantGemAsk(text) || enchantShortAsk(text) // an enchant asked about by name has its recipe's line, whatever it is asked
-	if !useAsk && !recipeSkillAsk.MatchString(text) && !craftListAsk(text) && !enchantNamed {
+	byproduct := smeltByproductAsk.MatchString(text)
+	if !useAsk && !recipeSkillAsk.MatchString(text) && !craftListAsk(text) && !enchantNamed && !byproduct {
 		return ""
 	}
 	t := transmuteName.ReplaceAllString(strings.ToLower(text), "transmute: ")
+	if byproduct {
+		if l := smeltByproductLine(ds, t); l != "" {
+			return craftUsesHead + l
+		}
+	}
 	lines, covered := enchantRecipeLines(ds, t)
 	if covered == nil {
 		covered = map[string]bool{}
@@ -404,12 +443,31 @@ func madeByLine(ds store.DataStore, id int64) string {
 		if prof == "" {
 			prof = "a"
 		}
-		parts = append(parts, fmt.Sprintf("%s recipe %s%s%s", prof, str(rec["name"]), skillClause(rec), reagentClause(ds, numOf(rec["spell_id"]))))
+		parts = append(parts, fmt.Sprintf("%s recipe %s%s%s%s", prof, str(rec["name"]), skillClause(rec), reagentClause(ds, numOf(rec["spell_id"])), smeltGuideClause(ds, rec)))
 	}
 	if len(parts) == 0 {
 		return ""
 	}
 	return "it is made by " + strings.Join(parts, "; and by ")
+}
+
+// smeltGuideClause is the step of the wow-professions guide's Mining route that smelts the recipe, "; the wow-professions guide smelts it at Mining 65 to 75", or "" for a recipe the route does not
+// smelt. The guide's range is where a player does the smelt, beside the recipe's learn skill, which for a Mining smelt is the data's own estimate.
+func smeltGuideClause(ds store.DataStore, rec store.Row) string {
+	name := str(rec["name"])
+	if str(rec["skill_line_name"]) != "Mining" || !strings.HasPrefix(name, "Smelt ") {
+		return ""
+	}
+	rows, err := ds.Filter("profession_routes", store.Range{Column: "profession", Min: "Mining", Max: "Mining"})
+	if err != nil {
+		return ""
+	}
+	for _, r := range rows {
+		if str(r["recipe_name"]) == name && numOf(r["skill_to"]) > numOf(r["skill_from"]) {
+			return fmt.Sprintf("; the wow-professions guide smelts it at Mining %d to %d", numOf(r["skill_from"]), numOf(r["skill_to"]))
+		}
+	}
+	return ""
 }
 
 // skillClause is " (skill 175)" for a recipe row that holds a learn skill above 1, and " (skill 175, the data's own estimate)" when the row's learn_skill_source says the skill is an estimate: the
@@ -551,7 +609,7 @@ func craftRecipeLines(ds store.DataStore, t string, covered map[string]bool) []s
 				makes = "; it makes " + str(it["name"])
 			}
 		}
-		lines = append(lines, fmt.Sprintf("- %s: %s recipe%s%s%s%s", name, prof, skill, makes, reagentClause(ds, numOf(r["spell_id"])), rows))
+		lines = append(lines, fmt.Sprintf("- %s: %s recipe%s%s%s%s%s", name, prof, skill, makes, reagentClause(ds, numOf(r["spell_id"])), smeltGuideClause(ds, r), rows))
 	}
 	return lines
 }

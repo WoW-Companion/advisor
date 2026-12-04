@@ -364,7 +364,7 @@ func professionAsked(c character.Character, text string) string {
 		text = text[i+len(currentMarker):]
 	}
 	t := " " + spokenForm(text) + " "
-	if !hasAny(t, levelingWords) && !getToSkill.MatchString(t) && !levelingRecipeAsk.MatchString(t) {
+	if !hasAny(t, levelingWords) && !getToSkill.MatchString(t) && !levelingRecipeAsk.MatchString(t) && !gatherAtSkill.MatchString(t) {
 		return ""
 	}
 	for _, p := range c.Professions {
@@ -386,10 +386,13 @@ var getToSkill = regexp.MustCompile(`\b(get|raise|bring|take|push)\b.{0,30}\bto 
 
 // levelingRecipeAsk is a leveling question put as the recipe to make or the skill range to cross, with none of the leveling words: "which recipe should I make at Blacksmithing 60", "what is the best recipe for Tailoring at 100",
 // "what is the next recipe for my Leatherworking", "how do I go from 200 to 225 in Engineering". It runs on the spoken form of the question.
-var levelingRecipeAsk = regexp.MustCompile(`\b(?:which|what|best|next|cheapest|fastest|quickest|easiest|good)\b.{0,25}\b(?:recipes?|crafts?|patterns?|schematics?)\b.{0,40}\b(?:at|for|now|next|make|craft)\b|\b(?:recipes?|crafts?)\b.{0,12}\b(?:now|next)\b|\bfrom \d{1,3} to \d{1,3}\b`)
+var levelingRecipeAsk = regexp.MustCompile(`\b(?:which|what|best|next|cheapest|fastest|quickest|easiest|good)\b.{0,25}\b(?:recipes?|crafts?|patterns?|schematics?)\b.{0,40}\b(?:at|for|now|next|make|craft)\b|\b(?:recipes?|crafts?)\b.{0,12}\b(?:now|next)\b|\b(?:from )?\d{1,3} to \d{1,3}\b`)
+
+// gatherAtSkill is a gatherer's leveling question put as the verb: "what should I skin at skinning 100", "where do I mine from 150 to 200".
+var gatherAtSkill = regexp.MustCompile(`\b(?:skin|skinned|mine|mined|herb|herbs|herbing|pick|gather)\b.{0,30}\b(?:at|from|until|till|to)\b.{0,16}\b\d{2,3}\b`)
 
 // skillRange reads "from 60 to 150" and "to 225" in a question about a skill range, in the spoken form.
-var skillRange = regexp.MustCompile(`\b(?:from (\d{1,3}) )?(?:to|until|till|through|up to) (\d{1,3})\b`)
+var skillRange = regexp.MustCompile(`\b(?:(?:from )?(\d{1,3}) )?(?:to|until|till|through|up to) (\d{1,3})\b`)
 
 // skillRangeAsked is the skill a question starts a range at (0 when it gives none) and the skill it ends at (0 when it asks no range): "how many bars from 60 to 150" is 60 and 150. A target above the game's 300 is no skill.
 func skillRangeAsked(text string) (from, to int) {
@@ -413,6 +416,9 @@ var professionAliases = map[string][]string{
 	"first aid": {"firstaid", "bandaging", "bandage skill", "bandages skill"},
 	"cooking":   {"cook", "cooking skill"},
 	"fishing":   {"angling"},
+	"skinning":  {"skin", "skinned"},
+	"mining":    {"mine", "mined"},
+	"herbalism": {"herb", "herbs", "herbing"},
 }
 
 // spokenForm is a question lower-cased with every character that is no letter, digit or apostrophe turned into a space, so "first-aid?" and "fishing!" read as the words they are
