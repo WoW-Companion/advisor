@@ -44,6 +44,9 @@ func raidLootAsked(text string) bool {
 	return raidLootAsk.MatchString(weaponBuffWord.ReplaceAllString(t, " ")) // "which weapon buff in raids" asks for a buff, no weapon drop
 }
 
+// turnInToEnter is a question of what to turn in, hand in or bring to get into a raid or dungeon.
+var turnInToEnter = regexp.MustCompile(`(?i)\b(?:to|before|in order to) (?:enter|get into|get in|unlock|access|go into|walk into|zone into)\b`)
+
 // tierTokenAsked is true for a question about a tier set token: which boss drops it, who takes it in, what it turns into. A world buff's head turn-in is no tier token.
 func tierTokenAsked(text string) bool {
 	t := currentText(text)
@@ -51,6 +54,9 @@ func tierTokenAsked(text string) bool {
 		return false
 	}
 	context := tierWord.MatchString(t) || tokenKind.MatchString(t)
+	if !context && turnInToEnter.MatchString(t) {
+		return false // what to turn in to get into a raid is an entry question (the key and attunement line), no tier token
+	}
 	if tokenWord.MatchString(t) && (context || raidPlaceWord.MatchString(t) || raidBossWord.MatchString(t)) {
 		return true
 	}
