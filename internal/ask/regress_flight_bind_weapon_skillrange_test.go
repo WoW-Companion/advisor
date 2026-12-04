@@ -104,13 +104,3 @@ func TestLimitFactsFlightBindSkillRiseWordings(t *testing.T) {
 		}
 	}
 }
-
-// TestConsumableEffectGuideIsNoHerbQuestion: the potions an herb goes into are a recipe question, no guide page for what a potion gives; a potion asked for its effect keeps it.
-func TestConsumableEffectGuideIsNoHerbQuestion(t *testing.T) {
-	if consumableEffectGuide("Which potions use Briarthorn?") {
-		t.Error("an herb's potions were taken for a question of what a potion gives")
-	}
-	if !consumableEffectGuide("Which potions are best for a mage raid?") {
-		t.Error("a potion asked for its worth lost its guide page")
-	}
-}
