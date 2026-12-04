@@ -290,7 +290,7 @@ func TestOfflineBenchmarkSkillUpWordings(t *testing.T) {
 				bad = "the colour at the skill is not the row's"
 			}
 		}
-		out = append(out, prRow(tc.q, f[strings.Index(f+"Recipes named:\n", "Recipes named:\n")+len("Recipes named:\n"):], ref, srsColorSrc, tc.before, bad))
+		out = append(out, prRow(tc.q, srsNamed(f), ref, srsColorSrc, tc.before, bad))
 	}
 	finish(t, "advice-skillup-wordings", "Offline profession skill-up colours: more wordings and the row's bands", out)
 }
@@ -328,6 +328,17 @@ func TestOfflineBenchmarkSkillUpGuideSteps(t *testing.T) {
 	finish(t, "advice-skillup-guide-steps", "Offline profession skill-up colours: the guides' craft steps are not grey", out)
 }
 
+// srsNamed is the recipe lines of the colour facts, "no colour line" when the question got none.
+func srsNamed(f string) string {
+	if _, rest, ok := strings.Cut(f, "Recipes named:\n"); ok {
+		return rest
+	}
+	if f == "" {
+		return "no colour line"
+	}
+	return "the colour rule and no recipe line"
+}
+
 func srsLastLine(s string) string {
 	l := strings.Split(strings.TrimSpace(s), "\n")
 	return l[len(l)-1]
@@ -348,7 +359,7 @@ func TestOfflineBenchmarkSkillUpFlatRows(t *testing.T) {
 		if yellow < grey || !strings.Contains(f, tc.recipe+" (Mining): the row gives yellow at") || !strings.Contains(f, "a data gap") || strings.Contains(f, "orange runs from") {
 			bad = "the flat row is not said to be a data gap"
 		}
-		row := prRow(tc.q, f[strings.Index(f, "Recipes named:"):], fmt.Sprintf("dataset recipes %s: learn %d, yellow %d, grey %d (no band between yellow and grey)", tc.recipe, learn, yellow, grey), srsColorSrc, true, bad)
+		row := prRow(tc.q, srsNamed(f), fmt.Sprintf("dataset recipes %s: learn %d, yellow %d, grey %d (no band between yellow and grey)", tc.recipe, learn, yellow, grey), srsColorSrc, true, bad)
 		if row.result == "match" {
 			row.result = "differ (data): the row's yellow and grey skills are equal, so it holds no yellow or green band; the guides and the game hold them"
 		}
