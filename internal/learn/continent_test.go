@@ -31,7 +31,8 @@ func TestCrossing(t *testing.T) {
 }
 
 func TestContinentOfNamesTheStartingAreas(t *testing.T) {
-	for area, want := range map[string]string{"Deathknell": "Eastern Kingdoms", "Valley of Trials": "Kalimdor", "Shadowglen": "Kalimdor", "Northshire Valley": "Eastern Kingdoms"} {
+	for area, want := range map[string]string{"Deathknell": "Eastern Kingdoms", "Valley of Trials": "Kalimdor", "Shadowglen": "Kalimdor", "Northshire Valley": "Eastern Kingdoms",
+		"Echo Isles": "Kalimdor", "Ammen Vale": "Kalimdor", "Sunstrider Isle": "Eastern Kingdoms"} {
 		if got := ContinentOf(area); got != want {
 			t.Errorf("ContinentOf(%q) = %q, want %q", area, got, want)
 		}
@@ -48,7 +49,7 @@ func TestIsRidingQuery(t *testing.T) {
 }
 
 func TestLandmassSeparatesTheIslandsOffKalimdor(t *testing.T) {
-	for zone, want := range map[string]string{"Azuremyst Isle": "Azuremyst Isle", "The Exodar": "Azuremyst Isle", "Bloodmyst Isle": "Azuremyst Isle",
+	for zone, want := range map[string]string{"Azuremyst Isle": "Azuremyst Isle", "The Exodar": "Azuremyst Isle", "Bloodmyst Isle": "Azuremyst Isle", "Ammen Vale": "Azuremyst Isle",
 		"Darkshore": "Kalimdor", "Wetlands": "Eastern Kingdoms", "Zephras Isle": ""} {
 		if got := Landmass(zone); got != want {
 			t.Errorf("Landmass(%q) = %q, want %q", zone, got, want)

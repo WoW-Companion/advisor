@@ -19,11 +19,11 @@ var continents = func() map[string]string {
 		"Silverpine Forest", "Tirisfal Glades", "Undercity", "Western Plaguelands", "Eastern Plaguelands",
 		"The Hinterlands", "Searing Gorge", "Burning Steppes", "Badlands", "Swamp of Sorrows", "Blasted Lands",
 		"Stranglethorn Vale", "Deadwind Pass", "Eversong Woods", "Silvermoon City", "Ghostlands", "Isle of Quel'Danas",
-		"Eastern Kingdoms", "Uldaman", "Riverglades", "Deathknell", "Coldridge Valley", "Northshire Valley")
+		"Eastern Kingdoms", "Uldaman", "Riverglades", "Deathknell", "Coldridge Valley", "Northshire Valley", "Sunstrider Isle")
 	add("Kalimdor", "Durotar", "Orgrimmar", "Mulgore", "Thunder Bluff", "Teldrassil", "Darnassus", "Darkshore",
 		"Ashenvale", "Stonetalon Mountains", "The Barrens", "Northern Barrens", "Southern Barrens", "Desolace",
 		"Feralas", "Dustwallow Marsh", "Thousand Needles", "Tanaris", "Un'Goro Crater", "Silithus", "Winterspring",
-		"Felwood", "Moonglade", "Azshara", "Azuremyst Isle", "The Exodar", "Bloodmyst Isle", "Mount Hyjal", "Shen'dralas", "Darkspear Islands", "Kalimdor", "Valley of Trials", "Camp Narache", "Shadowglen")
+		"Felwood", "Moonglade", "Azshara", "Azuremyst Isle", "The Exodar", "Bloodmyst Isle", "Mount Hyjal", "Shen'dralas", "Darkspear Islands", "Kalimdor", "Valley of Trials", "Camp Narache", "Shadowglen", "Echo Isles", "Ammen Vale")
 	add("Outland", "Hellfire Peninsula", "Zangarmarsh", "Terokkar Forest", "Nagrand", "Blade's Edge Mountains",
 		"Netherstorm", "Shadowmoon Valley", "Shattrath City")
 	return m
@@ -105,10 +105,10 @@ func Crossing(faction, from, to string) string {
 // islands are the places the continent table puts on Kalimdor or the Eastern Kingdoms that stand on an island of their
 // own: no flight and no road reaches them, only a boat or a portal.
 var islands = map[string]string{
-	"azuremyst isle": "Azuremyst Isle", "the exodar": "Azuremyst Isle", "bloodmyst isle": "Azuremyst Isle",
+	"azuremyst isle": "Azuremyst Isle", "ammen vale": "Azuremyst Isle", "the exodar": "Azuremyst Isle", "bloodmyst isle": "Azuremyst Isle",
 }
 
-// Landmass is the piece of land a zone stands on: its continent, except for the islands off Kalimdor (Azuremyst Isle, the
+// Landmass is the piece of land a zone stands on: its continent, except for the islands off Kalimdor (Azuremyst Isle, Ammen Vale, the
 // Exodar, Bloodmyst Isle), which a flight or a walk from the mainland never reaches. "" when the zone is not known.
 func Landmass(zone string) string {
 	if i := islands[strings.ToLower(strings.TrimSpace(zone))]; i != "" {
