@@ -88,6 +88,9 @@ func TestClassCityForPrefersTheCharactersOwnCityThenContinent(t *testing.T) {
 		{"Alliance", "MAGE", "Teldrassil", "Stormwind City"}, {"Horde", "ROGUE", "Valley of Trials", "Orgrimmar"},
 		{"Alliance", "ROGUE", "Loch Modan", "Ironforge"}, {"Alliance", "WARRIOR", "Wetlands", "Ironforge"}, {"Alliance", "WARRIOR", "Duskwood", "Stormwind City"},
 		{"Alliance", "WARRIOR", "Elwynn Forest", "Stormwind City"},
+		// a draenei mage or shaman and a blood elf mage train in their own capital, not across the sea
+		{"Alliance", "MAGE", "Azuremyst Isle", "The Exodar"}, {"Alliance", "SHAMAN", "Ammen Vale", "The Exodar"}, {"Alliance", "SHAMAN", "Bloodmyst Isle", "The Exodar"},
+		{"Horde", "MAGE", "Eversong Woods", "Silvermoon City"}, {"Horde", "MAGE", "Sunstrider Isle", "Silvermoon City"}, {"Alliance", "MAGE", "Teldrassil", "Stormwind City"},
 	} {
 		if got := classCityFor(tc.side, tc.class, tc.zone); got != tc.want {
 			t.Errorf("%s %s in %q: %q, want %q", tc.side, tc.class, tc.zone, got, tc.want)

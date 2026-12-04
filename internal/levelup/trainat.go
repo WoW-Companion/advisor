@@ -2,6 +2,7 @@ package levelup
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/WoW-Companion/advisor/internal/character"
@@ -53,6 +54,31 @@ var cityHome = map[string]string{
 	"Stormwind City": "Elwynn Forest", "Ironforge": "Dun Morogh", "Darnassus": "Teldrassil",
 }
 
+// raceCapitals are the capitals of the two races whose classes train in their own city, though the Classic lists above name
+// no trainer there: the capital, the classes its trainers teach, and the zones around it whose characters train there. A
+// draenei mage or shaman is not sent across the sea to Stormwind City or Ironforge, nor a blood elf mage to Undercity.
+// Ghostlands is left out: its flight point reaches Undercity too, and the lists above stay the Classic ones.
+var raceCapitals = []struct {
+	city    string
+	classes []string
+	zones   []string
+}{
+	{"The Exodar", []string{"HUNTER", "MAGE", "PALADIN", "PRIEST", "SHAMAN", "WARRIOR"}, []string{"The Exodar", "Azuremyst Isle", "Ammen Vale", "Bloodmyst Isle"}},
+	{"Silvermoon City", []string{"HUNTER", "MAGE", "PALADIN", "PRIEST", "ROGUE", "WARLOCK"}, []string{"Silvermoon City", "Eversong Woods", "Sunstrider Isle"}},
+}
+
+// raceCapitalFor is the race capital that trains the class for a character standing in zone, "" when there is none.
+func raceCapitalFor(class, zone string) string {
+	for _, rc := range raceCapitals {
+		for _, z := range rc.zones {
+			if strings.EqualFold(z, zone) && slices.Contains(rc.classes, strings.ToUpper(class)) {
+				return rc.city
+			}
+		}
+	}
+	return ""
+}
+
 // TrainPlace is where the character should go to train class spells.
 type TrainPlace struct {
 	City    string
@@ -88,6 +114,9 @@ func classCityFor(faction, class, zone string) string {
 		return ""
 	}
 	zone = strings.TrimSpace(zone)
+	if c := raceCapitalFor(class, zone); c != "" {
+		return c
+	}
 	for _, c := range list {
 		if strings.EqualFold(c, zone) {
 			return c
