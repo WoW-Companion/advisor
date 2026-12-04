@@ -88,7 +88,7 @@ func TestOfflineBenchmarkStoneReagentWordings(t *testing.T) {
 		{q: "What reagent do druids need for Rebirth?", side: "Horde", class: "DRUID", want: []string{acReagentLine}, guide: 1, data: "game: Maple Seed; the dataset has no spell reagent table", game: "Rebirth needs a Maple Seed", src: mwReagSrc},
 		{q: "Which reagent does Arcane Brilliance use?", side: "Alliance", class: "MAGE", want: []string{acReagentLine}, guide: 1, data: "game: Arcane Powder; the dataset has no spell reagent table", game: "Arcane Brilliance needs Arcane Powder", src: mwReagSrc},
 		{q: "What does a shaman need for Reincarnation?", side: "Horde", class: "SHAMAN", want: []string{acReagentLine}, guide: 1, data: "game: an Ankh; the dataset has no spell reagent table", game: "Reincarnation needs an Ankh", src: mwReagSrc},
-		{q: "What reagent is needed for Prayer of Fortitude?", side: "Alliance", class: "PRIEST", want: []string{acReagentLine}, guide: 1, data: "game: Sacred Candle; the dataset has no spell reagent table", game: "Prayer of Fortitude needs a Sacred Candle", src: mwReagSrc},
+		{q: "What reagent is needed for Prayer of Fortitude?", side: "Alliance", class: "PRIEST", want: []string{acReagentLine}, guide: 1, data: "game: a Holy Candle (a Sacred Candle for the top rank); the dataset has no spell reagent table", game: "Prayer of Fortitude needs a Holy Candle, a Sacred Candle at the top rank", src: mwReagSrc},
 		{q: "Do rogues need a reagent for Distract?", side: "Alliance", class: "ROGUE", want: []string{acReagentLine}, guide: 1, data: "game: no reagent (Distract); the dataset has no spell reagent table", game: "Distract needs no reagent", src: mwReagSrc},
 	})
 }
