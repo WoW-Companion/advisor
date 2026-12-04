@@ -116,7 +116,7 @@ func NamedQuestFacts(ds store.DataStore, text string) string {
 	}
 	ids := namedQuests(ds, text)
 	headingLine := ""
-	if questGroupLoose.MatchString(text) || questGroupAsk.MatchString(text) {
+	if cut := partyWords.ReplaceAllString(text, " "); questGroupLoose.MatchString(cut) || questGroupAsk.MatchString(cut) {
 		headingLine = headingGroupLine(ds, text)
 	}
 	var dungeonLine string
@@ -274,6 +274,9 @@ func shortTitleNamed(title string, words []string) bool {
 	}
 	return false
 }
+
+// partyWords are the people of a group ("summon a party member"): cut from a question before its group words are looked for, they name no quest, so no zone's tagged quests are listed for it.
+var partyWords = regexp.MustCompile(`(?i)\b(?:party|group) members?\b`)
 
 // maxHeadingQuests caps the quests listed for one heading.
 const maxHeadingQuests = 8
