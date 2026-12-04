@@ -59,11 +59,14 @@ var (
 // gatherGuideQuestion is true for a question about the skill or the zones of an ore or herb node: the node table holds a handful of nodes, and a guide page lists the rest.
 func gatherGuideQuestion(text string) bool {
 	t := metalGear.ReplaceAllString(depositVerb.ReplaceAllString(strings.ToLower(text), " "), " metal-gear ")
-	if thereAsk.MatchString(t) && (gatherProfWords.MatchString(t) || metalIn.MatchString(t)) || metalIn.MatchString(t) && gatherGuideWords.MatchString(t) {
+	if thereAsk.MatchString(t) && !recipeMakeAsk.MatchString(t) && (gatherProfWords.MatchString(t) || metalIn.MatchString(t)) || metalIn.MatchString(t) && gatherGuideWords.MatchString(t) {
 		return true // "which ore is in Tanaris", "is there iron in Hillsbrad", "where is copper in Durotar": a zone asked of a metal
 	}
 	return (gatherProfWords.MatchString(t) || mineDo.MatchString(t) || gatherNames.MatchString(t)) && (gatherGuideWords.MatchString(t) || isInAsk.MatchString(t))
 }
+
+// recipeMakeAsk is a question of what a bar or a potion is made from ("what ore makes Bronze", "which herbs make a Great Rage Potion"): the recipe rows answer it, no node is asked.
+var recipeMakeAsk = regexp.MustCompile(`(?i)\b(?:makes?|made|making|smelt\w*|brew\w*)\b`)
 
 // metalIn is a metal named beside a place ("copper in Durotar"); isInAsk is "is Silver Vein in Duskwood": a question whether a node is in a zone.
 var (

@@ -41,3 +41,17 @@ func TestRepairCostAndRareDropLines(t *testing.T) {
 		t.Errorf("a vendor's price for a rare-quality item lost the vendor rules line")
 	}
 }
+
+// Which ore or herb a bar or potion is made from, and which potions take a herb, are recipe rows' questions: no guide page is needed; a node's zone still is.
+func TestRecipeMaterialQuestionsKeepNoGuideLookup(t *testing.T) {
+	for _, q := range []string{"What ore makes Bronze?", "Which herbs make a Great Rage Potion?", "Which potions use Briarthorn?"} {
+		if GuideLookup(q) {
+			t.Errorf("GuideLookup(%q) is true, want false: the recipe rows answer it", q)
+		}
+	}
+	for _, q := range []string{"Which ore is in Tanaris?", "Where do I find Briarthorn?"} {
+		if !GuideLookup(q) {
+			t.Errorf("GuideLookup(%q) is false, want true: a node's zone is a guide page's", q)
+		}
+	}
+}
