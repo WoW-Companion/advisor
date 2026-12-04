@@ -155,6 +155,7 @@ type Options struct {
 	// (0 is DefaultLogCap).
 	Dungeons []DungeonLevel
 	Places   *Places // the dataset's UI map and instance names, for maps Questie does not name
+	Trails   *Trails // the cells the player has walked, from the addon's save (nil: straight lines)
 	Geo      *Geo    // the dataset's zone rectangles, for the heading and crossing of a walk (nil: plain wording)
 	XP       map[int]int
 	LogCap   int
@@ -195,6 +196,7 @@ type followSource interface {
 type Plan struct {
 	hints     []professions.RouteHint // the profession path's facts, once per plan
 	hintsDone bool
+	walk      *walker      // in-zone walking distances over the saved trails; nil: straight lines
 	bags      *bagFacts    // what the bags review found, for the bag forecast
 	Character string       `json:"character"`
 	Zone      string       `json:"zone,omitempty"`

@@ -245,7 +245,7 @@ func buildAreasIn(p *Plan, renumber bool) {
 	names := nameAreas(p, cl)
 	for ci, c := range cl {
 		id := string(rune('A' + ci))
-		seq := orderWithin(p, c, px, py)
+		seq := orderWithin(p, c, mp, px, py)
 		a := Area{ID: id, Name: names[ci], Map: mp, X: round1(c.cx), Y: round1(c.cy), Exit: ci == exitIdx}
 		for _, i := range seq {
 			a.Steps = append(a.Steps, p.Steps[i].N)
@@ -255,7 +255,7 @@ func buildAreasIn(p *Plan, renumber bool) {
 			}
 		}
 		a.Radius = round1(math.Max(a.Radius, 1))
-		yards := dist(px, py, c.cx, c.cy) * yardsPerPercent
+		yards := p.walk.pct(mp, px, py, c.cx, c.cy) * yardsPerPercent
 		a.Travel = fmt.Sprintf("Walk about %d yards", int(math.Round(yards/10)*10))
 		a.Eta = int(math.Ceil(yards / walkYardsPerMinute))
 		a.Tasks = tasksOf(p, a, seq)
@@ -475,7 +475,7 @@ func orderAreas(p *Plan, cl []*cluster, mp int) []int {
 			v := violations(pos)
 			l, x, y := 0.0, px, py
 			for _, ci := range perm {
-				l += dist(x, y, cl[ci].cx, cl[ci].cy)
+				l += p.walk.pct(mp, x, y, cl[ci].cx, cl[ci].cy)
 				x, y = cl[ci].cx, cl[ci].cy
 			}
 			if v < bestV || v == bestV && l < bestL-1e-9 {
@@ -499,7 +499,7 @@ func orderAreas(p *Plan, cl []*cluster, mp int) []int {
 }
 
 // orderWithin orders an area's steps nearest-first from (x, y), a step only after what it needs in the area.
-func orderWithin(p *Plan, c *cluster, x, y float64) []int {
+func orderWithin(p *Plan, c *cluster, mp int, x, y float64) []int {
 	inArea := map[int]bool{}
 	for _, i := range c.idx {
 		inArea[p.Steps[i].N] = true
@@ -521,7 +521,7 @@ func orderWithin(p *Plan, c *cluster, x, y float64) []int {
 			}
 			d := 0.0
 			if placed(p.Steps[i]) {
-				d = dist(x, y, p.Steps[i].X, p.Steps[i].Y)
+				d = p.walk.pct(mp, x, y, p.Steps[i].X, p.Steps[i].Y)
 			}
 			if d < bd {
 				pick, bd = k, d
@@ -827,7 +827,7 @@ func buildZoneAreas(p *Plan) {
 	for zi := range p.Zones {
 		z := &p.Zones[zi]
 		z.Areas = nil
-		sub := &Plan{Zone: z.Zone}
+		sub := &Plan{Zone: z.Zone, walk: p.walk}
 		if z.Arrival.Known {
 			sub.Start = &Point{Map: z.Map, X: z.Arrival.X, Y: z.Arrival.Y}
 		}
