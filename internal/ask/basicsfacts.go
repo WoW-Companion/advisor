@@ -23,8 +23,11 @@ var startAreaMore = []*regexp.Regexp{
 }
 
 // repairMore is a broken item's red icon without a verb, an item asked to be fixed or mended.
-const repairMore = `\b(?:gear|armou?r|items?|equipment|weapons?)\b[^.?!]{0,8}\b(?:all |completely |totally )?red\b|\b(?:fix|fixed|fixing|mend|mended|mending)\b[^.?!]{0,20}\b(?:my |the |your )?(?:gear|armou?r|items?|equipment|weapons?)\b|` +
-	`\b(?:gear|armou?r|equipment|weapons?)\b[^.?!]{0,12}\b(?:fixed|mended)\b`
+const repairMore = `\b(?:gear|armou?r|items?|equipment|weapons?)\b[^.?!]{0,8}\b(?:all |completely |totally )?red\b|\b(?:fix|fixed|fixing|mend|mended|mending)\b[^.?!]{0,20}\b(?:my |the |your )?(?:` + repairPiece + `)\b|` +
+	`\b(?:` + repairPiece + `)\b[^.?!]{0,12}\b(?:fixed|mended)\b`
+
+// repairPiece are the pieces of gear a player asks to have fixed or mended: the gear in general and a piece by its name ("fix my robe").
+const repairPiece = `gear|armou?r|items?|equipment|weapons?|robes?|boots|helm(?:et)?s?|shields?|cloaks?|gloves|gauntlets|belts?|pants|leggings|breastplate|chestpiece|shoulders|bracers`
 
 // repairBotAsk is an engineering repair bot, a device of its own and no vendor's repair.
 var repairBotAsk = regexp.MustCompile(`(?i)\brepair ?bots?\b`)

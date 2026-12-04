@@ -307,7 +307,41 @@ func ToolFacts(ds store.DataStore, profession string) string {
 	if how == "" {
 		how = "the game data names no vendor that sells it and no recipe that makes it."
 	}
-	return profession + ": needs the " + tool + " (item); " + how
+	return profession + ": needs the " + tool + " (item); " + how + toolLadder(ds, profession)
+}
+
+// enchantRods are the better rods an enchanter makes after the first, named as the dataset names the recipes.
+var enchantRods = []string{"Runed Silver Rod", "Runed Golden Rod", "Runed Truesilver Rod", "Runed Arcanite Rod"}
+
+// toolLadder says the better tools a profession makes after its first, from its recipe rows (the skill each is learned at, with the dataset's estimate marked), and that the data names no
+// enchant for each rod. "" for a profession with one tool, or when the rows hold no better rod.
+func toolLadder(ds store.DataStore, profession string) string {
+	if !strings.EqualFold(profession, "Enchanting") || ds == nil {
+		return ""
+	}
+	var steps []string
+	for _, name := range enchantRods {
+		rows, err := ds.Filter("recipes", store.Range{Column: "name", Min: name, Max: name})
+		if err != nil {
+			continue
+		}
+		for _, r := range rows {
+			n := asInt(r["learn_skill"])
+			if !strings.EqualFold(asText(r["skill_line_name"]), profession) || n == nil {
+				continue
+			}
+			about := ""
+			if asText(r["learn_skill_source"]) == "estimate" {
+				about = "about "
+			}
+			steps = append(steps, fmt.Sprintf("%s at %sskill %d", name, about, *n))
+			break
+		}
+	}
+	if len(steps) == 0 {
+		return ""
+	}
+	return " Better rods are Enchanting recipes too: " + strings.Join(steps, ", ") + ". The data holds no list of which enchant needs which rod, so name none from memory."
 }
 
 // npcProp is true for a creature's held prop the dataset lists as an item ("Monster - Mining Pick", "Monster - Item, Fishing

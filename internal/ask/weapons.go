@@ -411,3 +411,24 @@ func dualWieldFact(c character.Character, ds store.DataStore) string {
 	}
 	return fmt.Sprintf("- Dual Wield is a class trainer spell, not a weapon skill, so a Weapon Master does not teach it: this class learns it at level %d. It holds one-handed weapons in both hands (a two-hand weapon, a shield or a held item takes the off hand, so it cannot be dual wielded). The game data holds no price for it, so name none; it holds no dual wield hit penalty or off hand damage rule either, so name none for those.\n", level)
 }
+
+// weaponChoiceKind is a kind of weapon a player chooses between ("a bow or a gun", "a two-hand mace"), weaponChoiceWho a spec or a class the choice is for, weaponChoiceCue the words that make it a choice, and
+// weaponChoiceNot the words of another weapon question (where a skill is trained, what a poison or an enchant does, how fast a weapon swings, whether a class can wield one at all).
+var (
+	weaponChoiceKind = regexp.MustCompile(`(?i)\b(?:weapons?|daggers?|swords?|axes?|maces?|staffs?|staves|polearms?|bows?|guns?|crossbows?|wands?|fist weapons?|off-?hands?|(?:one|two|1|2)[- ]?hand(?:er|ers|ed)?|[12]h)\b`)
+	weaponChoiceWho  = regexp.MustCompile(`(?i)\b(?:fury|arms|protection|prot|combat|assassination|subtlety|retribution|ret|holy|enhancement|elemental|restoration|resto|feral|balance|shadow|discipline|beast mastery|marksmanship|survival|affliction|demonology|destruction|arcane|fire|frost|tank|tanking|dps|healer|healing|leveling|levelling)\b`)
+	weaponChoiceCue  = regexp.MustCompile(`(?i)\b(?:which|what|should|shall|best|better|prefer\w*|choose|pick|right|ideal|good|go with|use|carry|wield|want|or|vs\.?|versus)\b`)
+	weaponChoiceNot  = regexp.MustCompile(`(?i)\b(?:train\w*|learn\w*|masters?|enchant\w*|poisons?|stones?|oils?|speed|skills?|buy|sell|vendors?|price|cost|quests?|drops?|can|could|may|able|allowed|dual[- ]?wield\w*|damage|where|find|farm\w*|dungeons?|raids?|bosse?s?|instances?)\b`)
+)
+
+// weaponChoiceAsk is a question about which weapon type a class or spec should use. It is the pattern of the weapon-choice line; weaponChoiceFor says whether the question is one.
+var weaponChoiceAsk = regexp.MustCompile(weaponChoiceKind.String())
+
+// weaponChoiceFor is true for a question that asks which weapon, or which kind of weapon, a named class or spec should use, with no other weapon question in it.
+func weaponChoiceFor(text string) bool {
+	return weaponChoiceKind.MatchString(text) && (weaponChoiceWho.MatchString(text) || len(classesNamed(text)) > 0) && weaponChoiceCue.MatchString(text) && !weaponChoiceNot.MatchString(text) && !enchantGemAsk(text)
+}
+
+// weaponChoiceFact says what the data holds of a spec's weapon: the skills a class can learn and each weapon's own numbers, and no preferred type.
+const weaponChoiceFact = "Weapon choice by class and spec: the game data holds the weapon skills a class can learn (the weapon skill lines above) and each weapon item's damage, speed, stats and level, and no spec's preferred weapon type, no ranking of one weapon type above another and no spec-to-weapon table. " +
+	"Say which weapon types the class can use from those lines; which type a spec prefers is a guide page's, which may be read, and the advisor names no preferred type, speed or stat reason from memory."
