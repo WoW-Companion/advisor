@@ -168,7 +168,7 @@ func contains(l []string, s string) bool {
 }
 
 // classify picks the group of one item and says why.
-func classify(c character.Character, id int64, name string, row store.Row, known bool, up map[int64]gear.Candidate,
+func classify(c character.Character, ds store.DataStore, single bool, id int64, name string, row store.Row, known bool, up map[int64]gear.Candidate,
 	keep map[int64][]string, far map[int64][]string, needs Needs) (Group, string) {
 	if q := needs.For(id, name, row); len(q) > 0 {
 		// a quest in the log needs it, ready or not: kept by rule, before any sell or toss rule
@@ -231,10 +231,57 @@ func classify(c character.Character, id int64, name string, row store.Row, known
 	if g, why, ok := relicGroup(c, row); ok {
 		return g, why
 	}
+	// The all-characters review leaves ammunition and gear that is no upgrade to its own rules, which know the alts.
+	if single {
+		if g, why, ok := ammoGroup(c, ds, row); ok {
+			return g, why
+		}
+	}
 	if i64(row["slot"]) != 0 {
+		if single {
+			return gearGroup(c, row)
+		}
 		return Bank, "gear that is not an upgrade and has no other use"
 	}
 	return Unknown, "no rule places it"
+}
+
+// ammoGroup places ammunition the way the all-characters review does: a class that cannot fire it sells it, one whose
+// ranged weapon fires the other kind is not sure, and any other keeps it (from the level it needs, when that is
+// above theirs). ok is false for any other item.
+func ammoGroup(c character.Character, ds store.DataStore, row store.Row) (Group, string, bool) {
+	k := consumableKind("", row)
+	if k != "arrows" && k != "bullets" {
+		return "", "", false
+	}
+	switch w := rangedAmmo(c, ds); {
+	case !usesAmmo(c.Class):
+		return Vendor, "your class cannot use ammo", true
+	case w != "" && w != k:
+		return Unknown, "your ranged weapon fires " + w + ", not " + k + "; keep them only if you plan to change weapon", true
+	}
+	if rl, ok := requiredLevel(row); ok && rl > level(c) {
+		return Keep, fmt.Sprintf("ammunition your class can fire: you can use it from level %d", rl), true
+	}
+	return Keep, "ammunition your class can fire", true
+}
+
+// gearGroup places gear that is no upgrade. Gear the class can wear only from a later level is kept until then (the all-characters review's
+// rule). Gear the class can never wear, or whose required level is far below the character's, is banked as before, since an alt may use it, but
+// the reason says it is no use to this character and can be sold (on the Auction House when it is tradeable and uncommon or better).
+func gearGroup(c character.Character, row store.Row) (Group, string) {
+	a, _, why, _ := gearAction([]character.Character{c}, 0, Entry{}, row)
+	switch {
+	case a == Sell:
+		sell := "sell it to a vendor if no alt can wear it"
+		if auctionGear(row) {
+			sell = "put it on the Auction House if no alt can wear it, which pays more than a vendor"
+		}
+		return Bank, "gear that is not an upgrade and no use to this character (your class cannot wear it, or it is far below your level): bank it for an alt, or " + sell
+	case a == Keep_ && strings.HasPrefix(why, "you can wear it from level"):
+		return Keep, why
+	}
+	return Bank, "gear that is not an upgrade and has no other use"
 }
 
 // invRelic is the inventory type of a libram, idol or totem.
@@ -264,6 +311,11 @@ func Review(c character.Character, ds store.DataStore) Result { return ReviewWit
 
 // ReviewWith is Review that also reads the quests' items from the player's QuestieDB (qx may be nil).
 func ReviewWith(c character.Character, ds store.DataStore, qx *questie.Index) Result {
+	return reviewFor(c, ds, qx, true)
+}
+
+// reviewFor is ReviewWith; single is false for the all-characters review, which places ammunition and gear that is no upgrade itself, with the alts in view.
+func reviewFor(c character.Character, ds store.DataStore, qx *questie.Index, single bool) Result {
 	r := Result{Groups: map[Group][]Entry{}}
 	if !c.BagsCaptured && len(c.Bags) == 0 {
 		r.Notes = append(r.Notes, "Bags not captured.")
@@ -323,7 +375,7 @@ func ReviewWith(c character.Character, ds store.DataStore, qx *questie.Index) Re
 			if name == "" {
 				name = fmt.Sprintf("item %d", id)
 			}
-			g, why := classify(c, id, name, row, known, up, keep, far, needs)
+			g, why := classify(c, ds, single, id, name, row, known, up, keep, far, needs)
 			e := Entry{ItemID: id, Name: name, Count: s.Count, Where: loc.where, Group: g, Reason: why}
 			if p, ok := row["sell_price"].(int64); ok && known {
 				e.SellPrice = &p
