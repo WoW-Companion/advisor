@@ -135,7 +135,13 @@ var proficiencyAsk = regexp.MustCompile(`(?i)\b(?:wear|wearing|wears|wore|equip\
 var armorLadderAsk = regexp.MustCompile(`(?i)\b(?:when|what level|which level|at what level|how soon)\b.{0,40}\b(?:get|gets|getting|learn\w*|gain\w*|switch\w*|chang\w*|mov\w*|start\w*|unlock\w*|wear\w*|equip\w*|upgrad\w*)\b.{0,30}\b(?:armou?r|cloth|leather|chain ?mail|plate ?(?:mail)?)\b|\b(?:what|which)\b.{0,10}\b(?:kind|type|sort)s? of armou?r\b|\barmou?r types?\b.{0,30}\b(?:should|use|best|wear|for|better)\b|\b(?:cloth|leather|mail|chain ?mail|plate)\b\s*(?:or|vs\.?|versus|and)\s*(?:cloth|leather|mail|chain ?mail|plate)\b.{0,20}\b(?:better|best|for|should|wear)\b|\b(?:better|best|should|wear)\b.{0,30}\b(?:cloth|leather|mail|chain ?mail|plate)\b\s*(?:or|vs\.?|versus)\s*(?:cloth|leather|mail|chain ?mail|plate)\b`)
 
 // armorMailAsk is the same question about bare mail ("when do shamans get mail", "mail or plate for my warrior"): a question that names a class, since mail is also the post.
-var armorMailAsk = regexp.MustCompile(`(?i)\b(?:when|what level|which level|at what level|how soon)\b.{0,40}\b(?:get|gets|getting|learn\w*|gain\w*|switch\w*|chang\w*|mov\w*|start\w*|unlock\w*|wear\w*|equip\w*|upgrad\w*)\b.{0,30}\bmail\b|\bmail\b\s*(?:or|vs\.?|versus|and)\s*(?:cloth|leather|plate)\b|\b(?:cloth|leather|plate)\b\s*(?:or|vs\.?|versus|and)\s*mail\b`)
+var armorMailAsk = regexp.MustCompile(`(?i)\b(?:when|what level|which level|at what level|how soon)\b.{0,40}\b(?:get|gets|getting|learn\w*|gain\w*|switch\w*|chang\w*|mov\w*|start\w*|unlock\w*|wear\w*|equip\w*|upgrad\w*)\b.{0,30}\bmail\b|\bmail\b\s*(?:or|vs\.?|versus|and)\s*(?:cloth|leather|plate)\b|\b(?:cloth|leather|plate)\b\s*(?:or|vs\.?|versus|and)\s*mail\b|\b(?:cloth|leather|plate|mail)\b[^.?!]{0,15}\b(?:better|worse)\b[^.?!]{0,12}\bthan\b[^.?!]{0,10}\b(?:cloth|leather|plate|mail)\b`)
+
+// armorLevelAsk is the level of an armor type for a named class: "is there a level requirement for mail on hunters", "do hunters switch to mail at 40", "is level 40 the plate level for warriors". It makes an armor question only when the question names a class.
+var armorLevelAsk = regexp.MustCompile(`(?i)\b(?:level|lvl)s?\b[^.?!]{0,30}\b(?:plate|chain ?mail|mail)\b|\b(?:plate|chain ?mail|mail)\b[^.?!]{0,30}\b(?:level|lvl)\b|\b(?:switch\w*|swap\w*|graduat\w*)\b[^.?!]{0,20}\b(?:plate|chain ?mail|mail)\b`)
+
+// armorTrainerAsk is a question whether an armor type is a skill a class trainer teaches: "is plate armor a skill I learn from the class trainer". The game data holds no armor proficiency, so the armor rules answer it.
+var armorTrainerAsk = regexp.MustCompile(`(?i)\b(?:plate|chain ?mail|mail armou?r|armou?r (?:proficienc\w+|skills?))\b[^.?!]{0,40}\btrainers?\b|\btrainers?\b[^.?!]{0,40}\b(?:plate|chain ?mail|mail armou?r|armou?r proficienc\w+)\b`)
 
 // armorClassAsk is a question that names a class and asks what armor it gets, starts with, is limited to or wears before or after a level: "do hunters ever get plate", "does a hunter get mail at 40", "is a druid limited to
 // leather", "what do warriors wear before level 40", "what armor class is a mage limited to". It makes an armor question only when the question names a class (a bare "get leather" is a drop or a skinning question).
@@ -143,6 +149,9 @@ var armorClassAsk = regexp.MustCompile(`(?i)\b(?:get|gets|getting|start(?:s)? wi
 
 // armorClassNot keeps a question about where the cloth or leather comes from, or what a trade makes of it, out of armorClassAsk.
 var armorClassNot = regexp.MustCompile(`(?i)\b(?:where|how|skin\w*|drops?|dropped|loot\w*|farm\w*|vendors?|buy|sell\w*|craft\w*|tailoring|leatherworking|bandages?|scraps?)\b`)
+
+// armorLevelNot keeps a question about the post, a dungeon's or zone's level, or buying out of armorLevelAsk.
+var armorLevelNot = regexp.MustCompile(`(?i)\b(?:mailbox|post|postage|cod|send\w*|vendors?|buy\w*|sell\w*|zones?|dungeons?|instances?|skinning|leatherworking|farm\w*|drops?)\b`)
 
 // armorSlotWord is an armor slot as a player says it. A chest, the feet and the waist are left to a question that has a wear or equip verb beside them.
 const armorSlotWord = `(?:helm(?:et)?s?|hats?|caps?|coifs?|shoulders?|shoulderpads?|pauldrons?|spaulders?|mantles?|chest ?(?:pieces?|armou?r|plates?)?|breastplates?|tunics?|vests?|hauberks?|robes?|bracers?|bracelets?|wristguards?|wrist armou?r|gloves?|gauntlets?|mitts?|belts?|girdles?|waistbands?|pants|trousers|leggings|legguards?|leg armou?r|boots|greaves|sabatons?|shoes|sandals|cloaks?|capes?)`
@@ -166,14 +175,15 @@ const relicMoreAsk = `\b(?:equip\w*|wear\w*|carry\w*|slot\w*)\b[^.?!]{0,30}\btot
 	`\b(?:what|which)\b[^.?!]{0,10}\b(?:are|is)\b[^.?!]{0,20}\b(?:relics?|librams?|idols?|totems?)\b[^.?!]{0,30}\b(?:relics?|librams?|idols?|totems?)\b|\branged (?:items?|gear|pieces?)\b`
 
 // allClassesAsk is a question about every class at once: "which classes can use shields".
-var allClassesAsk = regexp.MustCompile(`(?i)\b(?:which|what|who)\b.{0,20}\bclasses\b|\ball (?:the )?classes\b|\bany class(?:es)?\b|\beach class\b`)
+var allClassesAsk = regexp.MustCompile(`(?i)\b(?:which|what|who)\b.{0,20}\bclasses\b|\ball (?:the )?classes\b|\bany class(?:es)?\b|\beach class\b|\b(?:which|what) class\b|\bwho (?:can|may|could)\b|\b(?:anyone|anybody|any one)\b`)
 
 // ProficiencyFacts is the weapon and armor rules of each class a question names, for a question about what a class can wear or wield, when the question names a class
 // other than the character's (the character's own weapon rules are WeaponFacts's) or asks about armor. "" for any other question.
 func ProficiencyFacts(c character.Character, ds store.DataStore, text string) string {
 	classes := classesNamed(text)
 	armor := proficiencyAsk.MatchString(text) || shieldAsk.MatchString(text) || jewelleryAsk.MatchString(text) || armorLadderAsk.MatchString(text) || armorSlotAsk.MatchString(text) ||
-		len(classes) > 0 && (armorMailAsk.MatchString(text) || armorClassAsk.MatchString(text) && !armorClassNot.MatchString(text))
+		armorTrainerAsk.MatchString(text) ||
+		len(classes) > 0 && (armorMailAsk.MatchString(text) || armorLevelAsk.MatchString(text) && !armorLevelNot.MatchString(text) || armorClassAsk.MatchString(text) && !armorClassNot.MatchString(text))
 	weapon := WeaponQuestion(text)
 	relic := relicAsk.MatchString(text)
 	if !armor && !weapon && !relic {

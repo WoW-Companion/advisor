@@ -255,7 +255,7 @@ var flightPathAsk = regexp.MustCompile(`(?i)\bflight (?:paths?|masters?|points?|
 var transportSideAsk = regexp.MustCompile(`(?i)\b(boats?|zeppelins?|ferr(?:y|ies)|airships?|trams?)\b.{0,60}\b(horde|alliance|faction|neutral|both sides|either side|each side|my side|our side|other side)\b|\b(horde|alliance|faction|neutral|both sides|either side|each side|other side)\b.{0,60}\b(boats?|zeppelins?|ferr(?:y|ies)|airships?|trams?)\b|\bwhich (?:boats?|zeppelins?|ferr(?:y|ies)|airships?)\b|\bwhere (?:does|do) the (?:boats?|zeppelins?|ferr(?:y|ies)|airships?)\b.{0,30}\bgo\b`)
 
 // hearthstoneAsk is a question about the hearthstone itself: where it binds, how to change or replace it, what it does, or where it takes you.
-var hearthstoneAsk = regexp.MustCompile(`(?i)\bhearth(?:stone|stones|ing|ed)?\b|\bhome (?:location|inn|bind|point)\b|\b(?:set|change|make|move|switch) (?:my |your |this |the )?(?:home|inn)\b|\bbind(?:ing|s)? (?:me |my \w+ )?(?:at|in|to)\b[^.?!]{0,25}\b(?:inn|innkeepers?|home|town|city|capital|stormwind|ironforge|darnassus|orgrimmar|undercity|thunder bluff|goldshire|booty bay|gadgetzan|everlook|ratchet|crossroads|sentinel hill|southshore|tarren mill|menethil|auberdine|theramore|kargath|aerie peak|refuge pointe)\b|\b(?:inn|innkeepers?)\b[^.?!]{0,25}\bbind\w*\b|\bbind(?:ing)? (?:point|location|place)\b|\bbind(?:ing)?\b[^.?!]{0,12}\b(?:home|hearth\w*)\b|\bwhere (?:am i|is my \w+) bound\b|\bam i bound\b`)
+var hearthstoneAsk = regexp.MustCompile(`(?i)\bhearth(?:stone|stones|ing|ed)?\b|\bhome (?:location|inn|bind|point)\b|\b(?:set|change|make|move|switch) (?:my |your |this |the )?(?:home|inn)\b|\bbind(?:ing|s)? (?:me |my \w+ )?(?:at|in|to)\b[^.?!]{0,25}\b(?:inn|innkeepers?|home|town|city|capital|stormwind|ironforge|darnassus|orgrimmar|undercity|thunder bluff|goldshire|booty bay|gadgetzan|everlook|ratchet|crossroads|sentinel hill|southshore|tarren mill|menethil|auberdine|theramore|kargath|aerie peak|refuge pointe)\b|\b(?:inn|innkeepers?)\b[^.?!]{0,25}\bbind\w*\b|\bbind(?:ing)? (?:point|location|place)\b|\bbind(?:ing)?\b[^.?!]{0,12}\b(?:home|hearth\w*)\b|\bwhere (?:am i|is my \w+) bound\b|\bam i bound\b|\brebind\w*|\bbind(?:ing)?\b[^.?!]{0,12}\b(?:cost|costs|price|fees?|free|cooldown|limit)\b`)
 
 // levelMilestoneAsk is a question what a character should have done, learned or unlocked by a level: a level checklist or milestones, "what unlocks at 40", "what should I have by level 30".
 var levelMilestoneAsk = regexp.MustCompile(`(?i)\b(?:checklist|milestones?|to-?do list)\b.{0,30}\b(?:level|lvl|\d{1,2})\b|\b(?:level|lvl)\s*\d{1,2}\b.{0,20}\b(?:checklist|milestones?)\b|\bwhat\b.{0,30}\b(?:happens|changes|unlocks?|opens up|do i unlock|becomes? available|is available)\b.{0,20}\b(?:at|by|when i (?:hit|reach)|after)\b.{0,12}\d{1,2}\b|\bwhat\b.{0,25}\b(?:should i (?:already )?have(?: done)?|do i need to have(?: done)?)\b.{0,25}\b(?:by|at|before)\b.{0,12}\d{1,2}\b|\bbefore (?:level|lvl)\s*\d{1,2}\b.{0,40}\b(?:do|get|have|learn|buy|finish)\b|\banything (?:new|special)\b.{0,20}\b(?:ding|level up|next level)`)
@@ -936,7 +936,7 @@ const charSlotFact = "Character slots: the game data holds no limit on character
 	"Say so; give no number of characters or slots from memory; only a guide page that was read may. (The two primary profession slots of one character are the profession slots line's.)"
 
 // xpLevelNot is an experience question with its own answer: rested XP, a quest's XP.
-var xpLevelNot = regexp.MustCompile(`(?i)\brested\b|\bquests?\b|\bhonou?r\b|\breputation\b|\bprofession\b|\bskill\b`)
+var xpLevelNot = regexp.MustCompile(`(?i)\brested\b|` + restedBarAsk + `|\bquests?\b|\bhonou?r\b|\breputation\b|\bprofession\b|\bskill\b`)
 
 const xpLevelFact = "Experience per level: the game data holds no experience table: no points a level needs, no total to reach a level, no points a kill, a gathering or a discovery gives and no time a level takes. Say so; give no XP figure, total or hours from memory. " +
 	"The one figure to quote is the character's own XP bar in the Progress line of its facts (points earned over the points its current level needs); when that line says it was not captured, say so."
@@ -948,7 +948,10 @@ const repairFact = "Repair and durability: the game data holds no durability val
 	"What the addon captured is the durability of the character's worn items, where it was read; when the facts hold none, say so." + serviceNPCPointer
 
 // restedAsk is a question about rested XP: how it builds, what it gives, its cap, where it builds.
-var restedAsk = regexp.MustCompile(`(?i)\brested\b|\brest(?:ing)? (?:xp|exp|experience|bonus|state|bar|area|zone|pool)\b|\b(?:inns?|innkeepers?)\b.{0,40}\b(?:xp|exp|experience|bonus)\b|\b(?:xp|exp|experience)\b.{0,30}\b(?:inns?|innkeepers?)\b|\bdouble (?:xp|exp|experience)\b|\bbonus (?:xp|exp|experience)\b|\b(?:sleep\w*|resting|rest up|rested up|log(?:ging|ged)? out|offline)\b[^.?!]{0,25}\b(?:inns?|innkeepers?|cit(?:y|ies)|tavern)\b|\b(?:inns?|innkeepers?|tavern)\b[^.?!]{0,25}\b(?:sleep\w*|resting|rest up|log(?:ging|ged)? out)\b|\bsleep\w*\b[^.?!]{0,20}\b(?:in|at) an? (?:inn|tavern)\b`)
+var restedAsk = regexp.MustCompile(`(?i)\brested\b|\brest(?:ing)? (?:xp|exp|experience|bonus|state|bar|area|zone|pool)\b|\b(?:inns?|innkeepers?)\b.{0,40}\b(?:xp|exp|experience|bonus)\b|\b(?:xp|exp|experience)\b.{0,30}\b(?:inns?|innkeepers?)\b|\bdouble (?:xp|exp|experience)\b|\bbonus (?:xp|exp|experience)\b|\b(?:sleep\w*|resting|rest up|rested up|log(?:ging|ged)? out|offline)\b[^.?!]{0,25}\b(?:inns?|innkeepers?|cit(?:y|ies)|tavern)\b|\b(?:inns?|innkeepers?|tavern)\b[^.?!]{0,25}\b(?:sleep\w*|resting|rest up|log(?:ging|ged)? out)\b|\bsleep\w*\b[^.?!]{0,20}\b(?:in|at) an? (?:inn|tavern)\b|` + restedBarAsk)
+
+// restedBarAsk is the rest of the rested XP questions: the hours of rest a full bar takes, the purple or yellow bar and the Zzz icon of a resting character.
+const restedBarAsk = `\b(?:hours?|days?|time) (?:of|to|for) (?:rest|resting)\b|\b(?:rest|resting)\b[^.?!]{0,25}\b(?:until|till|to)\b[^.?!]{0,15}\b(?:bar|full)\b|\b(?:purple|blue|violet|yellow)\b[^.?!]{0,12}\b(?:(?:xp|exp|experience) )?(?:bar|bubbles?)\b|\b(?:xp|exp|experience) bar\b[^.?!]{0,20}\b(?:purple|blue|violet|yellow)\b|\bzz+z?\b`
 
 // goldFees is a question about the gold cap, a repair bill, a respec or a guild bank (the guild line holds the rest of a guild's rules).
 var goldFees = regexp.MustCompile(`(?i)\b(?:gold|silver|copper|money) (?:cap|limit)\b|\bgold cap\b|\b(max|maximum|most|limit)\b.{0,15}\b(gold|money)\b.{0,15}\b(carry|hold|have)\b|\bhow much (gold|money)\b.{0,20}\b(carry|hold)\b|\brepair\w*\b.{0,30}\b(costs?|price|fees?|bills?|how much)\b|\b(costs?|price|how much)\b.{0,30}\brepair\w*\b|\brespec\w*\b.{0,30}\b(costs?|price|how much|gold)\b|\b(costs?|price|how much)\b.{0,30}\brespec\w*\b|` + respecCostAsk + `|\bguild bank\b`)
@@ -1260,6 +1263,9 @@ func LimitFacts(text string) string {
 		}
 		if (tp.about == stackSizeAsk || tp.about == combatRatingAsk) && resistGuideAsk(text) && (tp.about == stackSizeAsk || resistRuleAsked(text)) {
 			continue // to stack a resistance or what it does to a spell hit is the resistance lines' question, no item stack or rating
+		}
+		if tp.about == stackSizeAsk && restedAsk.MatchString(text) {
+			continue // whether rested XP stacks with a group bonus is the rested XP line's, no item stack
 		}
 		if tp.about == stackSizeAsk && setBonusAsk.MatchString(text) {
 			continue // whether two sets' bonuses stack is the item set line's, no item stack size
