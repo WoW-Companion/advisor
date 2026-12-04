@@ -3,6 +3,7 @@ package ask
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -125,6 +126,51 @@ var minionPetSpell = regexp.MustCompile(`(?i)\b(?:firebolt|blood pact|phase shif
 // enslaveDemon is the name a player knows Subjugate Demon by; the dataset holds the spell under the later name.
 var enslaveDemon = regexp.MustCompile(`(?i)\benslave demon\b`)
 
+// petOwn is "my pet", "the pet", "your dead pet": the pet a hunter's pet spell is cast on.
+const petOwn = `(?:my|the|your|a|his|her|their)\s+(?:dead\s+|hurt\s+|wounded\s+|injured\s+)?pets?`
+
+// petSpellWords are the ways a hunter names a pet spell without its name: "revive my pet", "heal my pet", "call my pet", "dismiss the pet", "feed my pet", "tame a boar", "my first pet". Each is read
+// as the spell it is (Revive Pet, Mend Pet, Call Pet, Dismiss Pet, Feed Pet, Tame Beast), so the level of that spell is found, and not the level of the druid's Revive or the priest's Heal.
+var petSpellWords = []struct {
+	re    *regexp.Regexp
+	spell string
+}{
+	{regexp.MustCompile(`(?i)\b(?:revive|resurrect|res|rez)\s+` + petOwn), "Revive Pet"},
+	{regexp.MustCompile(`(?i)\b(?:heal|healing|mend|mending)\s+` + petOwn), "Mend Pet"},
+	{regexp.MustCompile(`(?i)\bcall(?:ing)?\s+` + petOwn), "Call Pet"},
+	{regexp.MustCompile(`(?i)\bdismiss(?:ing)?\s+` + petOwn), "Dismiss Pet"},
+	{regexp.MustCompile(`(?i)\bfeed(?:ing)?\s+` + petOwn), "Feed Pet"},
+	{regexp.MustCompile(`(?i)\b(?:first|own|new) pets?\b|\b(?:get|have|use|keep|own)(?:ting)?\s+(?:a|my)\s+pet\b|\btam(?:e|ing)\b`), "Tame Beast"},
+}
+
+// petSpellAlias puts a hunter's pet spell named by what it does ("revive my pet") as the spell's own name. It reads only a hunter's question (the question or the character is a hunter, or neither
+// names a class), and leaves a question that already names Tame Beast as it is.
+func petSpellAlias(c character.Character, text string) string {
+	if !strings.Contains(strings.ToLower(text), "pet") && !strings.Contains(strings.ToLower(text), "tam") {
+		return text
+	}
+	if cl := classesNamed(text); len(cl) > 0 {
+		if !slices.Contains(cl, "hunter") {
+			return text
+		}
+	} else if c.Class != "" && !strings.EqualFold(c.Class, "hunter") {
+		return text
+	}
+	for _, w := range petSpellWords {
+		if w.spell == "Tame Beast" && tameBeastName.MatchString(text) {
+			continue
+		}
+		text = w.re.ReplaceAllString(text, w.spell)
+	}
+	return text
+}
+
+// tameBeastName is the spell's own name in a question: "Tame Beast", and not "tame beasts".
+var tameBeastName = regexp.MustCompile(`(?i)\btame beast\b`)
+
+// pickPocketWord is the rogue's Pick Pocket written as one word, as players write it.
+var pickPocketWord = regexp.MustCompile(`(?i)\bpick-?pocket(?:ing|ed|s)?\b`)
+
 // spellsNamed are the class spell names a question names, longest first, each cut from the question once it is read so that "Flash Heal" is not also "Heal".
 func spellsNamed(known map[string][]string, text string) []string {
 	text = minionSpell(text)
@@ -184,6 +230,7 @@ func SpellFacts(c character.Character, ds store.DataStore, text string) string {
 	}
 	text = resistPotionName.ReplaceAllString(text, " resist-potion ") // a Shadow Protection Potion is no priest's Shadow Protection
 	text = worldBuffText(text)                                        // Rallying Cry of the Dragonslayer is no warrior rune ability and the Dire Maul buff is no druid's Maul
+	text = petSpellAlias(c, pickPocketWord.ReplaceAllString(text, "Pick Pocket"))
 	var out []string
 	classes := classesNamed(text)
 	if trainerNPCLevelAsk.MatchString(text) {
@@ -205,7 +252,7 @@ func SpellFacts(c character.Character, ds store.DataStore, text string) string {
 	if !levelsAsk && !spellAsk && lv == 0 && !family {
 		return strings.Join(out, "\n")
 	}
-	if lv > 1 && len(names) == 0 && learnAtLevel.MatchString(text) {
+	if lv > 1 && len(names) == 0 && learnAtLevel.MatchString(text) && !levelNotSpell.MatchString(text) {
 		cl := classes
 		if len(cl) == 0 && c.Class != "" {
 			cl = []string{strings.ToLower(c.Class)}
@@ -415,6 +462,10 @@ func spellFamilyLines(c character.Character, ds store.DataStore, text string, cl
 
 // learnAtLevel is a verb of getting a spell, which with a level makes a question for what is learned there.
 var learnAtLevel = regexp.MustCompile(`(?i)\b(?:learn\w*|train\w*|get|gets|gain\w*|unlock\w*|receive\w*|new)\b`)
+
+// levelNotSpell is the thing a question asks for at a level that is no class spell: a flight path, a zone, a quest, gear, a bag, the hearthstone. "which flight paths should I get at level 20" is
+// no question for what a class learns at level 20.
+var levelNotSpell = regexp.MustCompile(`(?i)\b(?:flight ?(?:paths?|masters?|points?|nodes?)|zones?|areas?|quests?|gear|bags?|hearthstones?)\b`)
 
 // askedLevel is the character level a question names for what a class learns there, 0 when none or the question is not that kind.
 func askedLevel(text string) int {

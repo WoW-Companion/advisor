@@ -16,6 +16,10 @@ var startAreaMore = []*regexp.Regexp{
 	regexp.MustCompile(`(?i)\bwhere\b[^.?!]{0,25}\b(?:spawn\w*|appear\w*|wake\w* up|land|arrive\w*|show up|begin\w*|start\w*)\b[^.?!]{0,40}\b(?:make|making|create|creating|roll|rolling|new|first)\b[^.?!]{0,20}\b` + raceWord + `\b`),
 	regexp.MustCompile(`(?i)\bwhere\b[^.?!]{0,25}\bnew\b[^.?!]{0,20}\b` + raceWord + `\b[^.?!]{0,25}\b(?:appear\w*|spawn\w*|start\w*|begin\w*|show up|arrive\w*|wake\w* up|land)\b`),
 	regexp.MustCompile(`(?i)\b(?:zones?|areas?)\b[^.?!]{0,20}\b(?:level (?:1|one)|lvl ?1|new|first)\b[^.?!]{0,20}\b` + raceWord + `\b|\b(?:level (?:1|one)|lvl ?1)\b[^.?!]{0,20}\b(?:zones?|areas?)\b[^.?!]{0,20}\b` + raceWord + `\b`),
+	// leaving a start area, a race asked whether it may start somewhere, whether races share a start
+	regexp.MustCompile(`(?i)\b(?:after|leaving|leave|done with|finished with|outgrow\w*)\b[^.?!]{0,25}\b` + startAreaName + `\b`),
+	regexp.MustCompile(`(?i)\b(?:can|could|may)\b[^.?!]{0,25}\b` + raceWord + `\b[^.?!]{0,20}\b(?:start|begin)\w*\b[^.?!]{0,20}\bin\b`),
+	regexp.MustCompile(`(?i)\b(?:do|does|are|is)\b[^.?!]{0,30}\b` + raceWord + `\b[^.?!]{0,30}\b(?:start|begin)\w*\b[^.?!]{0,25}\b(?:same|different|together|apart|zone|area|place|town|city)\b`),
 }
 
 // repairMore is a broken item's red icon without a verb, an item asked to be fixed or mended.
