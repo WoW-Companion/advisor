@@ -188,11 +188,11 @@ func cqrPalWarCases() []mrcCase {
 		{q: "What quests do paladins get at level 20?", side: "Alliance", class: "PALADIN", level: 20, want: []string{cqrRows + "paladin", "Horde, level 4: Coming to Terms, Continue Your Training", "The highest level reported is 4"}, guide: true,
 			ref: "dataset quests_observed, Paladin heading: Horde quests at levels 1, 2 and 4 (game: Redemption at 12, the Warhorse chain at 40)", src: cqrPalWarSrc, before: true, data: "no paladin quest above level 4 and none for the Alliance; the game's Redemption quest is level 12 and its mount chain level 40"},
 		{q: "Where is the paladin mount quest?", side: "Alliance", class: "PALADIN", level: 40, want: []string{"Class quest chains:", cqrRows + "paladin", "The highest level reported is 4"}, guide: true,
-			ref: "dataset quests_observed: no paladin quest above level 4; no Warhorse row", src: cqrPalWarSrc, data: "no Warhorse spell, quest or giver row; the game's Warhorse quest is level 40"},
+			ref: "dataset quests_observed: no paladin quest above level 4; no Warhorse row", src: cqrPalWarSrc, before: true, data: "no Warhorse spell, quest or giver row; the game's Warhorse quest is level 40"},
 		{q: "At what level can a paladin get the Warhorse?", side: "Alliance", class: "PALADIN", level: 40, want: []string{"Class quest chains:"}, not: []string{"Summon Warhorse (paladin)"}, guide: true,
 			ref: "dataset class_spells: no Summon Warhorse row; the line says so", src: cqrPalWarSrc, data: "no Summon Warhorse row; the game's is level 40"},
 		{q: "Which level for the warrior stance quests?", side: "Alliance", class: "WARRIOR", level: 30, want: []string{"The warrior's stances in class_spells", cqrRows + "warrior (quests_observed, heading \"Warrior\"" + cqrNoRows + "warrior class quest"}, guide: true,
-			ref: "dataset class_spells: Defensive Stance 10, Berserker Stance 30; no warrior quest row", src: cqrPalWarSrc, data: "no warrior class quest row; the game's: the Defensive Stance quest at 10 and the Berserker Stance quest at 30"},
+			ref: "dataset class_spells: Defensive Stance 10, Berserker Stance 30; no warrior quest row", src: cqrPalWarSrc, before: true, data: "no warrior class quest row; the game's: the Defensive Stance quest at 10 and the Berserker Stance quest at 30"},
 	}
 	return cases
 }
