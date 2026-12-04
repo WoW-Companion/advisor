@@ -24,7 +24,7 @@ var consumableEffectAsk = regexp.MustCompile(`(?i)\b(?:gives?|giving|gave|grants
 	`\bwhat\b.{0,40}\b(?:does|do)\b.{0,40}\b(?:do|give|add|grant|provide|restore|heal|boost)\b|\bwhat (?:\w+ ){0,3}(?:should|would|can)\b.{0,15}\b(?:use|bring|take|drink|eat|pick|choose|stock)\b|\bwhat\b.{0,15}\bto (?:use|bring|take|drink|eat|pick|choose|stock)\b|` +
 	`\bwhich\b.{0,50}\b(?:to|should i|would you)\b.{0,20}\b(?:use|bring|take|drink|eat|pick|choose|stock|raid with)\b|\bshould i\b.{0,15}\b(?:use|bring|take|drink|eat|pick|choose|stock)\b|\bwhich\b.{0,40}\bshould\b.{0,20}\b(?:i|my \w+)\b.{0,12}\b(?:use|bring|take|drink|eat|pick|choose)\b|` +
 	`\bwhich (?:flasks?|elixirs?|potions?|food|foods|scrolls?|oils?|stones?|kits?|augment\w*)\b|` +
-	`\bwhat (?:flasks?|elixirs?|potions?|foods?|scrolls?|oils?|stones?)\b.{0,25}\b(?:do|does|would)\b.{0,25}\b(?:use|take|bring|drink|eat|pick|choose)\b|` +
+	`\bwhat (?:flasks?|elixirs?|potions?|foods?|scrolls?|oils?|stones?)\b.{0,25}\b(?:do|does|would)\b.{0,25}\b(?:use|take|bring|drink|eat|pick|choose|need|carry)\b|` +
 	`\b(?:work|works|use|used|apply|applied)\b.{0,25}\b(?:on|onto)\b.{0,25}\b(?:weapons?|daggers?|swords?|maces?|axes?|staff|staffs|staves|bows?|guns?|crossbows?|wands?|fist|polearms?|two[- ]?hand\w*|one[- ]?hand\w*|main[- ]?hand|off[- ]?hand|ranged|thrown)\b`)
 
 // consumableLevelling is a question that picks a potion or dish to make in order to raise Alchemy or Cooking: the profession planner answers it.
