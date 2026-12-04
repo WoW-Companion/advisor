@@ -531,6 +531,7 @@ type DigestOutput struct {
 	CapturedAt int64                    `json:"-"` // the newest capture time the rebuild used
 	Wrote      []string                 `json:"-"` // the files written, in order (Plan.lua before Digest.lua)
 	Took       time.Duration            `json:"-"`
+	PlanTook   time.Duration            `json:"-"` // from the start of the rebuild to Plan.lua written
 	Phases     map[string]time.Duration `json:"-"` // load, merge, plan, digest, write
 }
 
@@ -600,7 +601,15 @@ func WriteDigest(cfg Config, name string) (DigestOutput, error) {
 	ropt.Others = kept
 	phases[PhaseLoad] = time.Since(t0)
 	fresh := map[string]built{}
-	for _, c := range kept {
+	type job struct {
+		c   character.Character
+		key string
+		b   built
+		hit bool
+	}
+	jobs := make([]job, len(kept))
+	// Pass 1: every plan (the most recently captured character first), and nothing of the digests.
+	for i, c := range kept {
 		t := time.Now()
 		c = withTotals(cfg, profile.Attach(cfg.profilesPath(), c))
 		phases[PhaseMerge] += time.Since(t)
@@ -613,15 +622,41 @@ func WriteDigest(cfg Config, name string) (DigestOutput, error) {
 			t = time.Now()
 			b.plan = route.BuildWith(c, qx, ropt)
 			phases[PhasePlan] += time.Since(t)
+		}
+		jobs[i] = job{c, key, b, hit}
+		plans.Plans = append(plans.Plans, b.plan)
+	}
+	var newest int64
+	for _, c := range kept {
+		if c.CapturedAt != nil {
+			newest = max(newest, *c.CapturedAt)
+		}
+	}
+	// Plan.lua first: it is the file a /reload most needs, so the digests' own cost never delays it.
+	t := time.Now()
+	planPath := digest.SiblingPath(path, route.File)
+	out.PlanPath = planPath
+	if cfg.SkipUnchanged && digest.SameTextSince(planPath, plans.Lua(), newest) {
+		// already holds this plan
+	} else if err := digest.WriteFile(planPath, plans.Lua()); err != nil {
+		return DigestOutput{}, fmt.Errorf("could not write the route plan: %w", err)
+	} else {
+		out.Wrote = append(out.Wrote, planPath)
+	}
+	phases[PhaseWrite] = time.Since(t)
+	out.PlanTook = time.Since(t0)
+	// Pass 2: the digests.
+	for _, j := range jobs {
+		b := j.b
+		if !j.hit {
 			t = time.Now()
-			b.dig = digest.Build(c, ds, digest.Options{Now: now, Client: f.ClientOf(c), DatasetBuild: datasetBuild, PendingBuild: cfg.PendingBuild, PendingReason: cfg.PendingReason, PendingPublished: cfg.PendingPublished, Questie: qx, Unlocks: route.UnlockNotes(b.plan), Order: route.QuestOrder(b.plan)})
+			b.dig = digest.Build(j.c, ds, digest.Options{Now: now, Client: f.ClientOf(j.c), DatasetBuild: datasetBuild, PendingBuild: cfg.PendingBuild, PendingReason: cfg.PendingReason, PendingPublished: cfg.PendingPublished, Questie: qx, Unlocks: route.UnlockNotes(b.plan), Order: route.QuestOrder(b.plan)})
 			phases[PhaseDigest] += time.Since(t)
 		}
-		if key != "" {
-			fresh[key] = b
+		if j.key != "" {
+			fresh[j.key] = b
 		}
 		d := b.dig
-		plans.Plans = append(plans.Plans, b.plan)
 		env.Characters = append(env.Characters, d)
 		out.Characters = append(out.Characters, d.Character)
 		out.Lines[d.Character] = map[string]int{}
@@ -636,24 +671,8 @@ func WriteDigest(cfg Config, name string) (DigestOutput, error) {
 		parts = append(parts, fmt.Sprintf("%s: %s", d.Character, strings.Join(counts, ", ")))
 	}
 	keepResults(fresh)
-	var newest int64
-	for _, c := range kept {
-		if c.CapturedAt != nil {
-			newest = max(newest, *c.CapturedAt)
-		}
-	}
 	out.CapturedAt = newest
-	// Plan.lua first: it is the file a /reload most needs, so the digest's own cost never delays it.
-	t := time.Now()
-	planPath := digest.SiblingPath(path, route.File)
-	out.PlanPath = planPath
-	if cfg.SkipUnchanged && digest.SameTextSince(planPath, plans.Lua(), newest) {
-		// already holds this plan
-	} else if err := digest.WriteFile(planPath, plans.Lua()); err != nil {
-		return DigestOutput{}, fmt.Errorf("could not write the route plan: %w", err)
-	} else {
-		out.Wrote = append(out.Wrote, planPath)
-	}
+	t = time.Now()
 	if cfg.SkipUnchanged && digest.SameTextSince(path, env.Lua(), newest) {
 		out.Unchanged = true
 	} else if err := digest.Write(path, env); err != nil {
@@ -661,7 +680,7 @@ func WriteDigest(cfg Config, name string) (DigestOutput, error) {
 	} else {
 		out.Wrote = append(out.Wrote, path)
 	}
-	phases[PhaseWrite] = time.Since(t)
+	phases[PhaseWrite] += time.Since(t)
 	out.Phases = phases
 	out.Took = time.Since(t0)
 	out.Text = fmt.Sprintf("Wrote the digest for %d characters to %s.\n%s\n", len(kept), path, strings.Join(parts, "\n"))

@@ -248,9 +248,35 @@ func TestAreaNamesComeFromSubzones(t *testing.T) {
 	for _, c := range cl {
 		c.recompute(p.Steps)
 	}
-	got := nameAreas(&p, cl)
+	got := nameAreas(&p, cl, 1)
 	want := []string{"Camp (north)", "Camp (south)", "Booty Bay", "Vale north"}
 	if !slices.Equal(got[:3], want[:3]) || !strings.HasPrefix(got[3], "Vale ") {
 		t.Errorf("names %q, want %q", got, want)
+	}
+}
+
+func TestAreaNamesComeFromQuestieSubzones(t *testing.T) {
+	st := func(n int, x, y float64) Stop {
+		return Stop{N: n, Kind: KindObjective, QuestID: n, Label: "Kill", Map: 1, X: x, Y: y, Needs: []int{}}
+	}
+	// Hammerfall holds two areas, Refuge Pointe one; the last area is 40 percent from every subzone.
+	p := Plan{Zone: "Arathi Highlands", marks: map[int][]landmark{
+		1: {{"Hammerfall", 70, 40}, {"Refuge Pointe", 20, 30}},
+		2: {{"Elsewhere", 10, 10}},
+	}}
+	p.Steps = []Stop{st(1, 70, 30), st(2, 70, 50), st(3, 20, 32), st(4, 50, 90)}
+	var cl []*cluster
+	for i := range p.Steps {
+		c := &cluster{idx: []int{i}}
+		c.recompute(p.Steps)
+		cl = append(cl, c)
+	}
+	got := nameAreas(&p, cl, 1)
+	want := []string{"Hammerfall (north)", "Hammerfall (south)", "Refuge Pointe"}
+	if !slices.Equal(got[:3], want) {
+		t.Errorf("names %q, want %q", got, want)
+	}
+	if got[3] != "Arathi Highlands south" {
+		t.Errorf("fallback name %q", got[3])
 	}
 }

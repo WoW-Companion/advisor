@@ -7,6 +7,7 @@ import (
 	"math"
 	"sort"
 	"strings"
+	"sync"
 
 	"github.com/WoW-Companion/advisor/internal/questie"
 	"github.com/WoW-Companion/advisor/internal/store"
@@ -110,6 +111,24 @@ func (g *Geo) withLandmarks(qx *questie.Index) *Geo {
 	if g == nil || qx == nil || g.marks != nil {
 		return g
 	}
+	c := *g
+	c.marks = landmarksOf(qx)
+	return &c
+}
+
+var (
+	marksMu    sync.Mutex
+	marksCache = map[*questie.Index]map[int][]landmark{}
+)
+
+// landmarksOf is the subzones of qx by map. A walk of every NPC spawn is slow, so the answer is kept per index:
+// a watching process builds many plans from one index.
+func landmarksOf(qx *questie.Index) map[int][]landmark {
+	marksMu.Lock()
+	defer marksMu.Unlock()
+	if m, ok := marksCache[qx]; ok {
+		return m
+	}
 	type sum struct {
 		x, y float64
 		n    int
@@ -127,8 +146,7 @@ func (g *Geo) withLandmarks(qx *questie.Index) *Geo {
 			}
 		}
 	}
-	c := *g
-	c.marks = map[int][]landmark{}
+	marks := map[int][]landmark{}
 	ids := make([]int, 0, len(acc))
 	for id := range acc {
 		ids = append(ids, id)
@@ -136,20 +154,28 @@ func (g *Geo) withLandmarks(qx *questie.Index) *Geo {
 	sort.Ints(ids)
 	for _, id := range ids {
 		a, s := qx.Areas[id], acc[id]
-		c.marks[a.UIMap] = append(c.marks[a.UIMap], landmark{a.Sub, s.x / float64(s.n), s.y / float64(s.n)})
+		marks[a.UIMap] = append(marks[a.UIMap], landmark{a.Sub, s.x / float64(s.n), s.y / float64(s.n)})
 	}
-	return &c
+	if len(marksCache) > 4 {
+		clear(marksCache)
+	}
+	marksCache[qx] = marks
+	return marks
 }
 
 // near is the name of the subzone of map m nearest (x, y), "" when none lies within landmarkRadius.
-func (g *Geo) near(m int, x, y float64) string {
+func nearMark(marks map[int][]landmark, m int, x, y float64) string {
 	best, bd := "", landmarkRadius
-	for _, l := range g.marks[m] {
+	for _, l := range marks[m] {
 		if d := math.Hypot(l.x-x, l.y-y); d <= bd {
 			best, bd = l.name, d
 		}
 	}
 	return best
+}
+
+func (g *Geo) near(m int, x, y float64) string {
+	return nearMark(g.marks, m, x, y)
 }
 
 // toMap turns world coordinates into b's percent coordinates.

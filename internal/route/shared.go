@@ -256,6 +256,9 @@ func shapeSharedPlan(p *Plan, c character.Character, src source, opt Options, in
 	p.Total = len(p.Steps)
 	linkSteps(p.Steps)
 	p.walk = newWalker(opt.Trails, opt.Geo)
+	if qs, ok := src.(*questieSource); ok {
+		p.marks = landmarksOf(qs.qx)
+	}
 	buildAreas(p)
 	buildZoneAreas(p)
 	p.Flights = flightList(c, src, p, in.cur)
