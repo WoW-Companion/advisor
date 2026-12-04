@@ -27,6 +27,10 @@ var skillColorAsk = regexp.MustCompile(`(?i)\b(?:turn|turns|turned|turning|go|go
 const skillColorMore = `\b(?:stops?|stopped|quits?)\b.{0,25}\b(?:counting|counts?|working|being (?:a )?(?:skill-?ups?|useful|worth)|worth (?:making|crafting|cooking|smelting|brewing|doing))\b|` +
 	`\bhow (?:high|far|long)\b.{0,40}\b(?:keep|continue|carry on)\b.{0,20}\b(?:making|crafting|cooking|smelting|brewing|doing)\b`
 
+// skillRangeAsk is a question for the skill range a recipe gives skill-ups over, in the words of a skill range rather than a colour: "what skill range gives skill-ups for Bronze Bar", "what is the skill up range
+// for Runecloth Bag", "between which skill levels should I make Copper Dagger", "at which skill do I stop making Smelt Tin". It is a colour question for the recipe it names, and none without one.
+var skillRangeAsk = regexp.MustCompile(`(?i)\bskill[- ]?(?:up )?(?:ranges?|levels?|brackets?)\b|\bskill[- ]ups?\b|\bskill up\b|\bstop(?:s|ped)?\s+(?:making|crafting|cooking|smelting|brewing|forging)\b`)
+
 // skillGiveAsk is a question whether a craft still gives skill, put with a skill number ("does making Rough Bronze Leggings at skill 140 give skill", "is Smelt Tin still worth making at skill 70"): a colour question
 // for the recipe it names, asked without a colour word. Without a skill number it is any question about a craft.
 var skillGiveAsk = regexp.MustCompile(`(?i)\b(?:give|gives|giving|grant\w*|earn\w*|count\w*)\b.{0,20}\b(?:skill|skill-?ups?|skill points?)\b|\bstill (?:worth|useful|good|giving|give|gives|counts?)\b`)
@@ -63,7 +67,8 @@ const skillColorRule = "Recipe colours (from the recipe rows: each holds the ski
 // from the recipe rows, with the colour at a skill the question gives, and the rule for the colours. "" for any other question.
 func SkillColorFacts(ds store.DataStore, text string) string {
 	asked := skillColorAsk.MatchString(text) || skillGiveAsk.MatchString(text) && skillAtNumber.MatchString(text) && !skillColorQuestWord.MatchString(text)
-	if ds == nil || !asked && !skillColorBare.MatchString(text) && !skillUpTalk.MatchString(text) && !(skillDifficultyBare.MatchString(text) && skillAtNumber.MatchString(text) && !skillColorQuestWord.MatchString(text)) && !trivialSkillAsk.MatchString(text) {
+	ranged := skillRangeAsk.MatchString(text)
+	if ds == nil || !asked && !ranged && !skillColorBare.MatchString(text) && !skillUpTalk.MatchString(text) && !(skillDifficultyBare.MatchString(text) && skillAtNumber.MatchString(text) && !skillColorQuestWord.MatchString(text)) && !trivialSkillAsk.MatchString(text) {
 		return ""
 	}
 	t := smeltAliases(strings.ToLower(text))
@@ -92,7 +97,7 @@ func SkillColorFacts(ds store.DataStore, text string) string {
 			add(r)
 		}
 	}
-	if len(hits) == 0 && (asked || skillAtNumber.MatchString(text)) && !skillColorQuestWord.MatchString(text) {
+	if len(hits) == 0 && (asked || ranged || skillAtNumber.MatchString(text)) && !skillColorQuestWord.MatchString(text) {
 		// a recipe named as the item it makes ("Copper Bar", the recipe's Smelt Copper) is that recipe
 		items, _ := ds.Filter("items", store.Range{Column: "id"})
 		made := map[int64]bool{}

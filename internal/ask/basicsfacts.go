@@ -32,8 +32,9 @@ const repairPiece = `gear|armou?r|items?|equipment|weapons?|robes?|boots|helm(?:
 // repairBotAsk is an engineering repair bot, a device of its own and no vendor's repair.
 var repairBotAsk = regexp.MustCompile(`(?i)\brepair ?bots?\b`)
 
-// weaponRankMore is a weapon skill asked how high it is capped or maxed.
-const weaponRankMore = `\b(?:sword|axe|mace|dagger|bow|gun|staff|polearm|crossbow|unarmed|defense|fist|thrown|wand)s?\b[^.?!]{0,10}\bskills?\b[^.?!]{0,30}\b(?:capped|maxed|limited|limit)\b`
+// weaponRankMore is a weapon skill asked how high it is capped or maxed, or how to raise it in the words "level my axes skill", "increase my skill with swords" and "skill points for weapons".
+const weaponRankMore = `\b(?:sword|axe|mace|dagger|bow|gun|staff|polearm|crossbow|unarmed|defense|fist|thrown|wand)s?\b[^.?!]{0,10}\bskills?\b[^.?!]{0,30}\b(?:capped|maxed|limited|limit)\b|` +
+	`\b(?:level|raise|increase|improve|boost|grow|build)\w*\b[^.?!]{0,15}\b(?:sword|axe|mace|dagger|bow|gun|staff|polearm|crossbow|unarmed|fist|thrown|wand)s?\b[^.?!]{0,6}\bskills?\b|\b(?:raise|increase|improve|level|boost)\w*\b[^.?!]{0,15}\bskills?\b[^.?!]{0,15}\b(?:with|for|in|on|of)\b[^.?!]{0,12}\b(?:sword|axe|mace|dagger|bow|gun|staff|polearm|crossbow|unarmed|fist|thrown|wand|weapon)s?\b|\bskill (?:points?|levels?)\b[^.?!]{0,12}\b(?:for|with|in|on|of)\b[^.?!]{0,10}\bweapons?\b`
 
 // languageMore is a race asked what it speaks, one race asked to understand another, the other faction's chat that cannot be read, and the two factions asked to talk.
 const languageMore = `\b(?:what|which)\b[^.?!]{0,20}\b` + raceNames + `\b[^.?!]{0,15}\b(?:speaks?|speaking|talks?)\b|\b(?:what|which)\b[^.?!]{0,20}\b(?:speaks?|speaking|talks?)\b[^.?!]{0,20}\b` + raceNames + `\b` +
