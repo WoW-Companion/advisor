@@ -683,3 +683,19 @@ func TestMoreShortNames(t *testing.T) {
 		}
 	}
 }
+
+func TestQuestCountIsTheDistinctRowsOfTheDungeon(t *testing.T) {
+	ds := synth(t)
+	if n, ok := QuestCount(ds, "Ember Chasm"); !ok || n != 1 {
+		t.Errorf("QuestCount(Ember Chasm) = %d, %v, want 1, true", n, ok)
+	}
+	if n, ok := QuestCount(ds, "ember chasm"); !ok || n != 1 {
+		t.Errorf("QuestCount(ember chasm) = %d, %v, want the name matched without case", n, ok)
+	}
+	if _, ok := QuestCount(ds, "No Such Place"); ok {
+		t.Error("QuestCount(No Such Place) is ok, want not")
+	}
+	if _, ok := QuestCount(nil, "Ember Chasm"); ok {
+		t.Error("QuestCount(nil dataset) is ok, want not")
+	}
+}
