@@ -82,7 +82,13 @@ var spellTopRank = regexp.MustCompile(`(?i)\b(?:highest|max(?:imum)?|top|last|fi
 
 // trainerLevelsAsk is a question for the levels at which a class has something new to learn at its trainer: "what levels does a rogue learn new abilities", "which levels do I visit
 // the class trainer".
-var trainerLevelsAsk = regexp.MustCompile(`(?i)\b(?:levels|lvls)\b.{0,60}\b(?:new (?:spells?|abilit\w+|ranks?|skills?)|(?:spells?|abilit\w+|ranks?)\b.{0,30}\btrainers?|(?:class )?trainers?)\b|\b(?:new (?:spells?|abilit\w+|ranks?)|trainers?)\b.{0,40}\b(?:levels|lvls)\b`)
+var trainerLevelsAsk = regexp.MustCompile(`(?i)\b(?:levels|lvls)\b.{0,60}\b(?:new (?:spells?|abilit\w+|ranks?|skills?)|(?:spells?|abilit\w+|ranks?)\b.{0,30}\btrainers?|(?:class )?trainers?)\b|\b(?:new (?:spells?|abilit\w+|ranks?)|trainers?)\b.{0,40}\b(?:levels|lvls)\b|` +
+	`\b(?:when|what level|which level|at what level)\b[^.?!]{0,30}\b(?:can|do|should|will|must) (?:i|we)\b[^.?!]{0,20}\b(?:train|learn|get)\b[^.?!]{0,15}\b(?:my |the |an? )?next\b[^.?!]{0,15}\b(?:spells?|abilit\w+|ranks?|skills?)\b|` +
+	`\b(?:what|which) levels?\b[^.?!]{0,30}\b(?:get|gets|learn|learns|have|has|gain|gains)\b[^.?!]{0,20}\b(?:something|anything) new\b|` +
+	`\b(?:visit|go (?:back )?to|return to|stop by|see|head back to|revisit|check)\b[^.?!]{0,10}\b(?:my |the |a |your )?(?:class |\w+ )?trainers?\b[^.?!]{0,40}\b(?:again|every|how often|when|before)\b|` +
+	`\b(?:go|head|return|visit|see|stop|check)\b[^.?!]{0,10}\b(?:my |the |a |your )?(?:class )?trainers?\b[^.?!]{0,20}\b(?:at|by|before) (?:level )?\d{1,2}\b|` +
+	`\b(?:worth|need|time|should i)\b[^.?!]{0,30}\b(?:going back|go back|return(?:ing)?|head(?:ing)? back|visit(?:ing)?|stop(?:ping)? by)\b[^.?!]{0,30}\b(?:town|trainers?|city|train(?:ing)?)\b|` +
+	`\b(?:which|what) levels?\b[^.?!]{0,50}\b(?:go|going|head|return|visit|stop)\w*\b[^.?!]{0,30}\b(?:town|trainers?|city|train(?:ing)?)\b|\b(?:town|trainers?|city)\b[^.?!]{0,30}\bfor train(?:ing)?\b[^.?!]{0,10}\blevels?\b|\bhow often\b[^.?!]{0,30}\b(?:train|visit|see|go to)\b|\bdo i need to train every\b[^.?!]{0,15}\blevels?\b`)
 
 // trainerNPCLevelAsk is a question for the level of a class trainer itself (the NPC), not the level a player learns at: "what level is the mage trainer".
 var trainerNPCLevelAsk = regexp.MustCompile(`(?i)\b(?:level|lvl) (?:is|are) (?:the |a |an |my )?(?:class|warrior|paladin|hunter|rogue|priest|shaman|mage|warlock|druid)\b.{0,25}\btrainers?\b|` +

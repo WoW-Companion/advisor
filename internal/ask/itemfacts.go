@@ -771,7 +771,10 @@ var questGroupLoose = regexp.MustCompile(`(?i)\b(?:group|party|team) (?:size|mem
 
 // questGroupAsk is a question about whether a quest is elite or needs a group, a party or a team, or how many players it is meant for.
 var questGroupAsk = regexp.MustCompile(`(?i)\b(?:elite|group|party) quests?\b|\b(?:need|needs|require\w*)\b[^.?!]{0,15}\b(?:a |an |the |some )?(?:full |whole )?(?:party|group|team|friends|helpers?)\b[^.?!]{0,60}\bquests?\b|\bquests?\b[^.?!]{0,50}\b(?:need|needs|require\w*)\b[^.?!]{0,15}\b(?:a |an |the |some )?(?:full |whole )?(?:party|group|team|friends|helpers?)\b|\bhow many (?:party members|group members|members)\b[^.?!]{0,40}\bquests?\b|\bquests?\b[^.?!]{0,40}\bhow many (?:party members|group members|members)\b|\bquests?\b.{0,40}\b(?:elite|needs? (?:a )?(?:group|party)|requires? (?:a )?(?:group|party)|(?:suggested|recommended) (?:group|players?)|how many (?:players|people))\b|\bhow many (?:players|people)\b.{0,60}\bquests?\b|\b(?:suggested|recommended) (?:group|players?)\b.{0,30}\bquests?\b|\bsolo(?:able|ed)?\b.{0,30}\bquests?\b|\bquests?\b.{0,30}\bsolo(?:able|ed)?\b|` +
-	`\bquests?\b[^.?!]{0,40}\b(?:is|are|meant|made|intended|designed|built)? ?for (?:a |an |the )?(?:group|party|team|groups|parties)\b|\b(?:which|what|any|are there)\b[^.?!]{0,30}\bquests?\b[^.?!]{0,40}\b(?:group|party|team)\b|\b(?:elite|group|dungeon) (?:tags?|labels?|markers?|marks?|icons?)\b[^.?!]{0,40}\bquests?\b|\bquests?\b[^.?!]{0,40}\b(?:elite|group|dungeon) (?:tags?|labels?|markers?|marks?|icons?)\b|\(group \d+\)|\bgroup \d+\b[^.?!]{0,30}\bquests?\b|\bquests?\b[^.?!]{0,30}\bgroup \d+\b`)
+	`\bquests?\b[^.?!]{0,40}\b(?:is|are|meant|made|intended|designed|built)? ?for (?:a |an |the )?(?:group|party|team|groups|parties)\b|\b(?:which|what|any|are there)\b[^.?!]{0,30}\bquests?\b[^.?!]{0,40}\b(?:group|party|team)\b|\b(?:elite|group|dungeon) (?:tags?|labels?|markers?|marks?|icons?)\b[^.?!]{0,40}\bquests?\b|\bquests?\b[^.?!]{0,40}\b(?:elite|group|dungeon) (?:tags?|labels?|markers?|marks?|icons?)\b|\(group \d+\)|\bgroup \d+\b[^.?!]{0,30}\bquests?\b|\bquests?\b[^.?!]{0,30}\bgroup \d+\b|` +
+	`\bquests?\b[^.?!]{0,40}\b(?:meant|made|intended|designed|built|aimed) for (?:a |an |the |some )?(?:group|party|team|groups|parties|several|more than one|multiple)\b|` +
+	`\b(?:alone|by myself|by yourself|on my own|on your own)\b[^.?!]{0,30}\bquests?\b|\bquests?\b[^.?!]{0,40}\b(?:alone|by myself|by yourself|on my own|on your own)\b|` +
+	`\bneeds? (?:at least |about |around )?(?:\d{1,2}|two|three|four|five|six|ten)\b[^.?!]{0,10}\b(?:players?|people|members)\b[^.?!]{0,40}\bquests?\b|\bquests?\b[^.?!]{0,40}\bneeds? (?:at least |about |around )?(?:\d{1,2}|two|three|four|five|six|ten)\b[^.?!]{0,10}\b(?:players?|people|members)\b`)
 
 // itemStartWord is a word that names an item or a drop that begins a quest.
 var itemStartWord = regexp.MustCompile(`(?i)\b(?:items?|drops?|dropped|loot\w*|scrolls?|letters?|notes?|maps?)\b|\[[^\]]+\]`)
@@ -1078,10 +1081,12 @@ var zoneWhereAsk = regexp.MustCompile(`(?i)\b(?:where|which)\b[^.?!]{0,50}\b(?:l
 // paladin quest?", "is Hillsbrad Foothills good for level 25?". A profession or skill word, or a question about finding something, is no zone question.
 var (
 	zoneLvl        = `(?:(?:levell?|lvl|lv)\.? ?\d{1,2}|(?:at|from|around|until|by) (?:levell?\.? ?)?\d{1,2})\b`
-	zoneDoing      = `(?:levell?(?:ing)?(?: up)?|quest(?:ing)?|grind(?:ing)?|farm(?:ing)?|go|head|hunt(?:ing)?|adventur\w+|move|travel)`
+	zoneDoing      = `(?:levell?(?:ing)?(?: up)?|quest(?:ing)?|grind(?:ing)?|farm(?:ing)?|go|head|hunt(?:ing)?|adventur\w+|move|travel|be|stay|spend (?:my |our )?time)`
 	zoneWhereLoose = []*regexp.Regexp{
 		regexp.MustCompile(`(?i)\bwhere\b[^.?!]{0,50}\b` + zoneDoing + `\b[^.?!]{0,40}\b` + zoneLvl),
 		regexp.MustCompile(`(?i)\bwhere\b[^.?!]{0,30}\b(?:levell?|lvl|lv)\.? ?\d{1,2}\b[^.?!]{0,30}\b` + zoneDoing + `\s*[?.!]?\s*$`),
+		regexp.MustCompile(`(?i)\bwhere\b[^.?!]{0,30}\b(?:levell?|lvl|lv)\.? ?\d{1,2}\b[^.?!]{0,30}\b` + zoneDoing + `\b[^.?!]{0,10}\bfor (?:good |the best |fast |decent )?(?:xp|exp|experience|quests?|levels?)\b`),
+		regexp.MustCompile(`(?i)\b(?:levell?|lvl|lv)\.? ?\d{1,2}\b[^.?!]{0,10}\bwhere (?:to|next)\b`),
 		regexp.MustCompile(`(?i)\b(?:best|good|great|top|ideal|right|next)\b[^.?!]{0,15}\b(?:zones?|areas?|places?|spots?)\b[^.?!]{0,40}\b` + zoneLvl),
 		regexp.MustCompile(`(?i)\b(?:levell?|lvl|lv)\.? ?\d{1,2}\b[^.?!]{0,30}\bwhere\b[^.?!]{0,20}\b(?:do|should|can) (?:i|we)\b[^.?!]{0,10}\b` + zoneDoing + `\b`),
 		regexp.MustCompile(`(?i)\b(?:i'?m|i am|just hit|just reached|hit|reached)\b[^.?!]{0,10}\b\d{1,2}\b[^.?!]{0,20}\bwhere\b[^.?!]{0,20}\b(?:next|do i go|should i go|to go|to quest|to level)\b`),
@@ -1096,13 +1101,13 @@ var (
 		regexp.MustCompile(`(?i)\b(?:best|good|great|top|ideal)\b[^.?!]{0,25}\b(?:zones?|areas?)\b[^.?!]{0,15}\b\d{2}\s?(?:-|–|to)\s?\d{2}\b`),
 	}
 	// zoneFitAsk asks whether a zone suits a level; it needs a zone in the question.
-	zoneFitAsk = regexp.MustCompile(`(?i)\b(?:is|are)\b[^.?!]{0,50}\b(?:good|ok|okay|fine|suitable|right|too (?:high|low|hard|easy)|worth)\b[^.?!]{0,25}\b(?:for|at)\b[^.?!]{0,25}\b(?:(?:levell?|lvl|lv)\.? ?\d{1,2}|(?:levell?ing|questing|grinding|farming)\b[^.?!]{0,6}\bat \d{1,2})\b|\b(?:is|are)\b[^.?!]{0,40}\b(?:for|meant for|made for|designed for|aimed at)\b[^.?!]{0,8}\b(?:levell?|lvl|lv)\.? ?\d{1,2}\b|\b(?:is|are)\b[^.?!]{0,50}\bworth\b[^.?!]{0,15}\b(?:at|for)\b[^.?!]{0,6}\b\d{2}\b`)
+	zoneFitAsk = regexp.MustCompile(`(?i)\b(?:can|will|could)\b[^.?!]{0,30}\b(?:levell?|lvl|lv)\.? ?\d{1,2}\b[^.?!]{0,20}\b(?:survive|handle|manage|cope|quest|level)\b[^.?!]{0,15}\b(?:in|at)\b|\b(?:is|are)\b[^.?!]{0,50}\b(?:good|ok|okay|fine|suitable|right|too (?:high|low|hard|easy)|worth)\b[^.?!]{0,25}\b(?:for|at)\b[^.?!]{0,25}\b(?:(?:levell?|lvl|lv)\.? ?\d{1,2}|(?:levell?ing|questing|grinding|farming)\b[^.?!]{0,6}\bat \d{1,2})\b|\b(?:is|are)\b[^.?!]{0,40}\b(?:for|meant for|made for|designed for|aimed at)\b[^.?!]{0,8}\b(?:levell?|lvl|lv)\.? ?\d{1,2}\b|\b(?:is|are)\b[^.?!]{0,50}\bworth\b[^.?!]{0,15}\b(?:at|for)\b[^.?!]{0,6}\b\d{2}\b`)
 	// zoneAfterAsk asks which zone follows the one the player is leaving ("which zone comes after Elwynn Forest", "where do I go after Durotar"); it needs a zone in the question.
 	// It also reads the hand-off asked the other way round ("I'm done with Hillsbrad Foothills, where next?", "after Redridge, which zone next?", "which zone follows Stonetalon Mountains?",
 	// "is it time to leave the Barrens at level 25?", "when should I start Silithus?").
 	zoneAfterAsk = regexp.MustCompile(`(?i)\b(?:where|which|what)\b[^.?!]{0,50}\b(?:after|following|past|beyond|done with|finished with|outgrow\w*|leaving)\b|\bnext (?:zones?|areas?)\b|\bwhen\b[^.?!]{0,30}\b(?:leave|move on|outgrow\w*|move from|stop questing in)\b|` +
 		`\b(?:after|following|done with|finished with|through with|done|finished)\b[^.?!]{0,50}\b(?:where|which|what)\b[^.?!]{0,30}\bnext\b|\b(?:zones?|areas?)\b[^.?!]{0,20}\b(?:follows?|comes? next)\b|\bhand-?offs?\b|` +
-		`\b(?:time|ready) to (?:leave|move on|move to|go to|head to|outgrow)\b|\bshould (?:i|we) (?:leave|move on|outgrow)\b|\bwhen\b[^.?!]{0,20}\b(?:should|do|can) (?:i|we)\b[^.?!]{0,10}\b(?:start|begin)\b`)
+		`\b(?:time|ready) to (?:leave|move on|move to|go to|head to|outgrow)\b|\bwhen\b[^.?!]{0,30}\b(?:should|do|can|must)\b[^.?!]{0,30}\b(?:go|head|move|travel) (?:to|on to|over to|into)\b|\bshould (?:i|we) (?:leave|move on|outgrow)\b|\bwhen\b[^.?!]{0,20}\b(?:should|do|can) (?:i|we)\b[^.?!]{0,10}\b(?:start|begin)\b`)
 	// zoneMobsAsk asks where creatures of a level are, which a zone's level answers.
 	zoneMobsAsk = regexp.MustCompile(`(?i)\b(?:where|which|what)\b[^.?!]{0,30}\b(?:levell?|lvl|lv)\.? ?\d{1,2}\s+(?:mobs?|monsters?|creatures?|enemies)\b`)
 	// zonesForLevel is "leveling zones for level 55-60": a zone word, then a level.

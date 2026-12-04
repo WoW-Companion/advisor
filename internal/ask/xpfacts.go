@@ -33,10 +33,22 @@ var (
 	// xpColourAsk is a question about the colour of a creature or quest, or what a colour means.
 	xpColourAsk = regexp.MustCompile(`(?i)\b(?:red|orange|yellow|green|skull|gr[ae]y)\b[^.?!]{0,25}\b(?:` + creature + `|quests?)\b|\b(?:` + creature + `|quests?)\b[^.?!]{0,30}\b(?:colou?rs?|skull)\b|` +
 		`\b(?:mob|monster|creature|quest|level|difficulty|name) (?:difficulty|colou?rs?)\b|\bdifficulty colou?rs?\b|\b(?:what|which) colou?rs? (?:is|are|does|do|will|would)\b|\b(?:creature|quests?)\b[^.?!]{0,25}\b(?:red|orange|yellow|green|gr[ae]y)\b[^.?!]{0,25}\b(?:for|to|at) (?:a |an |my |the )?(?:level \d+|lvl \d+|characters?|players?|me)\b|\bcolou?r[- ](?:code|coding|coded)\b|` +
-		`\bwhat (?:does|do|is|are) (?:a |an |the )?(?:red|orange|yellow|green|skull|gr[ae]y)\b|\b(?:red|orange|yellow|green|gr[ae]y)\b[^.?!]{0,25}\b(?:for|to) (?:a |an |my |the )?(?:level \d+|lvl \d+|characters?|players?|me)\b|\b(?:red|orange|yellow|green|skull)\b[^.?!]{0,15}\b(?:mean|means|difficulty)\b`)
+		`\bwhat (?:does|do|is|are) (?:a |an |the )?(?:red|orange|yellow|green|skull|gr[ae]y)\b|\b(?:red|orange|yellow|green|gr[ae]y)\b[^.?!]{0,25}\b(?:for|to) (?:a |an |my |the )?(?:level \d+|lvl \d+|characters?|players?|me)\b|\b(?:red|orange|yellow|green|skull)\b[^.?!]{0,15}\b(?:mean|means|difficulty)\b|` +
+		`\b(?:why|what|how)\b[^.?!]{0,40}\b(?:` + creature + `|quests?)\b[^.?!]{0,30}\b(?:red|orange|yellow|green|gr[ae]y)\b`)
 
 	// xpTurnAsk is a question about when a creature or quest changes colour: "when does a quest turn green", "at what level do mobs go grey".
 	xpTurnAsk = regexp.MustCompile(`(?i)\b(?:turns?|turned|turning|becomes?|became|goes|go|going|gone|stops? being|changes? to|be|is|are|stays?|remains?|shows?|appears?|counts?)\s+(?:to |into )?(?:red|orange|yellow|green|gr[ae]y)\b|\bchanges? colou?rs?\b`)
+
+	// xpDifficultyAsk is a question whether a quest or creature is too easy, too hard or worth the time at a level, or how to tell: the colour at the character's level answers it.
+	xpDifficultyAsk = regexp.MustCompile(`(?i)\b(?:` + creature + `|quests?)\b[^.?!]{0,40}\b(?:too (?:easy|hard|difficult|high|low|tough)|easy enough|hard enough|trivial|worth (?:doing|it|my time|the time|finishing|taking|bothering))\b|` +
+		`\bhow (?:can|do|would) (?:i|you|we) tell\b[^.?!]{0,30}\b(?:quests?|mobs?)\b|` +
+		`\b(?:lowest|minimum|min)\b[^.?!]{0,25}\b(?:` + creature + `|quests?)\b[^.?!]{0,30}\b(?:still )?(?:gives?|giving|worth)\b[^.?!]{0,15}\b(?:good |any |decent |full )?` + xpWord + `\b`)
+
+	// xpSoloWord is a question of a group: a quest too hard to do alone is the group quest line's.
+	xpSoloWord = regexp.MustCompile(`(?i)\b(?:alone|solo(?:ing|ed|able)?|by (?:my|your)self|on (?:my|your) own|groups?|part(?:y|ies))\b`)
+
+	// xpStopAsk is a question at what level a quest or creature stops giving experience: its gray level.
+	xpStopAsk = regexp.MustCompile(`(?i)\b(?:stop|stops|stopped|quit|quits)\b[^.?!]{0,15}\b(?:giv\w+|grant\w*|worth|count\w*)\b`)
 
 	// xpGapAsk is a question about what a level difference does to experience: kills above or below the character, out-levelling a quest.
 	xpGapAsk = regexp.MustCompile(`(?i)\blevel (?:difference|diff|gap|delta)\b|\b\d{1,2} levels? (?:above|higher|over|more|below|lower|under|less|beneath)\b|\b(?:higher|lower|under|over)[- ]level(?:l?ed)? (?:` + creature + `|quests?)\b|` +
@@ -75,6 +87,8 @@ func xpAsked(text string) bool {
 		return true
 	case xpTurnAsk.MatchString(text):
 		return xpCreatureWord.MatchString(text)
+	case xpDifficultyAsk.MatchString(text):
+		return xpCreatureWord.MatchString(text) && !xpSoloWord.MatchString(text)
 	case xpQuestAsk.MatchString(text) && xpMobLevel.MatchString(text):
 		return true // the XP of a quest of a level named: the share its level difference leaves
 	case xpQuestAsk.MatchString(text) && xpQuestPenaltyAsk.MatchString(text):
@@ -161,6 +175,30 @@ func xpColour(player, mob int) string {
 	return "gray"
 }
 
+// xpTurnLine is the colour a creature or quest of level mob has for each character level from 1 to 60, for a question when it changes colour: red up to a level, then orange, yellow and green by
+// the levels each holds, and the character level it turns gray at (a level above 51 never does by level 60).
+func xpTurnLine(mob int) string {
+	var parts []string
+	for p := 1; p <= 60; {
+		c, q := xpColour(p, mob), p
+		for q < 60 && xpColour(q+1, mob) == c {
+			q++
+		}
+		switch {
+		case c == "red" && p == 1:
+			parts = append(parts, fmt.Sprintf("red up to level %d", q))
+		case c == "gray":
+			parts = append(parts, fmt.Sprintf("gray from level %d", p))
+		case p == q:
+			parts = append(parts, fmt.Sprintf("%s level %d", c, p))
+		default:
+			parts = append(parts, fmt.Sprintf("%s %d to %d", c, p, q))
+		}
+		p = q + 1
+	}
+	return fmt.Sprintf("A level %d creature or quest, by the character's level: %s.", mob, strings.Join(parts, ", "))
+}
+
 // xpLadder is the levels of each colour for a character of level p.
 func xpLadder(p int) string {
 	gl := route.GreyLevel(p)
@@ -240,6 +278,9 @@ func XPFacts(c character.Character, text string) string {
 			l += fmt.Sprintf(" A level %d creature or quest is %s for a level %d character.", mob, xpColour(player, mob), player)
 		}
 		out = append(out, l)
+	}
+	if mob > 0 && (xpTurnAsk.MatchString(text) || xpStopAsk.MatchString(text)) {
+		out = append(out, xpTurnLine(mob))
 	}
 	if xpQuestWord.MatchString(text) && mob > 0 && player > 0 {
 		out = append(out, fmt.Sprintf("A level %d quest gives a level %d character %d%% of its XP (%s).", mob, player, int(session.ScaleFor(player, mob)*100+0.5), xpAbove(player-mob)))
