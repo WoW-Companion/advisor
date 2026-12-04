@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/WoW-Companion/advisor/internal/dungeons"
 	"github.com/WoW-Companion/advisor/internal/provider"
 )
 
@@ -128,5 +129,23 @@ func TestForeverSourcesAreFetchable(t *testing.T) {
 	}
 	if SearchNote(2) != "searched the web: 2 searches" || SearchNote(0) != "" {
 		t.Error("SearchNote")
+	}
+}
+
+func TestWebGapDungeonEntrance(t *testing.T) {
+	route := "Travel route (from the advisor's travel engine):\nride to Stranglethorn Vale"
+	for _, tc := range []struct {
+		name, text, facts string
+		want              bool
+	}{
+		{"unverified row", "Where is the Drowned City?", dungeons.UnverifiedEntrance + " The game data guesses Durotar", true},
+		{"unverified row, a route", "How do I get to the Drowned City?", route + "\n" + dungeons.UnverifiedEntrance, true},
+		{"missing row", "Where is the Drowned City dungeon?", "", true},
+		{"missing row, no place", "How do I get to the Drowned City?", "Travel route (from the advisor's travel engine):\nThe advisor cannot place the destination 'Drowned City'.", true},
+		{"verified row, routed", "How do I get to Reef Hold?", "entrance in Stranglethorn Vale (41.5, 62.2)\n" + route, false},
+	} {
+		if got := WebGap(tc.text, tc.facts); got != tc.want {
+			t.Errorf("%s: WebGap = %v", tc.name, got)
+		}
 	}
 }

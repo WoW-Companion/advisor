@@ -115,7 +115,11 @@ func placesFrom(ds store.DataStore) *Places {
 	if rows, err := ds.Filter("instances", store.Range{Column: "map_id", Min: int64(0)}); err == nil {
 		for _, r := range rows {
 			m := rowInt(r, "map_id")
-			p.Instances[m] = Instance{Map: m, Name: rowStr(r, "name"), Entrance: rowStr(r, "entrance_zone_name")}
+			entrance := rowStr(r, "entrance_zone_name")
+			if store.EntranceUnverified(r) {
+				entrance = "" // a guessed zone is no travel target
+			}
+			p.Instances[m] = Instance{Map: m, Name: rowStr(r, "name"), Entrance: entrance}
 		}
 	}
 	if rows, err := ds.Filter("ui_maps", store.Range{Column: "ui_map_id", Min: int64(0)}); err == nil {

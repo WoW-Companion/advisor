@@ -56,6 +56,12 @@ func (p DungeonPick) levels() string {
 	return fmt.Sprintf("levels %d\u2013%d", *p.MinLevel, *p.MaxLevel)
 }
 
+// EntrancePosition opens the line that gives a verified entrance's position from the dataset, in game world units.
+const EntrancePosition = "       Entrance position (game world x, y):"
+
+// UnverifiedEntrance opens the line that says a dungeon's entrance is only a guess; the web search gap check looks for it.
+const UnverifiedEntrance = "       Entrance not verified:"
+
 func (p DungeonPick) where() string {
 	if p.EntranceZone == "" {
 		return ""
@@ -121,6 +127,8 @@ func (p DungeonPick) describe(b *strings.Builder, n int) {
 	}
 	if p.EntranceZone != "" {
 		meta = append(meta, "entrance in "+p.EntranceZone+p.coords())
+	} else if p.EntranceGuess != "" {
+		meta = append(meta, "entrance not verified")
 	}
 	if p.MaxPlayers != nil {
 		meta = append(meta, p.players())
@@ -237,6 +245,12 @@ func RenderNamed(c character.Character, p DungeonPick, togo int) string {
 		fmt.Fprintf(&b, "You're %d; it tops out around %d, so it is well below your level.\n", *c.Level, *p.MaxLevel)
 	}
 	p.describe(&b, 0)
+	if p.EntranceZone != "" && p.HasWorldXY {
+		fmt.Fprintf(&b, "%s %.1f, %.1f\n", EntrancePosition, p.WorldX, p.WorldY)
+	}
+	if p.EntranceZone == "" && p.EntranceGuess != "" {
+		b.WriteString(UnverifiedEntrance + " The game data guesses " + p.EntranceGuess + ", not confirmed: say so if you mention it, and state no zone, coordinates or route from it as fact. Search the web for where the entrance is.\n")
+	}
 	if len(p.Bosses) > 0 {
 		b.WriteString("       All bosses: " + strings.Join(p.Bosses, ", ") + "\n")
 	}
