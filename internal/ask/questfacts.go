@@ -104,8 +104,13 @@ const questTitleMinRune = 8
 // does not already give. The prerequisite line is left out for a quest that sits in one of the dataset's quest lines, whose order the quest tool gives. "" when the text names no quest of
 // quests_observed or asks none of these things.
 func NamedQuestFacts(ds store.DataStore, text string) string {
-	if ds == nil || !(dungeonQuestNamedAsk.MatchString(text) || dungeonQuestAsk.MatchString(text) || questItemLoose.MatchString(text) || questSideLoose.MatchString(text) || questXPLoose.MatchString(text) || questRewardsLoose.MatchString(text) || questLevelLoose.MatchString(text) || questGiverLoose.MatchString(text) || questTurnInLoose.MatchString(text) || questPrereqLoose.MatchString(text) || questGroupLoose.MatchString(text)) {
+	if ds == nil || !(dungeonQuestCountAsk.MatchString(text) || dungeonQuestNamedAsk.MatchString(text) || dungeonQuestAsk.MatchString(text) || questItemLoose.MatchString(text) || questSideLoose.MatchString(text) || questXPLoose.MatchString(text) || questRewardsLoose.MatchString(text) || questLevelLoose.MatchString(text) || questGiverLoose.MatchString(text) || questTurnInLoose.MatchString(text) || questPrereqLoose.MatchString(text) || questGroupLoose.MatchString(text)) {
 		return ""
+	}
+	if dungeonQuestCountAsk.MatchString(text) {
+		if line := dungeonQuestCountLine(ds, text); line != "" {
+			return line
+		}
 	}
 	ids := namedQuests(ds, text)
 	var dungeonLine string
@@ -149,6 +154,20 @@ func NamedQuestFacts(ds store.DataStore, text string) string {
 // group size, so a guide page may be read for the rest.
 func NamedQuestGroupGuide(ds store.DataStore, text string) bool {
 	return ds != nil && questGroupLoose.MatchString(text) && strings.Contains(NamedQuestFacts(ds, text), firstWords(questGroupFact))
+}
+
+// dungeonQuestCountLine is what the dataset ties to the dungeon a count question names: the number of quests its instance_quests rows hold, as the least the dungeon has, or that it holds none. "" when no dungeon is named
+// or the dataset has none of the table.
+func dungeonQuestCountLine(ds store.DataStore, text string) string {
+	name := dungeons.Mentioned(ds, nil, text)
+	n, ok := dungeons.QuestCount(ds, name)
+	if !ok {
+		return ""
+	}
+	if n == 0 {
+		return fmt.Sprintf("What the data holds for %s: no quest filed under its heading (instance_quests has no row for it). That is a gap of the data, not a dungeon with no quests: give no count, say a guide page lists them.", name)
+	}
+	return fmt.Sprintf("What the data holds for %s: %d quest(s) filed under its heading (instance_quests, both sides, from the quests the data knows). That is the least it has, not its total; give no other count from memory, and a guide page lists them all.", name, n)
 }
 
 // namedQuestSides is what quests_observed holds of the side of each quest a question names: the faction the players who reported it were of, or that none is given. It is a dataset value, not a rule of the game.

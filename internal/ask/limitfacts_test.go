@@ -626,3 +626,53 @@ func TestLimitFactsVendorOrAuctionAndClassTrainingPrice(t *testing.T) {
 		}
 	}
 }
+
+func TestLimitFactsDungeonBossOrderAndWings(t *testing.T) {
+	for _, q := range []string{
+		"Which wing of Scarlet Monastery should I do first?", "What order do the bosses come in Scarlet Monastery?", "What is the boss order in Deadmines?",
+		"Who is the last boss of Stratholme?", "Which Scholomance boss comes first?", "How many bosses are in Gnomeregan?", "Which Blackrock Spire part do I do first?",
+		"Should I do the Library or the Armory first in Scarlet Monastery?", "Do I do the Stratholme living side or the undead side first?", "In Deadmines do I kill Mr. Smite before Captain Greenskin?",
+	} {
+		got := LimitFacts(q)
+		if !strings.Contains(got, "Dungeon boss order and wings:") || !strings.Contains(got, "Say so") || !GuideLookup(q) {
+			t.Errorf("LimitFacts(%q) = %q, guide %v, want the boss order line and a guide lookup", q, got, GuideLookup(q))
+		}
+	}
+	for _, q := range []string{
+		"What does Wing Clip do?", "Which boss drops the best sword in Scarlet Monastery?", "Where is Blackwing Lair?", "What abilities does Ragnaros use?", "What level is Deadmines for?",
+		"Which wand is best for a mage?",
+	} {
+		if got := LimitFacts(q); strings.Contains(got, "Dungeon boss order and wings:") {
+			t.Errorf("LimitFacts(%q) = %q, want no boss order line", q, got)
+		}
+	}
+}
+
+func TestDungeonQuestCountFacts(t *testing.T) {
+	for _, q := range []string{"How many quests does Wailing Caverns have?", "How many quests are there in the Deadmines?", "How many dungeon quests are there?", "What is the number of quests in Gnomeregan?"} {
+		if got := LimitFacts(q); !strings.Contains(got, "Dungeon quest count:") || !GuideLookup(q) {
+			t.Errorf("LimitFacts(%q) = %q, guide %v, want the dungeon quest count line and a guide lookup", q, got, GuideLookup(q))
+		}
+	}
+	if got := LimitFacts("How many quests do I have in my log?"); strings.Contains(got, "Dungeon quest count:") {
+		t.Errorf("a count of the character's own quests got the dungeon line: %q", got)
+	}
+	ds := store.NewDir("../../testdata/places_snapshot")
+	if got := NamedQuestFacts(ds, "How many quests does Wailing Caverns have?"); !strings.Contains(got, "Wailing Caverns: 8 quest(s) filed under its heading") || !strings.Contains(got, "the least it has") {
+		t.Errorf("NamedQuestFacts = %q, want the dataset's 8 rows as the least", got)
+	}
+	if got := NamedQuestFacts(ds, "How many quests are there in the Deadmines?"); !strings.Contains(got, "no quest filed under its heading") || !strings.Contains(got, "not a dungeon with no quests") {
+		t.Errorf("NamedQuestFacts = %q, want the gap of the data for a dungeon with no row", got)
+	}
+}
+
+func TestGuideLookupNamedDungeonQuestAsk(t *testing.T) {
+	for _, q := range []string{"What quests can I get in Blackfathom Deeps?", "Which quests start inside Wailing Caverns?"} {
+		if !GuideLookup(q) {
+			t.Errorf("GuideLookup(%q) is false, want a guide page to read for a dungeon's quests", q)
+		}
+	}
+	if GuideLookup("What quests can I do in Elwynn Forest?") {
+		t.Error("GuideLookup of a zone's quests is true, want false")
+	}
+}
