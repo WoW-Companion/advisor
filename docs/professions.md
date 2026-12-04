@@ -298,7 +298,7 @@ When the game data has a `profession_routes` table, skill-up advice follows it: 
 
 ## Who sells it, and which recipes you know
 
-`find_vendor` answers "who sells poison?", "which vendor is here?" and "where is the flight master?" from the dataset's vendor offers and your QuestieDB (subnames such as Shady Goods or Trade Supplies, and each NPC's vendor type), neutral vendors included. When it finds nothing, the answer says the NPC is not in the data.
+`find_vendor` answers "who sells poison?", "which vendor is here?" and "where is the flight master?" from the dataset's vendor offers and your QuestieDB (subnames such as Shady Goods or Trade Supplies, and each NPC's vendor type), neutral vendors included. It also finds an innkeeper, a stable master, a battlemaster and the NPCs that repair gear in a zone, from the service flags in your QuestieDB (the dataset holds none of them), for your side. When it finds nothing, the answer says the NPC is not in the data.
 
 Recipes come from the profession window you opened: the trade skill window, or the craft window for Poisons, Enchanting and Beast Training. When a profession's window was never opened, a recipe whose product is in your bags or bank counts as likely known and is never offered as "learn it"; open the window once to confirm. `wowc-advisor doctor professions` lists, per profession, whether recipes were captured and what the dataset holds (recipes, trainers, recipe vendors, sources).
 

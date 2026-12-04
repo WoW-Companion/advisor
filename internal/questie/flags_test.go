@@ -85,3 +85,22 @@ func TestUnresolvedFlavorFallsBackToClassicEra(t *testing.T) {
 		t.Errorf("retail fallback %q", got)
 	}
 }
+
+func TestStableAndBattleFlagsReachTheIndex(t *testing.T) {
+	rows := append(fixtureRows(),
+		row{"Npc", 3001, "S", map[int]any{1: "Stable Hand", 15: 8192}}, row{"Npc", 3001, "7", map[int]any{901: []any{[]any{40.0, 70.0}}}},
+		row{"Npc", 3002, "S", map[int]any{1: "Battle Caller", 15: 2048}}, row{"Npc", 3002, "7", map[int]any{901: []any{[]any{41.0, 71.0}}}})
+	ix, _ := OpenGame(install(t, header, rows))
+	if ix == nil {
+		t.Fatal("not readable")
+	}
+	if !ix.Npcs[3001].IsStablemaster() || ix.Npcs[3001].IsBattlemaster() || !ix.Npcs[3002].IsBattlemaster() {
+		t.Errorf("flags %+v %+v", ix.Npcs[3001], ix.Npcs[3002])
+	}
+	if got := ix.Services("stable"); len(got) != 1 || got[0].ID != 3001 {
+		t.Errorf("stable masters %+v", got)
+	}
+	if got := ix.Services("battlemaster"); len(got) != 1 || got[0].ID != 3002 {
+		t.Errorf("battlemasters %+v", got)
+	}
+}

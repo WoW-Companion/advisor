@@ -26,13 +26,15 @@ const (
 	FlagFlightMaster  = 0x2000
 	FlagInnkeeper     = 0x10000
 	FlagBanker        = 0x20000
+	FlagBattlemaster  = 0x40000
+	FlagStablemaster  = 0x80000
 )
 
 var canonicalFlags = map[string]int{
 	"GOSSIP": FlagGossip, "QUEST_GIVER": FlagQuestGiver, "TRAINER": FlagTrainer, "TRAINER_CLASS": FlagClassTrainer,
 	"TRAINER_PROFESSION": FlagProfTrainer, "VENDOR": FlagVendor, "VENDOR_AMMO": FlagVendorAmmo, "VENDOR_FOOD": FlagVendorFood,
 	"VENDOR_POISON": FlagVendorPoison, "VENDOR_REAGENT": FlagVendorReagent, "REPAIR": FlagRepair, "FLIGHT_MASTER": FlagFlightMaster,
-	"INNKEEPER": FlagInnkeeper, "BANKER": FlagBanker,
+	"INNKEEPER": FlagInnkeeper, "BANKER": FlagBanker, "BATTLEMASTER": FlagBattlemaster, "STABLEMASTER": FlagStablemaster,
 }
 
 // FlagLayout maps a flag's name to its bit in one flavor's npcFlags. Source says where it came from:
@@ -45,10 +47,10 @@ type FlagLayout struct {
 // Fallback layouts, used only when the install's enum file cannot be read.
 var (
 	classicFlagBits = map[string]int{"GOSSIP": 1, "QUEST_GIVER": 2, "VENDOR": 4, "FLIGHT_MASTER": 8, "TRAINER": 16,
-		"INNKEEPER": 128, "BANKER": 256, "REPAIR": 16384}
+		"INNKEEPER": 128, "BANKER": 256, "BATTLEMASTER": 2048, "STABLEMASTER": 8192, "REPAIR": 16384}
 	modernFlagBits = map[string]int{"GOSSIP": 1, "QUEST_GIVER": 2, "TRAINER": 16, "TRAINER_CLASS": 32, "TRAINER_PROFESSION": 64,
 		"VENDOR": 128, "VENDOR_AMMO": 256, "VENDOR_FOOD": 512, "VENDOR_POISON": 1024, "VENDOR_REAGENT": 2048,
-		"REPAIR": 4096, "FLIGHT_MASTER": 8192, "INNKEEPER": 65536, "BANKER": 131072}
+		"REPAIR": 4096, "FLIGHT_MASTER": 8192, "INNKEEPER": 65536, "BANKER": 131072, "BATTLEMASTER": 1048576, "STABLEMASTER": 4194304}
 )
 
 type flagTable struct {

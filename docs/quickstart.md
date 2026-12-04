@@ -195,7 +195,7 @@ The companion sits beside the game, not inside it, and changes nothing in the cl
 | `profession_plan` | How to level each profession. |
 | `where_to_learn` | Who trains, sells or teaches a recipe: the nearest for your faction, with zone and coordinates. |
 | `where_to_gather` | Where to mine, pick herbs or fish: the zones with the most nodes or schools, with coordinates (needs Questie). |
-| `find_vendor` | Who sells an item or keyword, or where a vendor, trainer or flight master is: name, subname, place, coordinates and goods (Questie subnames included). |
+| `find_vendor` | Who sells an item or keyword, or where a vendor, trainer, flight master, innkeeper, stable master, battlemaster or repair vendor is: name, subname, place, coordinates and goods (Questie subnames included). |
 | `travel_route` | How to get from one place to another: legs by flight, zeppelin, boat or on foot using only the flight points you have opened, zone territory and the hearthstone. |
 | `talent_plan` | Where the next talent points go. |
 | `get_character_profile` | The character's saved play style and talent plan (or the question to ask first). |
