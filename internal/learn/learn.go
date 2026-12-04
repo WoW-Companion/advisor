@@ -726,12 +726,15 @@ func isRidingQuery(q string) bool {
 	return riding
 }
 
+// recipeItemPrefixes are the words a recipe item's name starts with.
+var recipeItemPrefixes = []string{"Recipe: ", "Plans: ", "Pattern: ", "Formula: ", "Schematic: ", "Manual: "}
+
 // Find resolves a recipe or the item it makes by name and says where to learn it. A character's
 // own profession wins when several recipes share the name.
 func Find(c character.Character, ds store.DataStore, qx *questie.Index, query string) (Result, error) {
 	q := strings.TrimSpace(query)
-	for _, p := range []string{"recipe: ", "plans: ", "pattern: ", "formula: ", "schematic: ", "manual: "} {
-		if strings.HasPrefix(strings.ToLower(q), p) {
+	for _, p := range recipeItemPrefixes {
+		if strings.HasPrefix(strings.ToLower(q), strings.ToLower(p)) {
 			q = q[len(p):]
 		}
 	}
@@ -751,6 +754,15 @@ func Find(c character.Character, ds store.DataStore, qx *questie.Index, query st
 	} else if its, _ := ds.SearchName("items", q, 5); len(its) > 0 {
 		for _, it := range its {
 			cands = append(cands, rows(ds, "recipes", "creates_item_id", i64(it["id"]))...)
+		}
+	}
+	if len(cands) == 0 {
+		// a recipe item named for the potion, plan or pattern it teaches ("Recipe: Elixir of Giants") is found by that bare name, though the recipe it teaches has the dataset's name for the product
+		for _, p := range recipeItemPrefixes {
+			if rs := RecipesOfItem(ds, p+q); len(rs) > 0 {
+				cands = rs
+				break
+			}
 		}
 	}
 	if len(cands) == 0 {

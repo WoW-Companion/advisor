@@ -356,6 +356,23 @@ func TestFindByRecipeItemName(t *testing.T) {
 	}
 }
 
+// A bare name that is a recipe item's name without its prefix finds the recipe the item teaches, though the dataset names that recipe and its product differently.
+func TestFindByRecipeItemNameWithoutPrefix(t *testing.T) {
+	ds := store.New(store.ReaderSource{
+		"recipes":      table(t, []recipeRow{{503, "Alchemy", "Elixir of Synthetic Strength", 93, 245, "item"}}),
+		"items":        table(t, []itemRow{{71, "Recipe: Elixir of Synthetics"}, {93, "Elixir of Synthetic Strength"}}),
+		"recipe_items": table(t, []recipeItem{{71, 503, 245}}),
+		"trainers":     table(t, []trainerRow{}),
+	})
+	res, err := Find(char("Horde", ""), ds, nil, "Elixir of Synthetics")
+	if err != nil || res.Recipe != "Elixir of Synthetic Strength" || !strings.Contains(res.Text, "Recipe: Elixir of Synthetics") {
+		t.Errorf("%v %+v", err, res)
+	}
+	if _, err = Find(char("Horde", ""), ds, nil, "Elixir of Nothing"); err == nil {
+		t.Error("a name no recipe item has finds a recipe")
+	}
+}
+
 func TestMakesLine(t *testing.T) {
 	for _, tc := range []struct {
 		r    Result

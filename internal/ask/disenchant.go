@@ -14,8 +14,8 @@ import (
 var disenchantAsk = regexp.MustCompile(`(?i)\bdis-?enchant\w*|\bde'?(?:d|ing)\b|\bshatter\w*\b|\b(?:turn|break|crack)\w*\b.{0,20}\binto\b.{0,20}\b(?:dust|essences?|shards?)\b|\b(?:which|what) (?:dust|essences?|shards?)\b.{0,30}\b(?:green|uncommon|blue|rare|epic|purple)\b.{0,20}\b(?:give|gives|drop|drops|yield|yields)\b|` + disenchantSource)
 
 // disenchantSource is where a disenchant material comes from, asked without the word: "what does Strange Dust come from", "how do I get Large Glimmering Shards", "where do I farm Dream Dust".
-const disenchantSource = `\b(?:come|comes|coming|drop|drops|obtain\w*|get|gets|getting|farm\w*|source of|sources of)\b.{0,30}\b(?:strange|soul|vision|dream|illusion) dust\b|\b(?:strange|soul|vision|dream|illusion) dust\b.{0,30}\b(?:come|comes|drop|drops|from|obtain\w*|get|farm\w*)\b|` +
-	`\b(?:come|comes|coming|drop|drops|obtain\w*|get|gets|getting|farm\w*|source of|sources of)\b.{0,30}\b(?:(?:lesser|greater) (?:magic|astral|mystic|nether|eternal) essence|(?:small|large) (?:glimmering|glowing|radiant|brilliant) shard)s?\b|\b(?:(?:lesser|greater) (?:magic|astral|mystic|nether|eternal) essence|(?:small|large) (?:glimmering|glowing|radiant|brilliant) shard)s?\b.{0,30}\b(?:come|comes|drop|drops|from|obtain\w*|get|farm\w*)\b`
+const disenchantSource = `\b(?:come|comes|coming|drop|drops|obtain\w*|get|gets|getting|farm\w*|give|gives|yield|yields|source of|sources of)\b.{0,30}\b(?:strange|soul|vision|dream|illusion) dust\b|\b(?:strange|soul|vision|dream|illusion) dust\b.{0,30}\b(?:come|comes|drop|drops|from|obtain\w*|get|farm\w*)\b|` +
+	`\b(?:come|comes|coming|drop|drops|obtain\w*|get|gets|getting|farm\w*|give|gives|yield|yields|source of|sources of)\b.{0,30}\b(?:(?:lesser|greater) (?:magic|astral|mystic|nether|eternal) essence|(?:small|large) (?:glimmering|glowing|radiant|brilliant) shard)s?\b|\b(?:(?:lesser|greater) (?:magic|astral|mystic|nether|eternal) essence|(?:small|large) (?:glimmering|glowing|radiant|brilliant) shard)s?\b.{0,30}\b(?:come|comes|drop|drops|from|obtain\w*|get|farm\w*)\b`
 
 // disenchantBreakDown is "what does [Item] break down into": the words of a disenchant question with no disenchant word, taken for one only when the question links an item.
 var disenchantBreakDown = regexp.MustCompile(`(?i)\bbreak(?:s|ing)?\b.{0,20}\bdown\b.{0,12}\binto\b`)
@@ -23,6 +23,27 @@ var disenchantBreakDown = regexp.MustCompile(`(?i)\bbreak(?:s|ing)?\b.{0,20}\bdo
 // disenchantSkillGuide is a question about the Enchanting skill a disenchant takes: the data holds none, a guide page may.
 var disenchantSkillGuide = regexp.MustCompile(`(?i)\b(?:skill|levels?|need\w*|require\w*|minimum|how (?:high|much))\b.{0,40}\benchanting\b|\benchanting\b.{0,40}\b(?:skill|levels?|need\w*|require\w*|minimum)\b|` +
 	`\bskill\b.{0,40}\bdis-?enchant\w*|\bdis-?enchant\w*.{0,40}\bskill\b|\bdis-?enchant(?:s|ing)?\s+(?:need|require)s?\b|\bwhat\b.{0,25}\b(?:need|require)\w*\b.{0,15}\bto dis-?enchant\b`)
+
+// disenchantSkillUpAsk is a question about whether disenchanting raises the Enchanting skill: the guide's Enchanting steps carry a note on it.
+var disenchantSkillUpAsk = regexp.MustCompile(`(?i)\b(?:skill ?-?ups?|skill points?|level(?:l?ing| up)|raise|increase|improve|gain|train)\b|\blevel(?:l?ing)?\s+(?:up\s+)?(?:my\s+|your\s+|the\s+)?enchanting\b`)
+
+// disenchantSkillUpLine is the guide's own note on the skill points a disenchant gives (the Enchanting route steps' notes that name disenchanting), "" when the question does not ask for skill points or the
+// dataset's route holds no such note.
+func disenchantSkillUpLine(ds store.DataStore, text string) string {
+	if !disenchantSkillUpAsk.MatchString(text) {
+		return ""
+	}
+	rows, err := ds.Filter("profession_routes", store.Range{Column: "profession", Min: "Enchanting", Max: "Enchanting"})
+	if err != nil {
+		return ""
+	}
+	for _, r := range rows {
+		if n := strings.TrimSpace(str(r["notes"])); strings.Contains(strings.ToLower(n), "disenchanting") {
+			return "- Skill from disenchanting: the wow-professions.com Enchanting guide notes \"" + n + "\"; the data holds no skill-up chance or count for a disenchant, so name no figure beyond the note"
+		}
+	}
+	return ""
+}
 
 // DisenchantSkillAsked is true for a question about the Enchanting skill a disenchant needs.
 func DisenchantSkillAsked(text string) bool {
@@ -63,6 +84,9 @@ func DisenchantFacts(ds store.DataStore, text string) string {
 	}
 	lines = append(lines, materialBandLines(ds, bands, text)...)
 	lines = append(lines, levelBandLines(ds, bands, text)...)
+	if l := disenchantSkillUpLine(ds, text); l != "" {
+		lines = append(lines, l)
+	}
 	return strings.Join(lines, "\n")
 }
 
