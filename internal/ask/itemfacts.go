@@ -1550,11 +1550,15 @@ var currencyAsk = regexp.MustCompile(`(?i)\b(?:scourgestones?|coins? of zul'?gur
 // bestInSlotSlots are the gear slots and item kinds a "best <slot>" question names.
 const bestInSlotSlots = `(?:rings?|trinkets?|weapons?|swords?|axes?|maces?|daggers?|staffs?|staves|wands?|bows?|guns?|crossbows?|shields?|off-?hands?|two-?handers?|2h|1h|helms?|helmets?|heads?|necks?|necklaces?|amulets?|shoulders?|shoulderpads?|cloaks?|capes?|backs?|chests?|bracers?|wrists?|gloves|gauntlets|hands|belts?|waists?|legs|pants|leggings|boots|feet|relics?|idols?|librams?|totems?)`
 
+// bestInSlotJewels are the ring, neck and trinket words of a "what ring should I get" or "a good trinket" question, which asks for the best of a slot as "best ring" does.
+const bestInSlotJewels = `(?:rings?|trinkets?|necks?|necklaces?|amulets?)`
+
 // bestInSlotAsk is a question for the best gear: a best-in-slot or pre-raid list, the best piece of a slot, the best gear a dungeon or raid gives a class, or what to wear for raiding. The slot's own enchant,
 // gem and bag questions are not it, nor is a stat priority.
 var bestInSlotAsk = regexp.MustCompile(`(?i)\bbest[- ]in[- ]slots?\b|\bbis\b|\bpre[- ]?raid\b[^.?!]{0,25}\b(?:gear|items?|sets?|lists?|upgrades?|picks?|bis|loot|` + bestInSlotSlots + `)\b|\b(?:gear|items?|loot|upgrades?)\b[^.?!]{0,20}\bfor (?:pre[- ]?raid|raiding|raids?)\b|` +
 	`\b(?:best|top|strongest|ideal|optimal|finest)\b[^.?!]{0,25}\b(?:gear|armou?r|equipment|loadout|items?|` + bestInSlotSlots + `)\b|` +
-	`\bwhat (?:should i|do i|to) (?:wear|equip|use)\b[^.?!]{0,20}\b(?:in|for|at)\b[^.?!]{0,15}\b(?:raids?|raiding|endgame|max level|level 60)\b|\bwhat gear (?:should|do) (?:i|a \w+)\b[^.?!]{0,30}\b(?:raids?|raiding|endgame)\b`)
+	`\bwhat (?:should i|do i|to) (?:wear|equip|use)\b[^.?!]{0,20}\b(?:in|for|at)\b[^.?!]{0,15}\b(?:raids?|raiding|endgame|max level|level 60)\b|\bwhat gear (?:should|do) (?:i|a \w+)\b[^.?!]{0,30}\b(?:raids?|raiding|endgame)\b|` +
+	`\b(?:what|which)\b[^.?!]{0,25}\b` + bestInSlotJewels + `\b[^.?!]{0,30}\bshould\b[^.?!]{0,20}\b(?:get|buy|wear|equip|use|pick|choose|look for)\b|\b(?:good|great|decent|solid|worthwhile|recommended|nice)\b[^.?!]{0,12}\b` + bestInSlotJewels + `\b|\b` + bestInSlotJewels + `\b[^.?!]{0,15}\b(?:is|are)\s+(?:good|great|decent|solid|worth\w*|recommended)\b`)
 
 // bestInSlotNot is a best-of question the best-in-slot line is not for: an enchant, gem, bag, armor kit, stat or consumable.
 var bestInSlotNot = regexp.MustCompile(`(?i)\b(?:enchants?|enchanting|gems?|jewelcrafting|bags?|quivers?|kits?|stats?|potions?|elixirs?|flasks?|food|scrolls?|oils?|stones?|talents?|spec|build|rotation|profession|race)\b`)
