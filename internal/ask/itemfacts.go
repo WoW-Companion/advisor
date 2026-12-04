@@ -52,6 +52,7 @@ func ItemTooltipFacts(ds store.DataStore, text string) string {
 	}
 	// A PvP rank piece or a mount named in plain words ("what level is Legionnaire's Mail Cinch", "is the Gray Kodo soulbound") gets its tooltip too: the honor and the riding lines say the data
 	// holds a rank piece's or a mount's level and binding, and a player seldom links the item.
+	priced := vendorPriceAsk.MatchString(text) && !craftCostAsk.MatchString(text) // a trade good, potion or piece of gear asked what a vendor pays or charges, named in plain words, gets its price from its row
 	for _, id := range itemsNamed(ds, text) {
 		if done[id] || len(lines) >= maxLootItems {
 			continue
@@ -62,7 +63,7 @@ func ItemTooltipFacts(ds store.DataStore, text string) string {
 		}
 		name := str(row["name"])
 		bag := isBagRow(row)
-		if itemdata.RankFaction(name) == "" && !bag && !plainMount(row, text) && !tabardRow(row) && !engineeringProduct(ds, id) {
+		if itemdata.RankFaction(name) == "" && !bag && !plainMount(row, text) && !tabardRow(row) && !engineeringProduct(ds, id) && !priced {
 			continue
 		}
 		tip, ok := gear.ItemTooltip(row)
@@ -85,6 +86,12 @@ func ItemTooltipFacts(ds store.DataStore, text string) string {
 	}
 	return "Item tooltips (from the item rows; answer from these, not from memory):\n" + strings.Join(lines, "\n")
 }
+
+// vendorWord is a vendor or a sale in a question: what a rare creature drops is a vendor's question only when one is named.
+var vendorWord = regexp.MustCompile(`(?i)\b(?:vendors?|merchants?|sell\w*|sold)\b`)
+
+// vendorPriceAsk is a question for what a vendor pays for an item or charges for it: the sell price or the buy price of an item named in plain words.
+var vendorPriceAsk = regexp.MustCompile(`(?i)\b(?:sell|sells|selling|sold) (?:for|to)\b|\b(?:vendor|merchant)s? (?:price|prices|value|pays?|charges?|buys?|sells?)\b|\b(?:vendors?|merchants?) (?:pay|charge|give|offer|buy)\b|\b(?:sell|buy|vendor) (?:price|value)\b|\bworth (?:to|at) (?:a |the )?(?:vendors?|merchants?)\b|\bprice of\b|\bhow much\b[^.?!]{0,50}\b(?:sell|sells|sold|worth|cost|costs|pay|charge|buy|vendor)\b|\bwhat (?:does|do|is|are)\b[^.?!]{0,30}\b(?:cost|costs|worth|sell for)\b|\bcost to buy\b`)
 
 // tabardRow is true for a tabard item (the tabard slot, inventory type 19): a question that names one by its own name gets its price and binding, which the vanity line says the data holds.
 func tabardRow(row store.Row) bool { return num(row["slot"]) == 19 }
@@ -1446,6 +1453,9 @@ func LimitFacts(text string) string {
 		}
 		if tp.about == raceClassAccessAsk && deathQuestion(text) {
 			continue // which classes can resurrect is the death line's and the spells', no race and class pairing
+		}
+		if tp.about == vendorRulesAsk && rareAsk.MatchString(text) && !vendorWord.MatchString(text) {
+			continue // "how much does a rare elite drop" asks about a creature's drop, not what a vendor pays for a rare-quality item
 		}
 		if tp.about == rareAsk && vendorStockRE.MatchString(text) && !rareWord.MatchString(text) {
 			continue // a vendor's items coming back or respawning is the vendor line's, no creature's respawn
