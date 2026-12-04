@@ -25,14 +25,23 @@ func (e Entity) IsInnkeeper() bool { return e.Flags&FlagInnkeeper != 0 }
 // IsFlightMaster reports whether the NPC runs a flight path.
 func (e Entity) IsFlightMaster() bool { return e.Flags&taxiFlag != 0 }
 
+// IsRepairer reports whether the NPC repairs gear.
+func (e Entity) IsRepairer() bool { return e.Flags&FlagRepair != 0 }
+
+// IsBattlemaster reports whether the NPC queues a player for a battleground.
+func (e Entity) IsBattlemaster() bool { return e.Flags&FlagBattlemaster != 0 }
+
+// IsStablemaster reports whether the NPC stables a hunter's pets.
+func (e Entity) IsStablemaster() bool { return e.Flags&FlagStablemaster != 0 }
+
 // Service is an NPC with a place, found by its subname or name.
 type Service struct {
 	ID     int
 	Entity Entity
 }
 
-// Services lists the vendors ("vendor"), trainers ("trainer") or flight masters ("flight") the index
-// holds, by id. An NPC without a spawn is left out: it has no place to name.
+// Services lists the vendors ("vendor"), trainers ("trainer"), flight masters ("flight"), innkeepers ("inn"),
+// repairers ("repair"), stable masters ("stable") or battlemasters ("battlemaster") the index holds, by id. An NPC without a spawn is left out: it has no place to name.
 func (ix *Index) Services(kind string) []Service {
 	if ix == nil {
 		return nil
@@ -49,6 +58,22 @@ func (ix *Index) Services(kind string) []Service {
 			}
 		case "flight":
 			if !e.IsFlightMaster() {
+				continue
+			}
+		case "inn":
+			if !e.IsInnkeeper() {
+				continue
+			}
+		case "repair":
+			if !e.IsRepairer() {
+				continue
+			}
+		case "stable":
+			if !e.IsStablemaster() {
+				continue
+			}
+		case "battlemaster":
+			if !e.IsBattlemaster() {
 				continue
 			}
 		default:
@@ -70,7 +95,7 @@ func (ix *Index) keepService(npcs map[int]rawRow, l Layout) {
 		if _, ok := ix.Npcs[id]; ok {
 			continue
 		}
-		if f := l.flags.canon(num(row.scalars()[fl])); f&(vendorMask|trainerMask|taxiFlag|FlagInnkeeper) == 0 {
+		if f := l.flags.canon(num(row.scalars()[fl])); f&(vendorMask|trainerMask|taxiFlag|FlagInnkeeper|FlagRepair|FlagBattlemaster|FlagStablemaster) == 0 {
 			continue
 		}
 		if e := buildEntity(row, l, "npc"); e.Name != "" && len(e.Spawns) > 0 {

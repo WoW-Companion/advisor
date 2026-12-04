@@ -3,6 +3,7 @@ package vendors
 import (
 	"cmp"
 	"fmt"
+	"regexp"
 	"slices"
 	"sort"
 	"strings"
@@ -18,6 +19,11 @@ const (
 	KindVendor  = "vendor"
 	KindTrainer = "trainer"
 	KindFlight  = "flight"
+	// The service NPCs the player's QuestieDB flags: an innkeeper, a gear repairer, a stable master and a battlemaster.
+	KindInn          = "inn"
+	KindRepair       = "repair"
+	KindStable       = "stable"
+	KindBattlemaster = "battlemaster"
 )
 
 // MaxFound is how many NPCs a search lists; MaxSells is how many goods each one names.
@@ -81,7 +87,36 @@ type Result struct {
 var stopWords = map[string]bool{"a": true, "an": true, "the": true, "in": true, "at": true, "for": true, "of": true, "to": true, "any": true, "is": true,
 	"there": true, "here": true, "who": true, "which": true, "where": true, "vendor": true, "vendors": true, "seller": true, "sellers": true,
 	"sells": true, "sell": true, "merchant": true, "merchants": true, "shop": true, "store": true, "trainer": true, "trainers": true,
-	"flight": true, "master": true, "path": true, "and": true, "buy": true, "can": true, "i": true}
+	"flight": true, "master": true, "path": true, "and": true, "buy": true, "can": true, "i": true,
+	"inn": true, "innkeeper": true, "innkeepers": true, "stable": true, "stables": true, "battlemaster": true, "battlemasters": true,
+	"repair": true, "repairs": true, "nearest": true, "closest": true}
+
+// serviceWords name a service NPC in a keyword, for a find_vendor call that gives no kind ("innkeeper" in Goldshire, "flight master" in Westfall).
+var serviceWords = []struct {
+	re   *regexp.Regexp
+	kind string
+}{
+	{regexp.MustCompile(`\binn(?:keepers?)?\b`), KindInn},
+	{regexp.MustCompile(`\bstable ?(?:masters?|keepers?)\b|\bstables?\b`), KindStable},
+	{regexp.MustCompile(`\bbattle ?masters?\b`), KindBattlemaster},
+	{regexp.MustCompile(`\brepair\w*\b|\barmou?rers?\b`), KindRepair},
+	{regexp.MustCompile(`\bflight ?(?:masters?|paths?|points?)\b|\bflightmasters?\b`), KindFlight},
+}
+
+// kindOf is the kind a search looks for: the one asked, or when none is asked (or the default vendor) the service its keywords name.
+func kindOf(kind, text string) string {
+	kind = strings.ToLower(strings.TrimSpace(kind))
+	if kind != "" && kind != KindVendor {
+		return kind
+	}
+	lower := strings.ToLower(text)
+	for _, w := range serviceWords {
+		if w.re.MatchString(lower) {
+			return w.kind
+		}
+	}
+	return cmp.Or(kind, KindVendor)
+}
 
 // flagTerms are the keywords an NPC's own vendor type answers when the install's flavor has such a bit
 // (the classic-era layout has none): a poison vendor sells poison goods whatever its subname says. Without
@@ -176,6 +211,7 @@ func open(npc, side string) bool {
 // Search finds NPCs of the kind for the query, from the dataset's vendor offers and NPC rows and from
 // the player's QuestieDB (its subnames and vendor types). Either source may be nil.
 func Search(ds store.DataStore, qx *questie.Index, q Query) Result {
+	q.Kind = kindOf(q.Kind, q.Text)
 	res := search(ds, qx, q, keywords(q.Text))
 	if len(res.Found) > 0 {
 		return res
@@ -549,7 +585,8 @@ func fillSells(ds store.DataStore, f *Found, terms []string, known map[string]bo
 }
 
 func render(found []Found, q Query, kind string) (text, gap string) {
-	what := map[string]string{KindVendor: "vendor", KindTrainer: "trainer", KindFlight: "flight master"}[kind]
+	what := map[string]string{KindVendor: "vendor", KindTrainer: "trainer", KindFlight: "flight master", KindInn: "innkeeper", KindRepair: "repair vendor",
+		KindStable: "stable master", KindBattlemaster: "battlemaster"}[kind]
 	if what == "" {
 		what = kind
 	}

@@ -200,3 +200,49 @@ func TestObservedOtherFactionFiltered(t *testing.T) {
 		t.Errorf("%+v", res)
 	}
 }
+
+// serviceIndex holds one NPC per service flag in Goldshire, and an Horde-only innkeeper there.
+func serviceIndex() *questie.Index {
+	at := []questie.Spawn{{Area: 1, X: 30, Y: 60}}
+	return &questie.Index{
+		Areas: map[int]questie.Area{1: {UIMap: 37, Zone: "Elwynn Forest", Sub: "Goldshire"}},
+		Npcs: map[int]questie.Entity{
+			1: {Name: "Test Innkeeper", Flags: questie.FlagInnkeeper, Spawns: at, Faction: "A"},
+			2: {Name: "Test Armorer", Flags: questie.FlagRepair | questie.FlagVendor, Spawns: at, Faction: "A"},
+			3: {Name: "Test Stable Master", Flags: questie.FlagStablemaster, Spawns: at},
+			4: {Name: "Test Battlemaster", Flags: questie.FlagBattlemaster, Spawns: at, Faction: "A"},
+			5: {Name: "Test Flight Master", Flags: questie.FlagFlightMaster, Spawns: at, Faction: "A"},
+			6: {Name: "Test Horde Innkeeper", Flags: questie.FlagInnkeeper, Spawns: at, Faction: "H"},
+		},
+	}
+}
+
+// A service NPC is found by its flag, whether the kind is given or only the keywords name it, and a plain vendor search never lists them.
+func TestServiceNPCsAreFoundByKindOrKeyword(t *testing.T) {
+	for _, c := range []struct{ kind, text, want string }{
+		{KindInn, "", "Test Innkeeper"}, {"", "innkeeper", "Test Innkeeper"}, {"", "where is the inn", "Test Innkeeper"},
+		{KindRepair, "", "Test Armorer"}, {"", "repair vendor", "Test Armorer"}, {"", "armorer", "Test Armorer"},
+		{KindStable, "", "Test Stable Master"}, {"", "stable master", "Test Stable Master"},
+		{KindBattlemaster, "", "Test Battlemaster"}, {"", "battlemaster", "Test Battlemaster"},
+		{KindFlight, "", "Test Flight Master"}, {"", "flight master", "Test Flight Master"}, {KindVendor, "flight path", "Test Flight Master"},
+	} {
+		res := Search(nil, serviceIndex(), Query{Text: c.text, Kind: c.kind, Zone: "Goldshire", Faction: "Alliance"})
+		if len(res.Found) != 1 || res.Found[0].Name != c.want {
+			t.Errorf("kind %q text %q: %+v", c.kind, c.text, res)
+		}
+	}
+	// The default vendor search is unchanged: the armorer sells, the others do not.
+	if res := Search(nil, serviceIndex(), Query{Zone: "Goldshire", Faction: "Alliance"}); len(res.Found) != 1 || res.Found[0].Name != "Test Armorer" {
+		t.Errorf("vendors in the zone: %+v", res)
+	}
+}
+
+func TestServiceNPCSideAndGap(t *testing.T) {
+	if res := Search(nil, serviceIndex(), Query{Kind: KindInn, Zone: "Goldshire", Faction: "Horde"}); len(res.Found) != 1 || res.Found[0].Name != "Test Horde Innkeeper" {
+		t.Errorf("a Horde player is offered the Horde innkeeper only: %+v", res)
+	}
+	res := Search(nil, serviceIndex(), Query{Kind: KindBattlemaster, Zone: "Goldshire", Faction: "Horde"})
+	if len(res.Found) != 0 || !strings.Contains(res.Text, "no battlemaster in Goldshire") {
+		t.Errorf("an empty answer names the service: %+v", res)
+	}
+}

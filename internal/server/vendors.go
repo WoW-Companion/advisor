@@ -17,14 +17,14 @@ type FindVendorInput struct {
 	Query     string `json:"query,omitempty" jsonschema:"what to find: an item (Instant Poison), a keyword (poison, reagents) or a subname (Shady Goods, Trade Supplies); omit to list every NPC of the kind in the zone"`
 	Zone      string `json:"zone,omitempty" jsonschema:"a zone or subzone to look in (Booty Bay, Stranglethorn Vale); omit to look everywhere"`
 	Here      bool   `json:"here,omitempty" jsonschema:"true for 'here' or 'near me': look in the character's current place"`
-	Kind      string `json:"kind,omitempty" jsonschema:"vendor (default), trainer or flight (flight masters)"`
+	Kind      string `json:"kind,omitempty" jsonschema:"vendor (default), trainer, flight (flight masters), inn (innkeepers), repair (NPCs that repair gear), stable (stable masters) or battlemaster; omitted, a query that names the service (innkeeper, flight master, repair) picks it"`
 }
 
 func addVendorTools(s *mcp.Server, cfg Config) {
 	mcp.AddTool(s, &mcp.Tool{
 		Name: "find_vendor",
-		Description: "Answers 'who sells X?', 'is there a poison / reagent / trade-goods vendor in <place>?', 'which vendor is here?', 'where is the trainer / flight master?' for one captured character (by name; omit if only one). " +
-			"Searches the dataset's vendor offers and NPCs plus the player's QuestieDB subnames and vendor types and the shops the player's characters opened, neutral vendors included. " +
+		Description: "Answers 'who sells X?', 'is there a poison / reagent / trade-goods vendor in <place>?', 'which vendor is here?', 'where is the trainer / flight master / innkeeper / stable master / battlemaster / repair vendor?' for one captured character (by name; omit if only one). " +
+			"Searches the dataset's vendor offers and NPCs plus the player's QuestieDB subnames, vendor types and service flags (flight master, innkeeper, repair, stable master, battlemaster) and the shops the player's characters opened, neutral vendors included. " +
 			"Each answer names the NPC, its subname, the zone and coordinates and what it sells. Call it BEFORE saying a vendor, trainer or flight master is unknown: " +
 			"never say you cannot confirm one without calling this first. When it finds nothing, say it is not in your data.",
 	}, func(_ context.Context, _ *mcp.CallToolRequest, in FindVendorInput) (*mcp.CallToolResult, vendors.Result, error) {
