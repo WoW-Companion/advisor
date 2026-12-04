@@ -145,6 +145,12 @@ func NamedQuestFacts(ds store.DataStore, text string) string {
 	return strings.Join(want, "\n")
 }
 
+// NamedQuestGroupGuide is true for a question about the group, party or elite status of a quest the text names by its title (no word "quest"): the data holds a players' tag on some quests and no
+// group size, so a guide page may be read for the rest.
+func NamedQuestGroupGuide(ds store.DataStore, text string) bool {
+	return ds != nil && questGroupLoose.MatchString(text) && strings.Contains(NamedQuestFacts(ds, text), firstWords(questGroupFact))
+}
+
 // namedQuestSides is what quests_observed holds of the side of each quest a question names: the faction the players who reported it were of, or that none is given. It is a dataset value, not a rule of the game.
 func namedQuestSides(ds store.DataStore, ids []int64) string {
 	var out []string

@@ -14,8 +14,8 @@ var standingWords = regexp.MustCompile(`(?i)\b(reputations?|reps?|standings?|fri
 // buying its goods, or being liked by it ("how do I unlock the Timbermaw Hold quartermaster", "can I buy the Thorium Brotherhood plans", "how do I get
 // Stormwind guards to like me again"). A city or race faction (Stormwind, Orgrimmar) counts only beside the words about being liked or a discount,
 // since a city's name is in a great many other questions.
-const factionUnlockAsk = `\b(?:argent dawn|timbermaw|cenarion circle|thorium brotherhood|hydraxian waterlords|zandalar tribe|brood of nozdormu|bloodsail buccaneers|steamwheedle cartel|ravenholdt|wintersaber|frostwolf clan|stormpike guard|warsong outriders|silverwing sentinels|league of arathor|the defilers|shen'?dralar)\b[^.?!]{0,60}\b(?:quartermasters?|unlock\w*|lik(?:e|ed|es)|favou?r|discounts?|plans?|patterns?|recipes?|buy|sells?|vendors?|tabards?|insignia|commission|valor|rewards?)\b|` +
-	`\b(?:quartermasters?|unlock\w*|discounts?|buy|sells?|vendors?|lik(?:e|ed) by)\b[^.?!]{0,50}\b(?:argent dawn|timbermaw|cenarion circle|thorium brotherhood|hydraxian waterlords|zandalar tribe|brood of nozdormu|bloodsail buccaneers|steamwheedle cartel|ravenholdt)\b|` +
+const factionUnlockAsk = `\b(?:argent dawn|timbermaw|cenarion circle|thorium brotherhood|hydraxian waterlords|zandalar tribe|brood of nozdormu|bloodsail buccaneers|steamwheedle cartel|ravenholdt|wintersaber|frostwolf clan|stormpike guard|warsong outriders|silverwing sentinels|league of arathor|the defilers|shen'?dralar)\b[^.?!]{0,60}\b(?:quartermasters?|unlock\w*|lik(?:e|ed|es)|favou?r|discounts?|plans?|patterns?|recipes?|buy|sells?|vendors?|tabards?|insignia|commission|valor|rewards?|turn ?-?ins?|turn(?:s|ed|ing)? in|hand(?:s|ed|ing)? in|donat\w+|attack\w*|hostile|enem(?:y|ies)|kill\w*|help\w*|anger\w*|hat(?:e|ed|es))\b|` +
+	`\b(?:quartermasters?|unlock\w*|discounts?|buy|sells?|vendors?|lik(?:e|ed) by|turn(?:s|ed|ing)? in|hand(?:s|ed|ing)? in)\b[^.?!]{0,50}\b(?:argent dawn|timbermaw|cenarion circle|thorium brotherhood|hydraxian waterlords|zandalar tribe|brood of nozdormu|bloodsail buccaneers|steamwheedle cartel|ravenholdt)\b|` +
 	`\b(?:stormwind|ironforge|darnassus|gnomeregan(?: exiles)?|orgrimmar|thunder bluff|undercity|darkspear(?: trolls)?)\b[^.?!]{0,40}\b(?:lik(?:e|ed|es) me|liked by|discounts?|guards?|quartermasters?|unlock\w*)\b|` +
 	`\b(?:lik(?:e|ed) by|discounts?|unlock\w*)\b[^.?!]{0,30}\b(?:stormwind|ironforge|darnassus|gnomeregan|orgrimmar|thunder bluff|undercity|darkspear)\b`
 
@@ -28,12 +28,16 @@ var standingLadderAsk = regexp.MustCompile(`(?i)\b(?:how (?:much|many)|what(?:'s
 	`\b(?:reputation|rep|standing)s?\b[^.?!]{0,30}\b(?:cap|maximum|max|limit)\b|\b(?:neutral|friendly|honou?red|revered) (?:to|until|->) (?:friendly|honou?red|revered|exalted)\b|` +
 	`\b(?:hated|hostile|unfriendly|neutral|friendly|honou?red|revered|exalted)\b[^.?!]{0,30}\b(?:in order|order)\b|\bhow many (?:standings|reputation (?:levels|ranks))\b|` +
 	// The ends and the neighbours of the ladder: the highest or lowest standing, what comes after or before one, whether Exalted is the most.
-	`\b(?:highest|top|maximum|max|lowest|final|last|worst)\b[^.?!]{0,15}\b(?:reputation|rep|standing)(?: (?:standing|rank|level))?s?\b|\b(?:comes?|is|are|was)\b[^.?!]{0,10}\b(?:after|before|below|above|under|over|next to)\b[^.?!]{0,6}\b(?:hated|hostile|unfriendly|neutral|friendly|honou?red|revered|exalted)\b|\bexalted\b[^.?!]{0,25}\b(?:max|maximum|highest|top|cap|last|final)\b|\b(?:reputation|rep|standing)s? (?:level|rank|standing)s? (?:is |are )?(?:below|above|after|before)\b`)
+	`\b(?:highest|top|maximum|max|lowest|final|last|worst)\b[^.?!]{0,15}\b(?:reputation|rep|standing)(?: (?:standing|rank|level))?s?\b|\b(?:comes?|is|are|was)\b[^.?!]{0,10}\b(?:after|before|below|above|under|over|next to)\b[^.?!]{0,6}\b(?:hated|hostile|unfriendly|neutral|friendly|honou?red|revered|exalted)\b|\bexalted\b[^.?!]{0,25}\b(?:max|maximum|highest|top|cap|last|final)\b|\b(?:reputation|rep|standing)s? (?:level|rank|standing)s? (?:is |are )?(?:below|above|after|before)\b|` +
+	// The order of the standings, and a standing asked beside a figure of points ("is Exalted 43000 points").
+	`\b(?:order|sequence|progression)\b[^.?!]{0,25}\b(?:reputations?|reps?|standings?)\b|\b(?:reputations?|reps?|standings?)\b[^.?!]{0,20}\b(?:order|sequence|progression)\b|` +
+	`\b(?:hated|hostile|unfriendly|neutral|friendly|honou?red|revered|exalted)\b[^.?!]{0,30}\b\d[\d,.]*k?\s*(?:points?|rep|reputation)\b|\b\d[\d,.]*k?\s*(?:points?|rep|reputation)\b[^.?!]{0,30}\b(?:hated|hostile|unfriendly|neutral|friendly|honou?red|revered|exalted)\b`)
 
 // NoStandingGrindFacts is said for a reputation question: the game data holds no faction, no standing a vendor or an item asks for and
 // no reputation grind route, so the advisor names none.
 const NoStandingGrindFacts = "Reputation: the game data holds no faction reputation, no standing that an item, vendor or recipe asks for, and no reputation grind route. " +
-	"Say so for any such part of the question; never name a standing an item needs, a number of points a quest or kill gives, or a grind route from memory."
+	"Say so for any such part of the question; never name a standing an item needs, a number of points a quest or kill gives, or a grind route from memory. " +
+	"It holds no rivalry between factions either (which faction another one's kills or quests lower, which factions exclude each other, which side may earn one): name none from memory."
 
 // StandingFacts is the reputation section of the facts for a reputation question: the player's own standing and points to the next
 // standing for every faction the question names (or for every captured faction when it names none, up to maxStandings), and what the
