@@ -27,14 +27,19 @@ const maxLineSteps = 12
 
 // Scorer says how much an item improves the character, by the gear scoring.
 type Scorer struct {
-	best map[int64]fit
-	ds   store.DataStore
+	best  map[int64]fit
+	ds    store.DataStore
+	c     character.Character
+	later map[int]*Scorer // the scorer of the same character at a higher level, by level
 }
 
 type fit struct {
 	slot  string
 	delta float64
 	empty bool // the slot is empty: any item fills it, so a worn slot is the better place to name
+	soon  bool // the item needs a level the character has not reached (within the finder's window)
+	stats bool // the gain is by the item's stats; false is by item level alone, its stats not being in the data
+	req   int  // the level the item needs
 }
 
 // NewScorer scores every item the character could wear now or soon. A nil scorer scores nothing.
@@ -50,12 +55,12 @@ func NewScorer(c character.Character, ds store.DataStore) *Scorer {
 	if err != nil {
 		return nil
 	}
-	s := &Scorer{best: map[int64]fit{}, ds: ds}
+	s := &Scorer{best: map[int64]fit{}, ds: ds, c: c}
 	for slot, cands := range res.Slots {
 		for _, cd := range cands {
 			f, ok := s.best[cd.Item.ID]
 			if !ok || (f.empty && !cd.Empty) || (f.empty == cd.Empty && (cd.Delta > f.delta || cd.Delta == f.delta && slot < f.slot)) {
-				s.best[cd.Item.ID] = fit{slot, cd.Delta, cd.Empty}
+				s.best[cd.Item.ID] = fit{slot, cd.Delta, cd.Empty, cd.Soon, cd.Basis == gear.BasisStats, cd.Item.ReqLevel}
 			}
 		}
 	}
@@ -126,12 +131,139 @@ func counted(it character.RewardItem, name string) string {
 	return name
 }
 
+// upgradeNote is what follows "upgrade for the chest, +4.0": a gain by item level alone says so (the item's stats are not in the data, so
+// it is not weighed against the others by stats), and an item the character cannot wear yet says the level it needs.
+func upgradeNote(f fit) string {
+	var b strings.Builder
+	if !f.stats {
+		b.WriteString(", by item level alone: its stats are not in the data")
+	}
+	if f.soon {
+		fmt.Fprintf(&b, "; needs level %d, you can wear it from then", f.req)
+	}
+	return b.String()
+}
+
+// reqLevelOf is the level an item row needs, estimated from its item level when the data holds none.
+func reqLevelOf(row store.Row) int {
+	rl, _ := row["required_level"].(int64)
+	il, _ := row["item_level"].(int64)
+	l, _ := gear.ReqLevelOf(int(rl), int(il))
+	return l
+}
+
+// atLevel is the scorer of the same character at a level, for an item that needs more than the finder looks ahead.
+func (s *Scorer) atLevel(level int) *Scorer {
+	if s.later[level] == nil {
+		if s.later == nil {
+			s.later = map[int]*Scorer{}
+		}
+		c := s.c
+		c.Level = &level
+		s.later[level] = NewScorer(c, s.ds)
+	}
+	return s.later[level]
+}
+
+// laterFit is the gain of an item that needs more than the finder looks ahead, judged at the level it needs; level is the level it needs, and ok
+// is false when the item is no upgrade even then, or its row is unknown.
+func (s *Scorer) laterFit(ds store.DataStore, id int64) (f fit, level int, known bool) {
+	if s == nil || s.c.Level == nil || ds == nil || id <= 0 {
+		return fit{}, 0, false
+	}
+	row, err := ds.Get("items", id)
+	if err != nil {
+		return fit{}, 0, false
+	}
+	req := reqLevelOf(row)
+	if req <= *s.c.Level+gear.EquipWindow {
+		return fit{}, 0, false
+	}
+	if sl := s.atLevel(req); sl != nil {
+		if f, ok := sl.best[id]; ok {
+			f.soon, f.req = true, req
+			return f, req, true
+		}
+	}
+	return fit{}, req, true
+}
+
 func (s *Scorer) itemText(ds store.DataStore, it character.RewardItem) string {
 	n := counted(it, itemName(ds, it))
 	if slot, d, ok := s.Upgrade(it.ID); ok {
-		return fmt.Sprintf("%s (upgrade for the %s, +%.1f)", n, slot, d)
+		return fmt.Sprintf("%s (upgrade for the %s, +%.1f%s)", n, slot, d, upgradeNote(s.best[it.ID]))
+	}
+	// An item that needs more than the finder looks ahead is no "no upgrade": it is judged at the level it needs, and the level is said.
+	if f, req, known := s.laterFit(ds, it.ID); known {
+		if f.slot != "" {
+			return fmt.Sprintf("%s (needs level %d and you are %d; at level %d it is an upgrade for the %s, +%.1f)", n, req, *s.c.Level, req, slotWords(f.slot), f.delta)
+		}
+		return fmt.Sprintf("%s (needs level %d and you are %d; no upgrade even then)", n, req, *s.c.Level)
 	}
 	return n + " (no upgrade)"
+}
+
+// pick is the choice a player should take: the best gain among the choices the character can wear now, those weighed by stats before those
+// by item level alone; else the best of those they can wear soon; else, none being an upgrade, the one that sells for most. "" for a choice
+// of fewer than two items.
+func (s *Scorer) pick(ds store.DataStore, r character.QuestReward) string {
+	if len(r.Choices) < 2 {
+		return ""
+	}
+	type cand struct {
+		it character.RewardItem
+		f  fit
+	}
+	var best *cand
+	better := func(a, b cand) bool { // a beats b
+		if a.f.soon != b.f.soon {
+			return !a.f.soon
+		}
+		if a.f.stats != b.f.stats {
+			return a.f.stats
+		}
+		return a.f.delta > b.f.delta
+	}
+	if s != nil {
+		for _, ch := range r.Choices {
+			f, ok := s.best[ch.ID]
+			if !ok {
+				f, _, _ = s.laterFit(ds, ch.ID)
+				ok = f.slot != ""
+			}
+			if ok {
+				c := cand{ch, f}
+				if best == nil || better(c, *best) {
+					best = &c
+				}
+			}
+		}
+	}
+	if best != nil {
+		switch {
+		case best.f.soon:
+			return fmt.Sprintf("Pick: none of the choices is an upgrade you can wear now; %s is the best of them for the %s from level %d (+%.1f).", itemName(ds, best.it), slotWords(best.f.slot), best.f.req, best.f.delta)
+		case !best.f.stats:
+			return fmt.Sprintf("Pick: %s, the best upgrade for the %s (+%.1f), weighed by item level alone.", itemName(ds, best.it), slotWords(best.f.slot), best.f.delta)
+		}
+		return fmt.Sprintf("Pick: %s, the best upgrade for the %s (+%.1f).", itemName(ds, best.it), slotWords(best.f.slot), best.f.delta)
+	}
+	var top character.RewardItem
+	var price int64 = -1
+	for _, ch := range r.Choices {
+		if ds == nil || ch.ID <= 0 {
+			continue
+		}
+		if row, err := ds.Get("items", ch.ID); err == nil {
+			if p, ok := row["sell_price"].(int64); ok && p*int64(max(ch.Count, 1)) > price {
+				top, price = ch, p*int64(max(ch.Count, 1))
+			}
+		}
+	}
+	if price < 0 {
+		return "Pick: none is an upgrade for this character, and the data holds no sell price to choose by."
+	}
+	return fmt.Sprintf("Pick: none is an upgrade for this character now, so take the one that sells for most to a vendor: %s (%dg %ds %dc).", itemName(ds, top), price/10000, price/100%100, price%100)
 }
 
 // QuestText is one quest's rewards as a facts clause.
@@ -147,6 +279,9 @@ func (s *Scorer) QuestText(c character.Character, ds store.DataStore, id int64) 
 			l = append(l, s.itemText(ds, ch))
 		}
 		parts = append(parts, "choose one of: "+strings.Join(l, "; "))
+		if p := s.pick(ds, r); p != "" {
+			parts = append(parts, p)
+		}
 	}
 	if len(r.Fixed) > 0 {
 		var l []string

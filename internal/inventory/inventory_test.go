@@ -246,3 +246,35 @@ func TestPieceAheadOfLevelIsKeptWithItsLevel(t *testing.T) {
 		t.Errorf("a piece that needs level 15: %+v, want Equip now", e)
 	}
 }
+
+// Ammunition is no "gear that is not an upgrade": a class that cannot fire it sells it, one that can keeps it; gear a class can wear only from a later level is kept until then, and gear
+// it can never wear says it is no use to this character.
+func TestAmmoAndUnwearableGearReasons(t *testing.T) {
+	ammo := item(10, "Test Bullets", 1, 24, nil)
+	ammo.ClassID, ammo.SubclassID, ammo.StatTypes, ammo.StatsStatus = 6, 3, nil, "none"
+	plate := item(11, "Test Plate Chest", 2, 5, nil)
+	plate.SubclassID, plate.RequiredLevel, plate.ItemLevel = 4, 45, 50
+	ds := store.New(store.ReaderSource{"items": table(t, []itemRow{ammo, plate})})
+	for _, tc := range []struct {
+		class string
+		level int
+		id    int
+		group Group
+		why   string
+	}{
+		{"MAGE", 30, 10, Vendor, "your class cannot use ammo"},
+		{"HUNTER", 30, 10, Keep, "ammunition your class can fire"},
+		{"WARRIOR", 30, 11, Keep, "you can wear it from level 45"},
+		{"PRIEST", 30, 11, Bank, "no use to this character"},
+	} {
+		lv := tc.level
+		c := character.Character{Name: "A", Class: tc.class, Level: &lv, BagsCaptured: true, BankCaptured: true, Bags: []character.ItemStack{{ItemID: tc.id, Count: 1}}}
+		var got Entry
+		for _, es := range Review(c, ds).Groups {
+			got = es[0]
+		}
+		if got.Group != tc.group || !strings.Contains(got.Reason, tc.why) {
+			t.Errorf("%s %d: %s (%s), want %s (%s)", tc.class, tc.id, got.Group, got.Reason, tc.group, tc.why)
+		}
+	}
+}

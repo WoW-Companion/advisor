@@ -140,3 +140,24 @@ func TestParseQuestRewards(t *testing.T) {
 		t.Fatalf("%+v", r)
 	}
 }
+
+// A choice of two names the pick: the better upgrade; and when none is an upgrade, it says so and says the data has no sell price to choose by.
+func TestPickLineNamesTheUpgradeOrSaysNone(t *testing.T) {
+	c, ds := fixture(t)
+	for _, tc := range []struct {
+		choices []int64
+		want    string
+	}{
+		{[]int64{3, 2}, "Pick: Bludgeon of Betrayed Virtues, the best upgrade for the main hand"},
+		{[]int64{3, 4}, "Pick: none is an upgrade for this character, and the data holds no sell price to choose by."},
+	} {
+		c.QuestRewards = map[int]character.QuestReward{102: rw(102, tc.choices...)}
+		if got := Facts(c, ds, nil, "which reward should I pick for Fang Line?", nil); !strings.Contains(got, tc.want) {
+			t.Errorf("choices %v: want %q in\n%s", tc.choices, tc.want, got)
+		}
+	}
+	c.QuestRewards = map[int]character.QuestReward{102: rw(102, 2)}
+	if got := Facts(c, ds, nil, "which reward should I pick for Fang Line?", nil); strings.Contains(got, "Pick:") {
+		t.Errorf("a single reward is no choice:\n%s", got)
+	}
+}
