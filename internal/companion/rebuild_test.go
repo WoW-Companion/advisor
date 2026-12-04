@@ -59,7 +59,7 @@ func TestSaveDuringRebuildRunsOneMore(t *testing.T) {
 	if b, _ := os.ReadFile(digestOut); !regexp.MustCompile(`capturedAt = 300`).Match(b) && !strings.Contains(string(b), "New") {
 		t.Errorf("digest lacks the newest save:\n%s", b)
 	}
-	if len(logs) != 2 || !strings.Contains(logs[1], "rebuild used capture") || !strings.Contains(logs[1], "took") {
+	if len(logs) != 2 || !strings.Contains(logs[1], "rebuild used capture") || !strings.Contains(logs[1], "took") || !strings.Contains(logs[1], "Plan.lua after") {
 		t.Errorf("logs = %q", logs)
 	}
 }

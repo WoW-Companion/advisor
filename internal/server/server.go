@@ -531,8 +531,9 @@ type DigestOutput struct {
 	CapturedAt int64                    `json:"-"` // the newest capture time the rebuild used
 	Wrote      []string                 `json:"-"` // the files written, in order (Plan.lua before Digest.lua)
 	Took       time.Duration            `json:"-"`
-	PlanTook   time.Duration            `json:"-"` // from the start of the rebuild to Plan.lua written
-	Phases     map[string]time.Duration `json:"-"` // load, merge, plan, digest, write
+	PlanTook   time.Duration            `json:"-"` // from the start of the rebuild to Plan.lua written with the primary's plan
+	Phases     map[string]time.Duration `json:"-"` // PhaseOrder's phases
+	Plans      []PlanTiming             `json:"-"` // each character's plan, in the order planned (the primary first)
 }
 
 // MaxPlanText is how many stops quest_plan's text lists; the plan itself holds them all.
@@ -591,72 +592,117 @@ func WriteDigest(cfg Config, name string) (DigestOutput, error) {
 		}
 	}
 	now := time.Now()
-	qx := questie.ForSavedVariables(cfg.SavedVariables)
+	t := time.Now()
+	qx := questieFor(cfg.SavedVariables)
+	phases[PhaseIndex] = time.Since(t)
 	kept, skipped := digest.Select(f.Characters)
 	env := digest.Envelope{Generated: now.Unix()}
 	out := DigestOutput{Path: path, Lines: map[string]map[string]int{}}
 	var parts []string
-	plans := route.Envelope{Generated: now.Unix()}
 	ropt := route.OptionsFor(unlock.AddonSV(cfg.SavedVariables), ds)
 	ropt.Others = kept
-	phases[PhaseLoad] = time.Since(t0)
-	fresh := map[string]built{}
-	type job struct {
-		c   character.Character
-		key string
-		b   built
-		hit bool
-	}
-	jobs := make([]job, len(kept))
-	// Pass 1: every plan (the most recently captured character first), and nothing of the digests.
-	for i, c := range kept {
-		t := time.Now()
-		c = withTotals(cfg, profile.Attach(cfg.profilesPath(), c))
-		phases[PhaseMerge] += time.Since(t)
-		key := resultKey(cfg, c, kept, fmt.Sprintf("%p|%v|%s", qx, f.ClientOf(c), datasetBuild), now)
-		b, hit := cachedResult(key)
-		if key == "" {
-			hit = false
-		}
-		if !hit {
-			t = time.Now()
-			b.plan = route.BuildWith(c, qx, ropt)
-			phases[PhasePlan] += time.Since(t)
-		}
-		jobs[i] = job{c, key, b, hit}
-		plans.Plans = append(plans.Plans, b.plan)
-	}
+	phases[PhaseLoad] = time.Since(t0) - phases[PhaseIndex]
 	var newest int64
 	for _, c := range kept {
 		if c.CapturedAt != nil {
 			newest = max(newest, *c.CapturedAt)
 		}
 	}
-	// Plan.lua first: it is the file a /reload most needs, so the digests' own cost never delays it.
-	t := time.Now()
+	// The primary character is planned and written first: the one asked for, else the most recently
+	// captured, which is the one the player is on. The others follow, each reusing its last plan when none
+	// of its inputs changed.
+	primary := 0
+	if name != "" {
+		primary = max(0, slices.IndexFunc(kept, func(c character.Character) bool {
+			return strings.EqualFold(c.Name, name) || strings.EqualFold(c.Key, name)
+		}))
+	}
+	prev := lastResults()
+	shared := sharedKey(cfg, qx, ropt, datasetBuild, kept)
+	fresh := make(map[string]result, len(kept))
+	merged := make([]character.Character, len(kept))
+	planned := make([]bool, len(kept))
+	plan := func(i int) {
+		t := time.Now()
+		c := withTotals(cfg, profile.Attach(cfg.profilesPath(), kept[i]))
+		phases[PhaseMerge] += time.Since(t)
+		merged[i] = c
+		key, id := planKey(shared, c, ropt), resultID(kept[i])
+		if r, ok := prev[id]; ok && key != "" && r.key == key && sameTrails(r.trails, ropt.Trails) {
+			fresh[id] = r
+			out.Plans = append(out.Plans, PlanTiming{Character: r.plan.Character, Reused: true})
+		} else {
+			t = time.Now()
+			p := route.BuildWith(c, qx, ropt)
+			took := time.Since(t)
+			phases[PhasePlan] += took
+			fresh[id] = result{key: key, trails: trailStamps(p, ropt.Trails), plan: p}
+			out.Plans = append(out.Plans, PlanTiming{Character: p.Character, Took: took})
+		}
+		planned[i] = true
+	}
+	// planText is Plan.lua with every plan made so far; a character not planned yet keeps its last plan, and
+	// one with none yet is left out until it has one.
+	planText := func() string {
+		plans := route.Envelope{Generated: now.Unix()}
+		for i, c := range kept {
+			if planned[i] {
+				plans.Plans = append(plans.Plans, fresh[resultID(c)].plan)
+			} else if r, ok := prev[resultID(c)]; ok {
+				plans.Plans = append(plans.Plans, r.plan)
+			}
+		}
+		return plans.Lua()
+	}
 	planPath := digest.SiblingPath(path, route.File)
 	out.PlanPath = planPath
-	if cfg.SkipUnchanged && digest.SameTextSince(planPath, plans.Lua(), newest) {
-		// already holds this plan
-	} else if err := digest.WriteFile(planPath, plans.Lua()); err != nil {
-		return DigestOutput{}, fmt.Errorf("could not write the route plan: %w", err)
-	} else {
-		out.Wrote = append(out.Wrote, planPath)
+	var wroteText string
+	writePlan := func() error {
+		t := time.Now()
+		defer func() { phases[PhaseWrite] += time.Since(t) }()
+		text := planText()
+		switch {
+		case text == wroteText:
+		case cfg.SkipUnchanged && digest.SameTextSince(planPath, text, newest):
+			wroteText = text // already holds this plan
+		default:
+			if err := writeFile(planPath, text); err != nil {
+				return fmt.Errorf("could not write the route plan: %w", err)
+			}
+			wroteText = text
+			out.Wrote = append(out.Wrote, planPath)
+		}
+		return nil
 	}
-	phases[PhaseWrite] = time.Since(t)
+	// Plan.lua first, with the primary character's new plan: it is the file a /reload most needs, so neither
+	// the other characters' plans nor the digests delay it. Then the others, and Plan.lua again only if one
+	// of their plans changed.
+	plan(primary)
+	if err := writePlan(); err != nil {
+		return DigestOutput{}, err
+	}
 	out.PlanTook = time.Since(t0)
-	// Pass 2: the digests.
-	for _, j := range jobs {
-		b := j.b
-		if !j.hit {
+	for i := range kept {
+		if !planned[i] {
+			plan(i)
+		}
+	}
+	if err := writePlan(); err != nil {
+		return DigestOutput{}, err
+	}
+	// The digests, in the captured order.
+	for i, c := range merged {
+		id := resultID(kept[i])
+		r := fresh[id]
+		dk := digestKey(r.key, cfg, f.ClientOf(c), datasetBuild, now)
+		if dk == "" || r.digKey != dk {
 			t = time.Now()
-			b.dig = digest.Build(j.c, ds, digest.Options{Now: now, Client: f.ClientOf(j.c), DatasetBuild: datasetBuild, PendingBuild: cfg.PendingBuild, PendingReason: cfg.PendingReason, PendingPublished: cfg.PendingPublished, Questie: qx, Unlocks: route.UnlockNotes(b.plan), Order: route.QuestOrder(b.plan)})
+			r.dig = digest.Build(c, ds, digest.Options{Now: now, Client: f.ClientOf(c), DatasetBuild: datasetBuild, PendingBuild: cfg.PendingBuild, PendingReason: cfg.PendingReason, PendingPublished: cfg.PendingPublished, Questie: qx, Unlocks: route.UnlockNotes(r.plan), Order: route.QuestOrder(r.plan)})
 			phases[PhaseDigest] += time.Since(t)
+			r.digKey = dk
+			fresh[id] = r
 		}
-		if j.key != "" {
-			fresh[j.key] = b
-		}
-		d := b.dig
+		d := r.dig
 		env.Characters = append(env.Characters, d)
 		out.Characters = append(out.Characters, d.Character)
 		out.Lines[d.Character] = map[string]int{}
@@ -670,7 +716,7 @@ func WriteDigest(cfg Config, name string) (DigestOutput, error) {
 		}
 		parts = append(parts, fmt.Sprintf("%s: %s", d.Character, strings.Join(counts, ", ")))
 	}
-	keepResults(fresh)
+	keepResults(qx, fresh)
 	out.CapturedAt = newest
 	t = time.Now()
 	if cfg.SkipUnchanged && digest.SameTextSince(path, env.Lua(), newest) {

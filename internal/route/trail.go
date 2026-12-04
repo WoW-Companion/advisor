@@ -2,7 +2,11 @@ package route
 
 import (
 	"container/heap"
+	"encoding/binary"
+	"hash/fnv"
 	"math"
+	"slices"
+	"strconv"
 	"sync"
 
 	"github.com/WoW-Companion/advisor/internal/lua"
@@ -85,19 +89,36 @@ func (t *Trails) Add(m, x, y int) {
 // usable reports whether map m has enough walked cells to route over.
 func (t *Trails) usable(m int) bool { return t != nil && t.count[m] >= MinTrailCells }
 
+// Stamp names map m's walked cells: two stamps are equal when the map holds the same cells ("" when none).
+func (t *Trails) Stamp(m int) string {
+	if t == nil || t.count[m] == 0 {
+		return ""
+	}
+	h := fnv.New64a()
+	var b [4]byte
+	for i, on := range t.cells[m] {
+		if on {
+			binary.LittleEndian.PutUint32(b[:], uint32(i))
+			h.Write(b[:])
+		}
+	}
+	return strconv.Itoa(t.count[m]) + ":" + strconv.FormatUint(h.Sum64(), 16)
+}
+
 // walker measures walks inside one zone map over the trails and remembers each answer for one plan build.
 type walker struct {
 	t     *Trails
 	geo   *Geo
 	mu    sync.Mutex // the plan's walker is shared with the session timings, which may run beside the build
 	cache map[[5]int]float64
+	maps  map[int]bool // every map a walk was asked on, trails or not: what the plan read of the trails
 }
 
 func newWalker(t *Trails, g *Geo) *walker {
 	if t == nil {
 		return nil
 	}
-	return &walker{t: t, geo: g, cache: map[[5]int]float64{}}
+	return &walker{t: t, geo: g, cache: map[[5]int]float64{}, maps: map[int]bool{}}
 }
 
 func cellOf(v float64) int { return min(trailSide-1, max(0, int(v))) }
@@ -105,6 +126,11 @@ func cellOf(v float64) int { return min(trailSide-1, max(0, int(v))) }
 // pct is the walk from (x0, y0) to (x1, y1) on map m in map percent (a unit of yardsPerPercent yards). With no
 // usable trail it is the straight line, bit for bit what the planner used before trails.
 func (w *walker) pct(m int, x0, y0, x1, y1 float64) float64 {
+	if w != nil {
+		w.mu.Lock()
+		w.maps[m] = true
+		w.mu.Unlock()
+	}
 	if w == nil || !w.t.usable(m) {
 		return dist(x0, y0, x1, y1)
 	}
@@ -138,6 +164,23 @@ func (w *walker) pct(m int, x0, y0, x1, y1 float64) float64 {
 // WalkPct is the in-zone walk from (x0, y0) to (x1, y1) on map m in map percent, the same distance the plan's
 // areas and leg yards use: over the walked cells when the zone has enough of them, else the straight line.
 func (p Plan) WalkPct(m int, x0, y0, x1, y1 float64) float64 { return p.walk.pct(m, x0, y0, x1, y1) }
+
+// WalkedMaps are the maps the plan has measured a walk on so far, in order: the part of the trails it read. Nil
+// when it measures straight lines only.
+func (p Plan) WalkedMaps() []int {
+	w := p.walk
+	if w == nil {
+		return nil
+	}
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	out := make([]int, 0, len(w.maps))
+	for m := range w.maps {
+		out = append(out, m)
+	}
+	slices.Sort(out)
+	return out
+}
 
 // UseTrails measures the plan's in-zone walks over trails t (nil: straight lines) and geo's zone rectangles, for
 // a plan put together by hand; a plan the planner builds already carries its own.

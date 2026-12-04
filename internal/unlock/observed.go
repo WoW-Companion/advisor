@@ -97,6 +97,17 @@ func forCharacter(c character.Character, ev Event) bool {
 	return ev.Character == "" || strings.EqualFold(ev.Character, c.Name) || strings.EqualFold(ev.Character, c.Key)
 }
 
+// EventsFor are the events Apply would read for c: its own and those that name no character.
+func EventsFor(c character.Character, events []Event) []Event {
+	var out []Event
+	for _, ev := range events {
+		if forCharacter(c, ev) {
+			out = append(out, ev)
+		}
+	}
+	return out
+}
+
 // Apply returns c with the events newer than its capture applied: a quest accepted since is in the
 // log (marked Observed, so its objectives are routed from Questie), one turned in is done, one
 // abandoned is gone. Events for other characters are ignored; c itself is not changed.
