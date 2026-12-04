@@ -112,6 +112,7 @@ func CraftedBagFacts(ds store.DataStore, text string) string {
 	if m := craftBagSkillAt.FindStringSubmatch(text); m != nil {
 		limit, _ = strconv.ParseInt(m[1], 10, 64)
 	}
+	containers := containerItems(ds)
 	var all []craftBag
 	for _, prof := range profs {
 		rows, err := ds.Filter("recipes", store.Range{Column: "skill_line_name", Min: prof, Max: prof})
@@ -119,12 +120,8 @@ func CraftedBagFacts(ds store.DataStore, text string) string {
 			continue
 		}
 		for _, r := range rows {
-			id := numOf(r["creates_item_id"])
-			if id <= 0 {
-				continue
-			}
-			it, err := ds.Get("items", id)
-			if err != nil || it == nil {
+			it := containers[numOf(r["creates_item_id"])]
+			if it == nil {
 				continue
 			}
 			b, ok := craftBagOf(ds, r, it)
@@ -154,6 +151,21 @@ func CraftedBagFacts(ds store.DataStore, text string) string {
 		all = all[len(all)-maxCraftBagLines:]
 	}
 	return craftBagHead + "\n" + craftBagLines(all, maxCraftBagLines)
+}
+
+// containerItems are the container and quiver item rows by id: one read of the items table by class, so a profession's recipes are matched without a lookup each.
+func containerItems(ds store.DataStore) map[int64]store.Row {
+	out := map[int64]store.Row{}
+	for _, class := range []int64{1, 11} {
+		rows, err := ds.Filter("items", store.Range{Column: "class_id", Min: class, Max: class})
+		if err != nil {
+			continue
+		}
+		for _, r := range rows {
+			out[numOf(r["id"])] = r
+		}
+	}
+	return out
 }
 
 // craftBagOf is a recipe row that makes a container: the bag's name, kind, skill and how it is learned.

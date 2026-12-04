@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/WoW-Companion/advisor/internal/ask"
@@ -36,11 +37,20 @@ const (
 
 // TestOfflineBenchmarkSpecClassBagSpecializations: which specialization opens at which skill and level, who trains it and what it lets a craftsman make, in the words a player uses: the data holds no specialization,
 // so the line says so, names no skill, level or trainer from memory, and a guide page may be read.
-func TestOfflineBenchmarkSpecClassBagSpecializations(t *testing.T) {
+func TestOfflineBenchmarkSpecClassBagSpecializationsA(t *testing.T) {
+	cqRun(t, "spec-more-asks-a", "Offline specializations: skill, level, trainer and what a branch makes (a)", scSpecCases()[:9])
+}
+
+// TestOfflineBenchmarkSpecClassBagSpecializationsB: the same, for the other questions and the two that are no profession specialization.
+func TestOfflineBenchmarkSpecClassBagSpecializationsB(t *testing.T) {
+	cqRun(t, "spec-more-asks-b", "Offline specializations: skill, level, trainer and what a branch makes (b)", scSpecCases()[9:])
+}
+
+func scSpecCases() []cqCase {
 	s := func(q, class, game string, before bool) cqCase {
 		return cqCase{q: q, side: "Alliance", class: class, want: []string{scSpecMark}, guide: true, game: game, src: scSpecSrc, before: before}
 	}
-	cqRun(t, "spec-more-asks", "Offline specializations: skill, level, trainer and what a branch makes", []cqCase{
+	return []cqCase{
 		s("What skill level do I need to become an Armorsmith?", "WARRIOR", "the guides give the Blacksmithing skill and character level that open Armorsmith", false),
 		s("What character level do I need to specialize in Weaponsmithing?", "WARRIOR", "the guides give the level that opens Weaponsmith", false),
 		s("Where do I learn Armorsmith?", "WARRIOR", "the guides name the Armorsmith trainer", false),
@@ -58,14 +68,23 @@ func TestOfflineBenchmarkSpecClassBagSpecializations(t *testing.T) {
 		s("Is there an Engineering specialization quest at level 40?", "MAGE", "the guides name the Gnomish and Goblin Engineering requirements", true),
 		{q: "What is the gnome Engineering Specialization racial?", side: "Alliance", class: "MAGE", want: []string{"Racial traits:"}, not: []string{scSpecMark}, guide: true, game: "a gnome racial, no profession specialization line", src: scQuietSrc},
 		{q: "Is sword specialization good for a human warrior?", side: "Alliance", class: "WARRIOR", not: []string{scSpecMark}, guide: true, game: "a human racial weapon skill, no profession specialization line", src: scQuietSrc},
-	})
+	}
 }
 
 // ---- class quests ----
 
 // TestOfflineBenchmarkSpecClassBagClassQuests: a class quest asked by its class, spell, pet, stance, mount or reward gets the line that the data holds no class quest line, giver or reward, the level of the
 // spell it teaches where class_spells holds one, and a guide page.
-func TestOfflineBenchmarkSpecClassBagClassQuests(t *testing.T) {
+func TestOfflineBenchmarkSpecClassBagClassQuestsA(t *testing.T) {
+	cqRun(t, "classquest-more-asks-a", "Offline class quests: spells, pets, stances, mounts and rewards (a)", scClassQuestCases(t)[:10])
+}
+
+// TestOfflineBenchmarkSpecClassBagClassQuestsB: the same, for the other classes and the control.
+func TestOfflineBenchmarkSpecClassBagClassQuestsB(t *testing.T) {
+	cqRun(t, "classquest-more-asks-b", "Offline class quests: spells, pets, stances, mounts and rewards (b)", scClassQuestCases(t)[10:])
+}
+
+func scClassQuestCases(t *testing.T) []cqCase {
 	cs := func(class, lower, spell string) string {
 		lv := cqSpellAt(t, class, spell)
 		if lv == 0 {
@@ -76,7 +95,7 @@ func TestOfflineBenchmarkSpecClassBagClassQuests(t *testing.T) {
 	q := func(q, side, class, game string, before bool, want ...string) cqCase {
 		return cqCase{q: q, side: side, class: class, want: append([]string{cqClassLine}, want...), guide: true, game: game, src: scQuestSrc, before: before}
 	}
-	cqRun(t, "classquest-more-asks", "Offline class quests: spells, pets, stances, mounts and rewards", []cqCase{
+	return []cqCase{
 		q("What level do I get the warlock Voidwalker quest?", "Horde", "WARLOCK", "the warlock Voidwalker quest, level 10", false, "Summon Voidwalker (warlock): "+cs("WARLOCK", "warlock", "Summon Voidwalker")),
 		q("Where do I start the warlock Succubus quest?", "Alliance", "WARLOCK", "the warlock Succubus quest, level 20", false, "Summon Succubus (warlock): "+cs("WARLOCK", "warlock", "Summon Succubus")),
 		{q: "How do I get a Felhunter as a warlock?", side: "Horde", class: "WARLOCK", want: []string{"Warlock minions: the game data holds no minion creature", "Summon Felhunter (warlock): " + cs("WARLOCK", "warlock", "Summon Felhunter")}, guide: true, game: "the warlock Felhunter quest, level 30: the minion line says no table links a summon spell to its quest", src: scQuestSrc},
@@ -96,7 +115,7 @@ func TestOfflineBenchmarkSpecClassBagClassQuests(t *testing.T) {
 		q("What is the rogue Gouge quest?", "Alliance", "ROGUE", "a rogue spell quest", false, "Gouge (rogue): Rank 1 "+cs("ROGUE", "rogue", "Gouge")),
 		q("What is the mage quest for Polymorph?", "Alliance", "MAGE", "a mage spell quest", false, "Polymorph (mage): Rank 1 "+cs("MAGE", "mage", "Polymorph")),
 		{q: "Which quests give a good weapon at level 12 for a paladin?", side: "Alliance", class: "PALADIN", game: "a quest reward question: the quest reward line, not a class quest chain", src: scQuietSrc, want: []string{"Quest rewards:"}, guide: true},
-	})
+	}
 }
 
 // ---- recipe vendor and drop sources ----
@@ -243,29 +262,47 @@ type scBag struct {
 	skill      int64
 }
 
+var (
+	scBagOnce  sync.Once
+	scBagCache map[string][]scBag
+)
+
+// scBags are the containers the profession's recipes make, in order of skill: the container rows of the items table are read once for the package and matched to the recipes by the item each makes.
 func scBags(t *testing.T, profs ...string) []scBag {
 	t.Helper()
 	ds := ezStore()
+	scBagOnce.Do(func() {
+		items := map[int64]store.Row{}
+		for _, class := range []int64{1, 11} {
+			rows, err := ds.Filter("items", store.Range{Column: "class_id", Min: class, Max: class})
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, it := range rows {
+				items[num(it["id"])] = it
+			}
+		}
+		scBagCache = map[string][]scBag{}
+		for _, prof := range []string{"Tailoring", "Leatherworking", "Engineering", "Blacksmithing"} {
+			rows, err := ds.Filter("recipes", store.Range{Column: "skill_line_name", Min: prof, Max: prof})
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, r := range rows {
+				it := items[num(r["creates_item_id"])]
+				if it == nil {
+					continue
+				}
+				c, sub := num(it["class_id"]), num(it["subclass_id"])
+				if c == 1 || c == 11 && (sub == 2 || sub == 3) {
+					scBagCache[prof] = append(scBagCache[prof], scBag{text(it["name"]), prof, c, sub, num(r["learn_skill"])})
+				}
+			}
+		}
+	})
 	var out []scBag
 	for _, prof := range profs {
-		rows, err := ds.Filter("recipes", store.Range{Column: "skill_line_name", Min: prof, Max: prof})
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, r := range rows {
-			id := num(r["creates_item_id"])
-			if id <= 0 {
-				continue
-			}
-			it, err := ds.Get("items", id)
-			if err != nil {
-				continue
-			}
-			c, sub := num(it["class_id"]), num(it["subclass_id"])
-			if c == 1 || c == 11 && (sub == 2 || sub == 3) {
-				out = append(out, scBag{text(it["name"]), prof, c, sub, num(r["learn_skill"])})
-			}
-		}
+		out = append(out, scBagCache[prof]...)
 	}
 	sort.SliceStable(out, func(i, j int) bool { return out[i].skill < out[j].skill })
 	return out
@@ -335,7 +372,22 @@ func TestOfflineBenchmarkSpecClassBagBagSize(t *testing.T) {
 
 // TestOfflineBenchmarkSpecClassBagCraftedBags: which bags, quivers and ammo pouches a profession crafts, at which skill and how each is learned, is the recipe rows': each bag the question asks for is listed with its
 // skill, and none that it does not ask for.
-func TestOfflineBenchmarkSpecClassBagCraftedBags(t *testing.T) {
+func TestOfflineBenchmarkSpecClassBagCraftedBagsA(t *testing.T) {
+	scCraftedRun(t, "bag-crafted-a", "Offline crafted bags and quivers: which a profession makes (a)", 0, 6)
+}
+
+// TestOfflineBenchmarkSpecClassBagCraftedBagsB: the same, for the kinds of bag and quiver.
+func TestOfflineBenchmarkSpecClassBagCraftedBagsB(t *testing.T) {
+	scCraftedRun(t, "bag-crafted-b", "Offline crafted bags and quivers: which a profession makes (b)", 6, 10)
+}
+
+// TestOfflineBenchmarkSpecClassBagCraftedBagsC: the same, for a bag named by its own name.
+func TestOfflineBenchmarkSpecClassBagCraftedBagsC(t *testing.T) {
+	scCraftedRun(t, "bag-crafted-c", "Offline crafted bags and quivers: the skill of a named bag", 10, 16)
+}
+
+func scCraftedRun(t *testing.T, area, title string, from, to int) {
+	t.Helper()
 	tail := scBags(t, "Tailoring")
 	leath := scBags(t, "Leatherworking")
 	plain := func(b scBag) bool { return b.class == 1 && b.sub == 0 }
@@ -363,7 +415,7 @@ func TestOfflineBenchmarkSpecClassBagCraftedBags(t *testing.T) {
 		{"Can I craft a Kodo Hide Bag and at what skill?", scBagsWhere(leath, func(b scBag) bool { return b.name == "Kodo Hide Bag" }), true},
 	}
 	var out []benchRow
-	for _, tc := range cases {
+	for _, tc := range cases[from:to] {
 		facts := scBagFacts(tc.q)
 		lines := scCraftedLines(facts)
 		var wantTxt []string
@@ -394,7 +446,7 @@ func TestOfflineBenchmarkSpecClassBagCraftedBags(t *testing.T) {
 		got := fmt.Sprintf("%d bag lines: %s", len(lines), strings.Join(firstN(lines, 3), " | "))
 		out = append(out, prRow(tc.q, got, strings.Join(firstN(wantTxt, 6), "; ")+fmt.Sprintf(" (%d bags from the recipe rows, no slot count)", len(want)), scBagSrc, tc.before, bad))
 	}
-	finish(t, "bag-crafted", "Offline crafted bags and quivers: the skill each recipe is learned at", out)
+	finish(t, area, title, out)
 }
 
 func firstN(s []string, n int) []string {
