@@ -137,7 +137,7 @@ func TestOfflineBenchmarkProfessionSourceVendorDrop(t *testing.T) {
 // ---- skill-up colours ----
 
 // pcColourWant is the colour bands the recipe row gives, written as the advisor writes them, and the colour at a skill (-1 for none given). A row whose yellow skill is not below its grey skill has no
-// yellow or green band: the advisor says the row is incomplete and names no band, and the row is a data finding (its thresholds are the dataset's, not the game's).
+// yellow or green band: the advisor says the row may be incomplete and names no yellow or green band, and the row is a data finding (its thresholds are the dataset's, not the game's).
 func pcColourWant(rec store.Row, skill int) (bands, at string, data bool) {
 	learnAt, yellow, grey := num(rec["learn_skill"]), num(rec["yellow_skill"]), num(rec["grey_skill"])
 	green := (yellow + grey) / 2

@@ -151,7 +151,11 @@ func skillColorLine(r store.Row, name string, skill int) string {
 		about = "about "
 	}
 	if yellow >= grey {
-		return fmt.Sprintf("%s (%s): the row gives yellow at %d and grey at %d, which leaves no yellow or green band: the game's grey skill is above its yellow skill, so the row is incomplete for this recipe (a data gap); name no colour band or skill for it from the row, and say a guide page may hold them.", name, prof, yellow, grey)
+		orange := fmt.Sprintf("its learn skill %s%d is not below its yellow skill, so it has no orange band either", about, learnAt)
+		if learnAt < yellow {
+			orange = fmt.Sprintf("its orange runs from %s%d to %d, then grey from %d", about, learnAt, yellow-1, grey)
+		}
+		return fmt.Sprintf("%s (%s): the row gives yellow at %d and grey at %d, which leaves no yellow or green band; %s. The row may be complete (a few recipes go from orange to grey) or incomplete (a data gap): name no yellow or green band from it, and say a guide page may hold them.", name, prof, yellow, grey, orange)
 	}
 	var b strings.Builder
 	orange := fmt.Sprintf("orange %s%d to %d", about, learnAt, yellow-1)

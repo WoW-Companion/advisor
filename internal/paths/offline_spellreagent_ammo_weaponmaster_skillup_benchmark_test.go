@@ -344,9 +344,9 @@ func srsLastLine(s string) string {
 	return l[len(l)-1]
 }
 
-// TestOfflineBenchmarkSkillUpFlatRows: a recipe whose row gives the same yellow and grey skill (the smelting of Mithril and Thorium) has no yellow or green band; the advisor says the row is incomplete and names
-// no band, where before it said its orange runs from 250 to 249. The game gives them bands (Smelt Thorium turns yellow above the skill it is learned at and grey well above it), so the rows are a data
-// gap.
+// TestOfflineBenchmarkSkillUpFlatRows: a recipe whose row gives the same yellow and grey skill (the smelting of Mithril and Thorium) has no yellow or green band; the advisor says the row may be incomplete and
+// names no yellow or green band, where before it said its orange runs from 250 to 249. The game gives the smelting of Mithril and Thorium bands between the skill it is learned at and grey, so those rows are a data
+// gap; a recipe that really goes from orange to grey is worded the same way and left to a guide page.
 func TestOfflineBenchmarkSkillUpFlatRows(t *testing.T) {
 	var out []benchRow
 	for _, tc := range []struct{ q, recipe string }{
@@ -356,7 +356,7 @@ func TestOfflineBenchmarkSkillUpFlatRows(t *testing.T) {
 		f := ask.SkillColorFacts(prTrade(), tc.q)
 		_, learn, yellow, grey := srsBands(t, tc.recipe)
 		bad := ""
-		if yellow < grey || !strings.Contains(f, tc.recipe+" (Mining): the row gives yellow at") || !strings.Contains(f, "a data gap") || strings.Contains(f, "orange runs from") {
+		if yellow < grey || !strings.Contains(f, tc.recipe+" (Mining): the row gives yellow at") || !strings.Contains(f, "(a data gap): name no yellow or green band") || strings.Contains(f, "orange runs from about 250 to 249") {
 			bad = "the flat row is not said to be a data gap"
 		}
 		row := prRow(tc.q, srsNamed(f), fmt.Sprintf("dataset recipes %s: learn %d, yellow %d, grey %d (no band between yellow and grey)", tc.recipe, learn, yellow, grey), srsColorSrc, true, bad)
