@@ -292,7 +292,8 @@ var classPriceAsk = regexp.MustCompile(classPriceBase.String() + `|` + classPric
 // classPriceBase is the class trainer or spell price question the line answered before the rank, level and total wordings.
 var classPriceBase = regexp.MustCompile(`(?i)\b(class trainers?|` + classTrainer + `)\b.*\b(costs?|prices?|charges?|gold|silver|copper|how much)\b|\b(costs?|prices?|charges?|how much)\b.*\b(class trainers?|` + classTrainer + `)\b|\b(how much|costs?|prices?)\b.*\b(train|trains|training|learn|learning)\b.*\b(spells?|abilit(y|ies))\b`)
 
-const classPriceMore = `\b(?:how much|costs?|prices?|total|gold|money|silver|copper)\b[^.?!]{0,50}\b(?:train|trains|training|trained|learn|learning)\b[^.?!]{0,60}\b(?:ranks?|everything|all (?:of )?(?:my|the|these|those)|new|up to|to level|until|by level|through level|level \d{1,2})\b|` +
+const classPriceMore = `\b(?:how much|costs?|prices?|total|gold|money|silver|copper)\b[^.?!]{0,50}\b(?:train|trains|training|trained|learn|learning)\b[^.?!]{0,60}\b(?:ranks?|everything|all (?:of )?(?:my|the|these|those)|new|up to|to level|until|by level|through level|level \d{1,2}|(?:at|by) \d{1,2})\b|` +
+	`\b(?:pay|paying|spend|charged?|charges?)\b[^.?!]{0,30}\b(?:spell|ability|abilities|class|skill)s? (?:training|trainers?)\b|\b(?:spell|class) training\b[^.?!]{0,20}\b(?:free|costs?|gold|expensive|cheap)\b|` +
 	`\b(?:ranks?|everything|all (?:of )?(?:my|the)|new)\b[^.?!]{0,30}\b(?:cost|costs|price|how much)\b[^.?!]{0,20}\b(?:to )?(?:train|learn)\b|\b(?:total|whole|full) (?:class )?(?:training|trainer) (?:cost|bill|price)s?\b|` +
 	`\b(?:spells?|abilit(?:y|ies))\b[^.?!]{0,25}\b(?:cost|price)\b[^.?!]{0,30}\b(?:up to|to level|until|by level|level \d{1,2})\b`
 

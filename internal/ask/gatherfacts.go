@@ -36,6 +36,11 @@ var (
 	lureAsk   = regexp.MustCompile(`(?i)\b(?:lures?|baits?|bobbers?|(?:shiny|bright) baubles?|nightcrawlers?|fish attractors?|flesh eating worms?)\b`)
 	lureNot   = regexp.MustCompile(`(?i)\b(?:mobs?|pulls?|pulling|aggro|npcs?|bosse?s?|pets?|taunt\w*|agro|adds?|packs?)\b`)
 	recipeAsk = regexp.MustCompile(`(?i)\b(skill|skills|learn|learned|train|trained|need|needs|require|requires|required|unlock|rank|when|level|make|makes|craft|crafts|cook|cooks|high|yet)\b`)
+	// aidSourceAsk is the wider wording of where a First Aid recipe comes from: who teaches it, whether a trainer or a book, where to buy the manual. It counts only for a First Aid recipe the question names.
+	aidSourceAsk = regexp.MustCompile(`(?i)\b(?:teach\w*|taught|trainers?|books?|manuals?|buy|bought|purchase\w*|sold|sells?|get|source|vendors?|where|who|recipes?)\b`)
+	// bandageSkillAsk is a question for the bandage to make at a First Aid skill, with no bandage named: "which bandage should I make at first aid 150".
+	bandageSkillAsk = regexp.MustCompile(`(?i)\b(?:which|what)\b[^.?!]{0,20}\bbandages?\b[^.?!]{0,40}\b(?:make|craft|learn|train|use|get|next|best)\b|\bbandages?\b[^.?!]{0,40}\b(?:at|with|for|by)\s+(?:first aid\s+)?(?:skill\s+)?(?:level\s+)?\d{1,3}\b|\b(?:highest|best|top|next|latest)\b[^.?!]{0,15}\bbandages?\b`)
+	bandageSkillNum = regexp.MustCompile(`(?i)\b(?:first aid(?: skill)?(?: level)?(?: of| at| is| =|:)? (\d{1,3})|(\d{1,3}) first aid|skill(?: level)?(?: of| at| is| =|:)? (\d{1,3})|(?:at|with|by) (\d{1,3}))\b`)
 )
 
 // gatherNames are the herbs and ores of the game by name alone (no skill, zone or number): a question that names one the node table and the guide route hold no row for still gets the line that
@@ -928,7 +933,9 @@ func GatherFacts(ds store.DataStore, text string) string {
 // them, or linked as [Name]) with the skill and rank each needs and the item each makes, from the recipe rows,
 // for a question that asks what a recipe needs. A linked recipe the data lacks says so.
 func RecipeSkillFacts(ds store.DataStore, text string) string {
-	if ds == nil || !recipeAsk.MatchString(text) {
+	asked := recipeAsk.MatchString(text)
+	source := aidSourceAsk.MatchString(text)
+	if ds == nil || (!asked && !source) {
 		return ""
 	}
 	t := strings.ToLower(text)
@@ -941,7 +948,7 @@ func RecipeSkillFacts(ds store.DataStore, text string) string {
 	itemNames := map[string]bool{} // the lower-case names of the recipe items the question names
 	for _, r := range append(rows, more...) {
 		name := str(r["name"])
-		if name != "" && wordIn(t, strings.ToLower(name)) {
+		if name != "" && (wordIn(t, strings.ToLower(name)) || wordIn(t, strings.ToLower(name)+"s")) { // "Silk Bandages" is the Silk Bandage recipe
 			hits = append(hits, hit{name, str(r["skill_line_name"])})
 		}
 	}
@@ -966,6 +973,18 @@ func RecipeSkillFacts(ds store.DataStore, text string) string {
 			}
 		}
 	}
+	if !asked { // only the wider source wording: it is a First Aid recipe's question, no dish's
+		var aid []hit
+		for _, h := range hits {
+			if h.prof == "First Aid" {
+				aid = append(aid, h)
+			}
+		}
+		hits = aid
+	}
+	if len(hits) == 0 && asked && bandageSkillAsk.MatchString(text) {
+		return bandageLadder(more, text)
+	}
 	sort.SliceStable(hits, func(i, j int) bool { return len(hits[i].name) > len(hits[j].name) })
 	var kept []hit
 	for _, h := range hits {
@@ -987,7 +1006,11 @@ func RecipeSkillFacts(ds store.DataStore, text string) string {
 		if h.prof == "Poisons" {
 			rank = "" // Poisons is a rogue class skill with no Journeyman or Expert rank
 		}
-		lines = append(lines, fmt.Sprintf("- %s (%s): %s", h.name, h.prof, strings.Join(strings.Fields(res.Gate.Line+" "+rank+" "+learn.MakesLine(res)), " ")))
+		where := ""
+		if h.prof == "First Aid" && source {
+			where = recipeWhere(res.Text)
+		}
+		lines = append(lines, fmt.Sprintf("- %s (%s): %s", h.name, h.prof, strings.Join(strings.Fields(where+" "+res.Gate.Line+" "+rank+" "+learn.MakesLine(res)), " ")))
 	}
 	for _, m := range itemInBrackets.FindAllStringSubmatch(text, maxLootItems) {
 		name := strings.TrimSpace(m[1])
@@ -1024,6 +1047,70 @@ func recipeItemNames(text string) []string {
 var recipeTalk = regexp.MustCompile(`(?i)\b(cook|cooks|cooking|cooked|first aid|bandage|bandages|recipe|recipes|dish|food|poison|poisons)\b`)
 
 // rankSentence is the rank sentence of a recipe answer ("Skill above 75 needs the Journeyman rank, trained from character level 10."), or "".
+// recipeWhere is the lines of a learn answer that say where a recipe is learned (a trainer, a vendor or a recipe item), before the lines that give the skill it needs and what it makes.
+func recipeWhere(text string) string {
+	var out []string
+	for _, l := range strings.Split(text, "\n") {
+		if strings.HasPrefix(l, "It needs") || strings.HasPrefix(l, "It makes") || strings.HasPrefix(l, "The trainer will show") || strings.HasPrefix(l, "Skill above") {
+			break
+		}
+		out = append(out, strings.TrimSpace(l))
+	}
+	return strings.Join(out, " ")
+}
+
+// bandageLadder is the First Aid bandages the recipe rows list, lowest skill first, with the skill each is learned at and the skills it turns yellow and grey, and for a skill the question names which
+// of them are open and which still give a skill-up. "" when the rows hold no bandage.
+func bandageLadder(rows []store.Row, text string) string {
+	type bandage struct {
+		name           string
+		learn, yel, gr int
+		est            bool
+	}
+	var all []bandage
+	for _, r := range rows {
+		if name := str(r["name"]); strings.HasSuffix(name, " Bandage") || name == "Bandage" {
+			all = append(all, bandage{name, int(num(r["learn_skill"])), int(num(r["yellow_skill"])), int(num(r["grey_skill"])), str(r["learn_skill_source"]) == "estimate"})
+		}
+	}
+	if len(all) == 0 {
+		return ""
+	}
+	sort.SliceStable(all, func(i, j int) bool { return all[i].yel < all[j].yel })
+	skill := 0
+	if m := bandageSkillNum.FindStringSubmatch(text); m != nil {
+		for _, g := range m[1:] {
+			if n, err := strconv.Atoi(g); err == nil && n >= 1 && n <= 300 {
+				skill = n
+				break
+			}
+		}
+	}
+	var list, open, useful []string
+	for _, b := range all {
+		about := ""
+		if b.est {
+			about = "about "
+		}
+		list = append(list, fmt.Sprintf("%s (learned at %s%d, yellow %d, grey %d)", b.name, about, b.learn, b.yel, b.gr))
+		if skill > 0 && b.learn <= skill {
+			open = append(open, b.name)
+			if skill < b.gr {
+				useful = append(useful, b.name)
+			}
+		}
+	}
+	out := "First Aid bandages (from the recipe rows, lowest first; \"about\" marks the data's own estimate of the skill a recipe is learned at, which its yellow skill checks; the heal of each is not in the data): " + strings.Join(list, "; ") + "."
+	if skill > 0 {
+		out += fmt.Sprintf(" At First Aid %d the bandages whose recipe is learned at or below that skill are: %s", skill, strings.Join(open, ", "))
+		if len(useful) > 0 && len(open) > 0 {
+			out += fmt.Sprintf("; the highest is %s, and those not yet grey (still a skill-up) are: %s", open[len(open)-1], strings.Join(useful, ", "))
+		}
+		out += "."
+	}
+	return out
+}
+
 func rankSentence(text string) string {
 	for _, s := range strings.Split(text, "\n") {
 		if i := strings.Index(s, "Skill above "); i >= 0 {
