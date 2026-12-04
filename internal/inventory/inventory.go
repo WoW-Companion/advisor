@@ -336,13 +336,7 @@ func reviewFor(c character.Character, ds store.DataStore, qx *questie.Index, sin
 		if res, err := gear.Find(c, ds, group, gear.Options{}); err != nil {
 			r.Notes = append(r.Notes, "Gear upgrades unknown: "+err.Error()+".")
 		} else {
-			for _, cs := range res.Slots {
-				for _, cd := range cs {
-					if old, ok := up[cd.Item.ID]; !ok || cd.Delta > old.Delta {
-						up[cd.Item.ID] = cd
-					}
-				}
-			}
+			up = res.BestByItem()
 		}
 		if ks, err := professions.KeepList(c, ds); err != nil {
 			r.Notes = append(r.Notes, "Profession materials unknown: the dataset has no recipes for the character's professions.")

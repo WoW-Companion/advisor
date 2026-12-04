@@ -15,6 +15,9 @@ import (
 var (
 	bossLootWord   = regexp.MustCompile(`(?i)\b(?:drops?|dropped|dropping|loot\w*|gear|pieces?|tier|weapons?|trinkets?)\b`)
 	bossLootStrict = regexp.MustCompile(`(?i)\b(?:drops?|dropped|dropping|loot\w*)\b`)
+	bossGearWord   = regexp.MustCompile(`(?i)\b(?:gear|pieces?|tier|weapons?|trinkets?|equipment)\b`)
+	// bossGearCheck is a question of whether the character's own gear is enough for a dungeon, no question of what its bosses give.
+	bossGearCheck = regexp.MustCompile(`(?i)\b(?:my|our) (?:gear|equipment)\b|\b(?:gear|equipment) (?:is|are|score|level|check|requirements?)\b|\b(?:enough|ready|good enough)\b[^.?!]{0,10}\b(?:gear|equipment)\b|\b(?:gear|equipment)\b[^.?!]{0,10}\b(?:enough|ready)\b`)
 	// bossKindWord is a kind of item a player asks a boss for without the word drop ("a dagger from Edwin VanCleef", "a wand from the Scarlet Monastery bosses"); bossComeWord is how that is asked.
 	bossKindWord = regexp.MustCompile(`(?i)\b(?:daggers?|swords?|axes?|maces?|staffs?|staves|polearms?|spears?|bows?|guns?|crossbows?|wands?|shields?|offhands?|off-hands?|fist weapons?|armou?r|mail|plate|leather|cloth|rings?|necklaces?|amulets?|cloaks?|capes?|helms?|helmets?|boots|gloves|gauntlets|bracers?|belts?|robes?|pants|leggings|shoulders?|upgrades?)\b`)
 	bossComeWord = regexp.MustCompile(`(?i)\b(?:comes?|coming|came|found|find|get|gets|getting|got|have|has|had|good|best|worth|useful|usable|suit\w*|upgrade\w*|carry|carries|farm\w*)\b`)
@@ -124,7 +127,12 @@ func BossLootGuide(ds store.DataStore, text string) bool {
 	if bosses, _ := bossesNamed(ds, text); len(bosses) > 0 {
 		return true
 	}
-	return bossAboutWord.MatchString(text) || bossPlaceWord.MatchString(text) && (bossLootStrict.MatchString(text) || bossKindWord.MatchString(text))
+	return bossLootGeneric(text)
+}
+
+// bossLootGeneric is a question of the loot of bosses in general: the word boss or raid, or a dungeon or instance beside a word of loot, a kind of item or gear ("which dungeon should my mage run for gear").
+func bossLootGeneric(text string) bool {
+	return bossAboutWord.MatchString(text) || bossPlaceWord.MatchString(text) && (bossLootStrict.MatchString(text) || bossKindWord.MatchString(text) || bossGearWord.MatchString(text) && !bossGearCheck.MatchString(text))
 }
 
 // BossLootFacts is what the dataset holds of a boss's or a raid's loot, for a question that asks what a boss, a raid or a dungeon boss drops or which boss drops an item: the
@@ -135,7 +143,7 @@ func BossLootFacts(ds store.DataStore, text string) string {
 		return ""
 	}
 	bosses, anyLinked := bossesNamed(ds, text)
-	generic := bossAboutWord.MatchString(text) || bossPlaceWord.MatchString(text) && (bossLootStrict.MatchString(text) || bossKindWord.MatchString(text))
+	generic := bossLootGeneric(text)
 	if len(bosses) == 0 && !generic {
 		return ""
 	}
