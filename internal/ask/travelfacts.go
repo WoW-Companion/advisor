@@ -60,6 +60,9 @@ const travelRouteRule = "Travel route: answer from the route above, leg by leg, 
 	"\"learn it when you arrive\" (and the faster route only as what it would give once learned), never as a leg. Name the zones it marks hostile or contested as such. " +
 	"Add no leg, port, zone or time from memory. Zone territory is the advisor's own hand-written list, not game data; teleports, portals and class spells are not in the route."
 
+// travelNotPlace is a destination that is a number, a skill or a level and no place: "150", "level 20 fast", "skill 300", and the tail of "the fastest way to get cooking to 225".
+var travelNotPlace = regexp.MustCompile(`(?i)(?:^|\bto\s+)(?:(?:level|lvl|skill|rank|rep|reputation)\s+)?\d{1,3}(?:\s|$|[.,;:!?%)])`)
+
 // travelCorpseWord is a corpse, a body, a ghost, a graveyard or a spirit healer, no place the travel graph holds.
 var travelCorpseWord = regexp.MustCompile(`(?i)\b(?:corpses?|my body|ghosts?|graveyards?|spirit healers?)\b`)
 
@@ -72,8 +75,8 @@ func travelRoute(c character.Character, qx *questie.Index, ds store.DataStore, t
 		return r, false // the way back to a corpse or from a graveyard is the death line's, which names the zone a ghost runs to: the travel graph holds no corpse, body or graveyard
 	}
 	from, to := travelEnds(text)
-	if to == "" {
-		return r, false
+	if to == "" || travelNotPlace.MatchString(to) {
+		return r, false // "get first aid to 150" and "get to level 20" name a skill or a level, no place the travel graph holds
 	}
 	return route.Travel(c, qx, route.Options{Now: time.Now().Unix(), Geo: route.GeoFrom(ds), OnFoot: onFootAsk.MatchString(text)}, from, to), true
 }
