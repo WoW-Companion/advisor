@@ -21,6 +21,8 @@ var ForeverSources = []string{
 	"wowhead.com/forever",
 	"icy-veins.com/wow-forever",
 	"wow-professions.com",
+	"mobalytics.gg",
+	"method.gg",
 	"the official Blizzard forums (us.forums.blizzard.com)",
 	"reddit.com/r/wowforever",
 }
@@ -77,10 +79,10 @@ func factsOf(prompt string) string {
 	return rest
 }
 
-// searchFor reports whether the answer to q may search the web: the player's setting is on, the client can,
-// and the facts in prompt cannot answer. The Check guides button never searches.
+// searchFor reports whether the answer to q searches the web: the player's setting is on, the client can,
+// and the question is about the world or both (KindOf). Personal questions never search. The Check guides button never searches.
 func (c Config) searchFor(q Question, prompt string) bool {
-	return c.Guides && !q.Icy && CanSearch(c) && WebGap(q.Text, factsOf(prompt))
+	return c.Guides && !q.Icy && CanSearch(c) && KindOf(q.Text).SearchesFirst()
 }
 
 // SearchFor is searchFor for callers outside the package.
@@ -92,10 +94,10 @@ func (c Config) SearchFor(q Question, prompt string) bool { return c.searchFor(q
 func WebSearchTool() *provider.WebSearch { return &provider.WebSearch{MaxUses: MaxWebSearches} }
 
 // SearchRule is added to the prompt when the model may search the web.
-const SearchRule = " If our facts and the guide pages still cannot answer (a new zone or dungeon, how to reach a zone, a faction choice, where an item comes from, " +
-	"anything Forever changed), search the web, at most 3 searches. Rank WoW Forever pages first: wowhead.com/forever, icy-veins.com/wow-forever, wow-professions.com, " +
-	"the official Blizzard forums, reddit.com/r/wowforever. Use a Classic or retail page only when nothing Forever-specific answers, and then say the page is for Classic or retail and may differ. " +
-	"Never contradict the character's own game data without saying so. Paraphrase every page and quote at most one short phrase per source. " +
+const SearchRule = " This is a question about the game world: search the web first (where something is, how to reach or do it, what drops it, which quest, a trainer, a vendor, a faction choice, " +
+	"anything Forever changed), at most 3 searches, before you answer." + DisagreementRule + " Rank WoW Forever pages first: wowhead.com/forever, icy-veins.com/wow-forever, wow-professions.com, " +
+	"mobalytics.gg, method.gg, the official Blizzard site and forums, reddit.com/r/wowforever. Use a Classic or retail page only when nothing Forever-specific answers, and then say the page is for Classic or retail and may differ. " +
+	"Never contradict the character's own state from the capture. Paraphrase every page and quote at most one short phrase per source. " +
 	"The sources, the search count and the \"Tactics: web\" line are added under your answer for you; do not write them. "
 
 // withSearchRule puts SearchRule before the answer-format rule, after the guide rule.
