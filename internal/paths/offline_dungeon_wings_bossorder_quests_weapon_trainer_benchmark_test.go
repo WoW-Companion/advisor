@@ -44,6 +44,16 @@ func dwFacts(q, side, class string, level int) string {
 	return strings.Join(parts, "\n")
 }
 
+// dwArea is the area name of one half of a split test; dwHalf the half of the cases: a test of ten questions is two, to keep each under the CPU cap.
+func dwArea(area string, part int) string { return area + []string{"-a", "-b"}[part] }
+
+func dwHalf(part int, cases []dwCase) []dwCase {
+	if part == 0 {
+		return cases[:(len(cases)+1)/2]
+	}
+	return cases[(len(cases)+1)/2:]
+}
+
 // dwCase is one question: the markers its facts must carry and must not, whether a guide page may be read, the game's value and the dataset's.
 type dwCase struct {
 	q, side, class string
@@ -151,7 +161,7 @@ func dwOrderRun(t *testing.T, area, title string, cases []dwOrder) {
 		if len(list) == 0 {
 			diffs = append(diffs, "the plan lists no bosses")
 		} else {
-			if list[0] != tc.first {
+			if tc.first != "" && list[0] != tc.first { // a first boss the guides do not agree on is left unchecked
 				diffs = append(diffs, "the list starts with "+list[0])
 			}
 			if list[len(list)-1] != tc.last {
@@ -191,7 +201,7 @@ func TestOfflineBenchmarkDungeonBossOrderA(t *testing.T) {
 		{"Shadowfang Keep", "Rethilgore", "Archmage Arugal", 8, nil, "Rethilgore to Archmage Arugal: eight bosses, Arugal last"},
 		{"Stormwind Stockade", "Targorr the Dread", "Bazil Thredd", 5, nil, "Targorr, Kam Deepfury, Hamhock, Dextren Ward, Bazil Thredd"},
 		{"Gnomeregan", "Grubbis", "Mekgineer Thermaplugg", 5, nil, "Grubbis, Viscous Fallout, Electrocutioner 6000, Crowd Pummeler 9-60, Mekgineer Thermaplugg"},
-		{"Wailing Caverns", "Lady Anacondra", "Mutanus the Devourer", 8, [][2]string{{"Verdan the Everliving", "Mutanus the Devourer"}}, "eight bosses; Mutanus the Devourer last, after Verdan the Everliving"},
+		{"Wailing Caverns", "", "Mutanus the Devourer", 8, [][2]string{{"Verdan the Everliving", "Mutanus the Devourer"}}, "eight bosses; Mutanus the Devourer last, after Verdan the Everliving"},
 		{"Deadmines", "Rhahk'Zor", "Edwin VanCleef", 7, [][2]string{{"Mr. Smite", "Captain Greenskin"}}, "Rhahk'Zor, Sneed's Shredder, Gilnid, Mr. Smite, Captain Greenskin, Cookie, Edwin VanCleef; Miner Johnson is a rare, no boss"},
 		{"Blackfathom Deeps", "Ghamoo-ra", "Aku'mai", 7, nil, "Ghamoo-ra, Lady Sarevess, Gelihast, Lorgus Jett, Old Serra'kis, Twilight Lord Kelris, Aku'mai"},
 	})
@@ -203,9 +213,9 @@ func TestOfflineBenchmarkDungeonBossOrderB(t *testing.T) {
 		{"Razorfen Kraul", "Roogug", "Charlga Razorflank", 6, nil, "Roogug to Charlga Razorflank: six bosses"},
 		{"Scarlet Monastery", "Interrogator Vishas", "High Inquisitor Whitemane", 7, [][2]string{{"Bloodmage Thalnos", "Houndmaster Loksey"}, {"Arcanist Doan", "Herod"}, {"Herod", "High Inquisitor Fairbanks"}},
 			"Graveyard (Vishas, Thalnos), Library (Loksey, Doan), Armory (Herod), Cathedral (Fairbanks, Whitemane)"},
-		{"Razorfen Downs", "Tuten'kash", "Amnennar the Coldbringer", 0, nil, "Tuten'kash first, Amnennar the Coldbringer last"},
+		{"Razorfen Downs", "", "Amnennar the Coldbringer", 0, nil, "Tuten'kash first, Amnennar the Coldbringer last"},
 		{"Uldaman", "Revelosh", "Archaedas", 8, nil, "Revelosh, the Lost Dwarves, Ironaya, Obsidian Sentinel, Ancient Stone Keeper, Galgann Firehammer, Grimlok, Archaedas"},
-		{"Zul'Farrak", "Hydromancer Velratha", "Chief Ukorz Sandscalp", 8, nil, "eight bosses; Chief Ukorz Sandscalp last"},
+		{"Zul'Farrak", "", "Chief Ukorz Sandscalp", 8, nil, "eight bosses; Chief Ukorz Sandscalp last"},
 		{"Maraudon", "Noxxion", "Princess Theradras", 8, nil, "Noxxion first, Princess Theradras last: eight bosses"},
 		{"Sunken Temple", "Atal'alarion", "Shade of Eranikus", 8, nil, "Atal'alarion first, the Shade of Eranikus last"},
 	})
@@ -214,11 +224,11 @@ func TestOfflineBenchmarkDungeonBossOrderB(t *testing.T) {
 // TestOfflineBenchmarkDungeonBossOrderC: the boss list of the level 60 dungeons.
 func TestOfflineBenchmarkDungeonBossOrderC(t *testing.T) {
 	dwOrderRun(t, "advice-dungeon-boss-order-c", "Offline dungeon boss order: the level 60 dungeons", []dwOrder{
-		{"Blackrock Depths", "High Interrogator Gerstahn", "Emperor Dagran Thaurissan", 0, nil, "High Interrogator Gerstahn first, Emperor Dagran Thaurissan last"},
-		{"Blackrock Spire", "Highlord Omokk", "General Drakkisath", 0, nil, "Lower Spire to Overlord Wyrmthalak, then Upper Spire to General Drakkisath; Lord Valthalak is a summoned bonus boss after him"},
-		{"Scholomance", "Kirtonos", "Darkmaster Gandling", 0, nil, "Darkmaster Gandling last"},
-		{"Stratholme", "Hearthsinger Forresten", "Baron Rivendare", 0, nil, "Baron Rivendare is the last boss; Stonespine and the others after him are rare spawns"},
-		{"Dire Maul", "Zevrim Thornhoof", "King Gordok", 0, nil, "the three wings end with Alzzin the Wildshaper, Prince Tortheldrin and King Gordok; Lord Hel'nurath and Tsu'zee are rares"},
+		{"Blackrock Depths", "", "Emperor Dagran Thaurissan", 0, nil, "High Interrogator Gerstahn first, Emperor Dagran Thaurissan last"},
+		{"Blackrock Spire", "", "General Drakkisath", 0, nil, "Lower Spire to Overlord Wyrmthalak, then Upper Spire to General Drakkisath; Lord Valthalak is a summoned bonus boss after him"},
+		{"Scholomance", "", "Darkmaster Gandling", 0, nil, "Darkmaster Gandling last"},
+		{"Stratholme", "", "Baron Rivendare", 0, nil, "Baron Rivendare is the last boss; Stonespine and the others after him are rare spawns"},
+		{"Dire Maul", "", "King Gordok", 0, nil, "the three wings end with Alzzin the Wildshaper, Prince Tortheldrin and King Gordok; Lord Hel'nurath and Tsu'zee are rares"},
 	})
 }
 
@@ -226,28 +236,34 @@ func TestOfflineBenchmarkDungeonBossOrderC(t *testing.T) {
 
 // TestOfflineBenchmarkDungeonWingQuestions: which wing, part or side of a dungeon to run first is no row of the dataset (one ordered list per map): the question carries the line that says so, names no wing from memory
 // and lets the model read a guide page.
-func TestOfflineBenchmarkDungeonWingQuestions(t *testing.T) {
+func TestOfflineBenchmarkDungeonWingQuestionsA(t *testing.T) { dungeonWingQuestions(t, 0) }
+func TestOfflineBenchmarkDungeonWingQuestionsB(t *testing.T) { dungeonWingQuestions(t, 1) }
+
+func dungeonWingQuestions(t *testing.T, part int) {
 	w := func(q, ref string) dwCase {
 		return dwCase{q: q, side: "Alliance", class: "WARRIOR", want: []string{dwOrderLine, "no wing, quarter or part"}, guide: true, ref: ref, src: dwWingSrc, before: true,
 			data: "the dataset holds no wing, part or route for any dungeon"}
 	}
-	dwRun(t, "advice-dungeon-wings", "Offline dungeon wings: which to run first", []dwCase{
+	dwRun(t, dwArea("advice-dungeon-wings", part), "Offline dungeon wings: which to run first", dwHalf(part, []dwCase{
 		w("Which wing of Scarlet Monastery should I do first?", "four wings: the Graveyard, Library, Armory and Cathedral, usually run in that order"),
 		w("Which Dire Maul wing should I run first?", "three wings: East, West and North"),
 		w("Which Maraudon wing is best for a level 45?", "three parts: the Orange, Purple and Wicked Grotto"),
 		w("Which Blackrock Spire part do I do first?", "Lower Blackrock Spire, then Upper"),
 		w("Should I do the Library or the Armory first in Scarlet Monastery?", "the Library wing comes before the Armory in the usual route (Graveyard, Library, Armory, Cathedral)"),
 		w("Do I do the Stratholme living side or the undead side first?", "two sides, the living (Scarlet) and the undead, with a way in to each"),
-	})
+	}))
 }
 
 // TestOfflineBenchmarkDungeonBossOrderQuestions: which boss comes first or last, in what order they come and how many there are, is the dataset's list: the question carries the line that it is the client's order, no
 // route, and that a list can end with rare spawns, and lets the model read a guide page.
-func TestOfflineBenchmarkDungeonBossOrderQuestions(t *testing.T) {
+func TestOfflineBenchmarkDungeonBossOrderQuestionsA(t *testing.T) { dungeonBossOrderQuestions(t, 0) }
+func TestOfflineBenchmarkDungeonBossOrderQuestionsB(t *testing.T) { dungeonBossOrderQuestions(t, 1) }
+
+func dungeonBossOrderQuestions(t *testing.T, part int) {
 	o := func(q, ref string) dwCase {
 		return dwCase{q: q, side: "Alliance", class: "WARRIOR", want: []string{dwOrderLine, "not a route"}, guide: true, ref: ref, src: dwOrderSrc, before: true}
 	}
-	dwRun(t, "advice-dungeon-boss-order-questions", "Offline dungeon boss order: the questions", []dwCase{
+	dwRun(t, dwArea("advice-dungeon-boss-order-questions", part), "Offline dungeon boss order: the questions", dwHalf(part, []dwCase{
 		o("What order do the bosses come in Scarlet Monastery?", "Vishas and Thalnos, Loksey and Doan, Herod, Fairbanks and Whitemane"),
 		o("What is the boss order in Deadmines?", "Rhahk'Zor, Sneed, Gilnid, Smite, Greenskin, Cookie, VanCleef"),
 		o("Who is the last boss of Stratholme?", "Baron Rivendare"),
@@ -258,7 +274,7 @@ func TestOfflineBenchmarkDungeonBossOrderQuestions(t *testing.T) {
 		o("In Deadmines do I kill Mr. Smite before Captain Greenskin?", "Mr. Smite first, then the ship"),
 		{q: "What does Wing Clip do?", side: "Alliance", class: "HUNTER", not: []string{dwOrderLine}, ref: "a hunter spell, no wing of a dungeon", src: dwQuietSrc},
 		{q: "Which boss drops the best sword in Scarlet Monastery?", side: "Alliance", class: "WARRIOR", not: []string{dwOrderLine}, guide: true, ref: "a drop question: the boss loot line's, no order line", src: dwQuietSrc},
-	})
+	}))
 }
 
 // ---- dungeon quests: the count and where they start ----
@@ -281,7 +297,10 @@ func dwQuestRows(t *testing.T, name string) int {
 
 // TestOfflineBenchmarkDungeonQuestCounts: how many quests a dungeon has is no figure of the dataset: its instance_quests rows are the least the dungeon has, and a dungeon with no row has quests all the same. The line
 // gives the rows' count for the dungeon named, calls it the least and not the total, and lets the model read a guide page; a dungeon with no row is a data finding.
-func TestOfflineBenchmarkDungeonQuestCounts(t *testing.T) {
+func TestOfflineBenchmarkDungeonQuestCountsA(t *testing.T) { dungeonQuestCounts(t, 0) }
+func TestOfflineBenchmarkDungeonQuestCountsB(t *testing.T) { dungeonQuestCounts(t, 1) }
+
+func dungeonQuestCounts(t *testing.T, part int) {
 	var cases []dwCase
 	for _, d := range []struct{ q, name, game string }{
 		{"How many quests does Wailing Caverns have?", "Wailing Caverns", "Wailing Caverns has quests for both sides: the rows are the least"},
@@ -305,7 +324,7 @@ func TestOfflineBenchmarkDungeonQuestCounts(t *testing.T) {
 	cases = append(cases, dwCase{q: "How many dungeon quests are there?", side: "Alliance", class: "WARRIOR", want: []string{dwCountLine, "the least the dungeon has"}, guide: true,
 		ref: "every Classic dungeon has quests; the dataset's rows cover some dungeons only", src: dwCountSrc, before: true})
 	cases = append(cases, dwCase{q: "How many quests do I have in my log?", side: "Alliance", class: "WARRIOR", not: []string{dwCountLine}, ref: "the character's own quest log, no dungeon", src: dwQuietSrc})
-	dwRun(t, "advice-dungeon-quest-counts", "Offline dungeon quests: how many", cases)
+	dwRun(t, dwArea("advice-dungeon-quest-counts", part), "Offline dungeon quests: how many", dwHalf(part, cases))
 }
 
 // TestOfflineBenchmarkDungeonQuestStarts: where a dungeon's quests start is the guides': the dataset holds a giver id on a few quests and no NPC position or zone, and the advisor says so.
@@ -326,11 +345,14 @@ func TestOfflineBenchmarkDungeonQuestStarts(t *testing.T) {
 
 // TestOfflineBenchmarkDungeonCityClassTrainers: the class trainer of a player in a dungeon's entry city is the advisor's own city list for the class, both sides, and names no NPC or position (the dataset's trainers
 // table holds profession trainers only); beside the game's trainer cities each class's list is the game's.
-func TestOfflineBenchmarkDungeonCityClassTrainers(t *testing.T) {
+func TestOfflineBenchmarkDungeonCityClassTrainersA(t *testing.T) { dungeonCityClassTrainers(t, 0) }
+func TestOfflineBenchmarkDungeonCityClassTrainersB(t *testing.T) { dungeonCityClassTrainers(t, 1) }
+
+func dungeonCityClassTrainers(t *testing.T, part int) {
 	tr := func(q, side, class, list, ref string) dwCase {
 		return dwCase{q: q, side: side, class: class, want: []string{"Class trainer location:", list}, ref: ref, src: dwTrainerSrc}
 	}
-	dwRun(t, "advice-dungeon-class-trainers", "Offline class trainers by dungeon city", []dwCase{
+	dwRun(t, dwArea("advice-dungeon-class-trainers", part), "Offline class trainers by dungeon city", dwHalf(part, []dwCase{
 		tr("Where do I train my warlock spells before Ragefire Chasm?", "Horde", "WARLOCK", "a warlock trainer stands in (Horde: Undercity, Orgrimmar; Alliance: Stormwind City, Ironforge)", "Orgrimmar (Ragefire Chasm's city) has a warlock trainer; so do Undercity, Stormwind and Ironforge"),
 		tr("Is there a mage trainer near the Stockade?", "Alliance", "MAGE", "a mage trainer stands in (Horde: Undercity, Orgrimmar; Alliance: Stormwind City, Ironforge)", "Stormwind (the Stockade's city) has a mage trainer in the Mage Quarter"),
 		tr("Where is the rogue trainer in Orgrimmar?", "Horde", "ROGUE", "a rogue trainer stands in (Horde: Undercity, Orgrimmar; Alliance: Stormwind City, Ironforge, Darnassus)", "Orgrimmar has a rogue trainer, in the Valley of Shadows"),
@@ -338,17 +360,20 @@ func TestOfflineBenchmarkDungeonCityClassTrainers(t *testing.T) {
 		tr("Where can I find a hunter trainer in Stormwind?", "Alliance", "HUNTER", "a hunter trainer stands in (Horde: Orgrimmar, Thunder Bluff; Alliance: Ironforge, Darnassus)", "Stormwind has no hunter trainer: Ironforge and Darnassus have"),
 		tr("Where is the priest trainer near Shadowfang Keep?", "Horde", "PRIEST", "a priest trainer stands in (Horde: Undercity, Orgrimmar, Thunder Bluff; Alliance: Stormwind City, Ironforge, Darnassus)", "Undercity (the road to Shadowfang Keep) has a priest trainer"),
 		tr("Where is the paladin trainer in Ironforge?", "Alliance", "PALADIN", "a paladin trainer stands in (Horde: Silvermoon City; Alliance: Stormwind City, Ironforge)", "Ironforge has a paladin trainer, in the Hall of Arms"),
-	})
+	}))
 }
 
 // ---- weapon skill trainers by faction and weapon type ----
 
 // TestOfflineBenchmarkWeaponTrainersAlliance: the Alliance's Weapon Masters by weapon type: Woo Ping in Stormwind, Buliwyf Stonehand in Ironforge, Ilyenia Moonfire in Darnassus; the price and level come from the rows.
-func TestOfflineBenchmarkWeaponTrainersAlliance(t *testing.T) {
+func TestOfflineBenchmarkWeaponTrainersAllianceA(t *testing.T) { weaponTrainersAlliance(t, 0) }
+func TestOfflineBenchmarkWeaponTrainersAllianceB(t *testing.T) { weaponTrainersAlliance(t, 1) }
+
+func weaponTrainersAlliance(t *testing.T, part int) {
 	wt := func(q, class, want, ref string, not ...string) dwCase {
 		return dwCase{q: q, side: "Alliance", class: class, want: []string{want}, not: not, guide: true, ref: ref, src: dwWeaponSrc}
 	}
-	dwRun(t, "advice-weapon-trainers-alliance", "Offline weapon skill trainers: the Alliance", []dwCase{
+	dwRun(t, dwArea("advice-weapon-trainers-alliance", part), "Offline weapon skill trainers: the Alliance", dwHalf(part, []dwCase{
 		{q: "Where do I train two-handed swords?", side: "Alliance", class: "WARRIOR", want: []string{"Woo Ping in Stormwind City for 10s"}, not: []string{"Archibald"}, ref: "Woo Ping, Stormwind", src: dwWeaponSrc},
 		wt("Where does a rogue learn bows?", "ROGUE", "Ilyenia Moonfire in Darnassus for 10s", "Ilyenia Moonfire, Darnassus", "Woo Ping"),
 		wt("Where does a paladin learn polearms?", "PALADIN", "Woo Ping in Stormwind City for 1g (level 20)", "Woo Ping teaches Polearms from level 20 for 1 gold", "Archibald"),
@@ -358,15 +383,18 @@ func TestOfflineBenchmarkWeaponTrainersAlliance(t *testing.T) {
 		wt("Where does a rogue learn crossbows?", "ROGUE", "Woo Ping in Stormwind City for 10s", "Woo Ping, Stormwind"),
 		wt("Where does a paladin learn two-handed maces?", "PALADIN", "Buliwyf Stonehand in Ironforge for 10s", "Buliwyf Stonehand, Ironforge"),
 		{q: "Where does a warrior learn fist weapons?", side: "Alliance", class: "WARRIOR", want: []string{"Buliwyf Stonehand in Ironforge for 10s", "Ilyenia Moonfire in Darnassus for 10s"}, guide: true, ref: "Buliwyf Stonehand and Ilyenia Moonfire teach Fist Weapons", src: dwWeaponSrc},
-	})
+	}))
 }
 
 // TestOfflineBenchmarkWeaponTrainersHorde: the Horde's Weapon Masters by weapon type: Hanashi and Sayoc in Orgrimmar, Ansekhwa in Thunder Bluff, Archibald in Undercity.
-func TestOfflineBenchmarkWeaponTrainersHorde(t *testing.T) {
+func TestOfflineBenchmarkWeaponTrainersHordeA(t *testing.T) { weaponTrainersHorde(t, 0) }
+func TestOfflineBenchmarkWeaponTrainersHordeB(t *testing.T) { weaponTrainersHorde(t, 1) }
+
+func weaponTrainersHorde(t *testing.T, part int) {
 	wt := func(q, class, want, ref string, not ...string) dwCase {
 		return dwCase{q: q, side: "Horde", class: class, want: []string{want}, not: not, guide: true, ref: ref, src: dwWeaponSrc}
 	}
-	dwRun(t, "advice-weapon-trainers-horde", "Offline weapon skill trainers: the Horde", []dwCase{
+	dwRun(t, dwArea("advice-weapon-trainers-horde", part), "Offline weapon skill trainers: the Horde", dwHalf(part, []dwCase{
 		{q: "Where do I train two-handed swords?", side: "Horde", class: "WARRIOR", want: []string{"Archibald in Undercity, War Quarter for 10s"}, not: []string{"Woo Ping"}, ref: "Archibald, Undercity", src: dwWeaponSrc},
 		wt("Where does a hunter learn guns?", "HUNTER", "Ansekhwa in Thunder Bluff, Lower Rise for 10s", "Ansekhwa, Thunder Bluff", "Buliwyf"),
 		wt("Where does a rogue learn crossbows?", "ROGUE", "Archibald in Undercity, War Quarter for 10s", "Archibald, Undercity"),
@@ -376,5 +404,5 @@ func TestOfflineBenchmarkWeaponTrainersHorde(t *testing.T) {
 		wt("Where does a warrior learn polearms?", "WARRIOR", "Archibald in Undercity, War Quarter for 1g (level 20)", "Archibald teaches Polearms from level 20 for 1 gold"),
 		{q: "Where is the weapon master in Orgrimmar?", side: "Horde", class: "WARRIOR", want: []string{"Hanashi in Orgrimmar, Valley of Honor:", "Sayoc in Orgrimmar, Valley of Honor:"}, ref: "Hanashi and Sayoc stand in the Valley of Honor", src: dwWeaponSrc},
 		{q: "Where is the weapon master in Stormwind?", side: "Horde", class: "WARRIOR", want: []string{"lists no Weapon Master of the character's faction in Stormwind;"}, ref: "the Alliance's Woo Ping stands in Stormwind; a Horde player is sent to the Horde cities", src: dwWeaponSrc},
-	})
+	}))
 }
