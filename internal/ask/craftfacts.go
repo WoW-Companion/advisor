@@ -34,7 +34,7 @@ var toolAsk = regexp.MustCompile(`(?i)\b(?:tools?|equipment|gear)\b.{0,40}\b(?:n
 	`\b(?:what|which|any)\b.{0,25}\b(?:tools?|picks?|pickaxes?|knife|knives|hammers?|rods?|poles?|spanners?)\b.{0,40}\b(?:need\w*|requires?|required|for|use|does|do|to)\b|\bwhat\b.{0,15}\btools?\b`)
 
 // toolMore are the other ways to ask whether a profession needs a tool: the tool "needed" or "required", a craft done "without" it, "have to carry" and "which tool lets an engineer craft".
-const toolMore = `\b(?:tools?|picks?|pickaxes?|knife|knives|hammers?|rods?|poles?|spanners?)\b.{0,30}\b(?:needed|required|necessary|mandatory|compulsory)\b|` +
+const toolMore = `\b(?:how many|one|every|each|next|better|higher|different|another|first|second|upgraded?)\b.{0,15}\b(?:tools?|picks?|pickaxes?|knife|knives|hammers?|rods?|poles?|spanners?)\b.{0,40}\b(?:enchant\w*|engineer\w*|miner|mining|skinn\w*|smith\w*|fish\w*|need\w*|use|used|carry|have|work|works)\b|\b(?:rods?|picks?|knife|knives|hammers?|poles?|spanners?)\b.{0,25}\b(?:every|each|all|any) (?:enchant\w*|formulas?|recipes?|crafts?)\b|\b(?:tools?|picks?|pickaxes?|knife|knives|hammers?|rods?|poles?|spanners?)\b.{0,30}\b(?:needed|required|necessary|mandatory|compulsory)\b|` +
 	`\b(?:without|lack\w*|missing|no) (?:a |an |the |my |any )?(?:\w+ )?(?:tools?|picks?|pickaxes?|knife|knives|hammers?|rods?|poles?|spanners?)\b|` +
 	`\b(?:has|have|had|must|got) to (?:carry|bring|equip|own|have|use)\b|\b(?:what|which)\b.{0,15}\btools?\b.{0,30}\b(?:lets?|allows?|enables?|is|are|makes?)\b`
 
@@ -52,13 +52,16 @@ var (
 	gatherersAsk = regexp.MustCompile(`(?i)\bgatherers?\b|\bgathering\b`)
 )
 
+// gatherVerb starts the words that name mining or skinning as the verb a player does ("what do I need before I can mine", "to skin"), without taking the noun "mine" or "skin" of a place or an item.
+const gatherVerb = `\b(?:to|can|could|will|would|and|start|begin|before i|before you) `
+
 // toolProfessions are the professions a tool question names, by the words that name each (the profession, its practitioner or its tool).
 var toolProfessions = []struct {
 	name  string
 	words *regexp.Regexp
 }{
-	{"Mining", regexp.MustCompile(`(?i)\b(?:mining|miners?|mining picks?|pickaxes?|picks?)\b`)},
-	{"Skinning", regexp.MustCompile(`(?i)\b(?:skinning|skinners?|skinning knives|skinning knife|knife|knives)\b`)},
+	{"Mining", regexp.MustCompile(`(?i)\b(?:mining|miners?|mining picks?|pickaxes?|picks?)\b|` + gatherVerb + `mine\b|\bmine (?:ore|veins?|nodes?|copper|tin|iron|mithril|thorium|silver|gold)\b`)},
+	{"Skinning", regexp.MustCompile(`(?i)\b(?:skinning|skinners?|skinning knives|skinning knife|knife|knives)\b|` + gatherVerb + `skin\b|\bskin (?:beasts?|animals?|creatures?|corpses?|mobs?|wolves|boars?|bears?)\b`)},
 	{"Enchanting", regexp.MustCompile(`(?i)\b(?:enchanting|enchanters?|enchant|rods?)\b`)},
 	{"Engineering", regexp.MustCompile(`(?i)\b(?:engineering|engineers?|spanners?)\b`)},
 	{"Blacksmithing", regexp.MustCompile(`(?i)\b(?:blacksmith\w*|hammers?)\b`)},

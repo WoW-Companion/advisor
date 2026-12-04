@@ -62,11 +62,11 @@ func (c Config) guidesFor(q Question) bool {
 	return q.Icy || (c.Guides && CanBrowse(c) && (GuideLookup(q.Text) || c.placeMiss(q) || c.dataGuide(q)))
 }
 
-// dataGuide is true for a question whose facts the dataset holds part of, and a guide page the rest: whether a quest named by its title is an elite or a group quest (see NamedQuestGroupGuide), what a cooked dish gives, named by a Cooking recipe of the dataset (see DishBuffGuide), and
-// where a named fish is caught, of which the data's fishing reports cover a few zones (see FishCatchGuide).
+// dataGuide is true for a question whose facts the dataset holds part of, and a guide page the rest: whether a quest named by its title is an elite or a group quest (see NamedQuestGroupGuide), what a cooked dish gives, named by a Cooking recipe of the dataset (see DishBuffGuide),
+// where a named fish is caught, of which the data's fishing reports cover a few zones (see FishCatchGuide), and what a dungeon boss the dataset names drops, of which it holds no table (see BossLootGuide).
 func (c Config) dataGuide(q Question) bool {
 	text := currentText(q.Text)
-	if !consumableEffectAsk.MatchString(text) && !catchAsk.MatchString(text) && !recipeSourceAsk.MatchString(text) && !questGroupLoose.MatchString(text) {
+	if !consumableEffectAsk.MatchString(text) && !catchAsk.MatchString(text) && !recipeSourceAsk.MatchString(text) && !questGroupLoose.MatchString(text) && !bossLootAsked(text) {
 		return false
 	}
 	var ds store.DataStore
@@ -75,7 +75,7 @@ func (c Config) dataGuide(q Question) bool {
 	} else if c.Dataset != "" {
 		ds = store.NewDir(c.Dataset)
 	}
-	return DishBuffGuide(ds, text) || FishCatchGuide(ds, text) || RecipeSourceGuide(ds, text) || NamedQuestGroupGuide(ds, text)
+	return DishBuffGuide(ds, text) || FishCatchGuide(ds, text) || RecipeSourceGuide(ds, text) || NamedQuestGroupGuide(ds, text) || BossLootGuide(ds, text)
 }
 
 // GuideRule is added to the prompt when the model may look guides up by itself.

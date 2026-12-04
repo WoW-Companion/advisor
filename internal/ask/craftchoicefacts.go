@@ -50,7 +50,7 @@ func LongestColourFacts(ds store.DataStore, text string) string {
 	if from, _ := skillRangeAsked(text); from > 0 {
 		start = from
 	} else if m := skillAtNumber.FindStringSubmatch(text); m != nil {
-		fmt.Sscan(m[1]+m[2], &start)
+		fmt.Sscan(m[1]+m[2]+m[3]+m[4], &start)
 	}
 	toYellow := orangeOnly.MatchString(text) && !yellowWord.MatchString(text)
 	var out []string
@@ -293,7 +293,7 @@ func craftSellList(c character.Character, ds store.DataStore, items *itemMemo, v
 	if from, _ := skillRangeAsked(text); from > 0 {
 		start = from
 	} else if m := skillAtNumber.FindStringSubmatch(text); m != nil {
-		fmt.Sscan(m[1]+m[2], &start)
+		fmt.Sscan(m[1]+m[2]+m[3]+m[4], &start)
 	} else {
 		for _, p := range c.Professions {
 			if strings.EqualFold(p.Name, prof) && p.Rank != nil {

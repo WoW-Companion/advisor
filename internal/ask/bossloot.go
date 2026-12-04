@@ -15,6 +15,11 @@ import (
 var (
 	bossLootWord   = regexp.MustCompile(`(?i)\b(?:drops?|dropped|dropping|loot\w*|gear|pieces?|tier|weapons?|trinkets?)\b`)
 	bossLootStrict = regexp.MustCompile(`(?i)\b(?:drops?|dropped|dropping|loot\w*)\b`)
+	// bossKindWord is a kind of item a player asks a boss for without the word drop ("a dagger from Edwin VanCleef", "a wand from the Scarlet Monastery bosses"); bossComeWord is how that is asked.
+	bossKindWord = regexp.MustCompile(`(?i)\b(?:daggers?|swords?|axes?|maces?|staffs?|staves|polearms?|spears?|bows?|guns?|crossbows?|wands?|shields?|offhands?|off-hands?|fist weapons?|armou?r|mail|plate|leather|cloth|rings?|necklaces?|amulets?|cloaks?|capes?|helms?|helmets?|boots|gloves|gauntlets|bracers?|belts?|robes?|pants|leggings|shoulders?|upgrades?)\b`)
+	bossComeWord = regexp.MustCompile(`(?i)\b(?:comes?|coming|came|found|find|get|gets|getting|got|have|has|had|good|best|worth|useful|usable|suit\w*|upgrade\w*|carry|carries|farm\w*)\b`)
+	// bossPossessive is a name's 's ("Lord Cobrahn's loot"): the boss is named without it.
+	bossPossessive = regexp.MustCompile(`(?i)(\w)['’]s\b`)
 	// bossAboutWord names bosses and raids in general; bossPlaceWord names dungeons and instances, which the dungeon facts already answer when one is named.
 	bossAboutWord = regexp.MustCompile(`(?i)\b(?:boss(?:es)?|raids?|raiding|encounters?)\b`)
 	bossPlaceWord = regexp.MustCompile(`(?i)\b(?:dungeons?|instances?)\b`)
@@ -59,7 +64,7 @@ func bossesNamed(ds store.DataStore, text string) (found []boss, anyLinked bool)
 		n := names.Normalize(text0(r["name"]))
 		instNorm[n], instNorm[strings.TrimPrefix(n, "the ")] = true, true
 	}
-	hay := " " + names.Normalize(text) + " "
+	hay := " " + names.Normalize(text) + " | " + names.Normalize(bossPossessive.ReplaceAllString(text, "$1")) + " "
 	owner := map[string]map[string]bool{} // a word of a name -> the distinct names that hold it
 	type cand struct {
 		boss boss
@@ -105,15 +110,32 @@ func bossesNamed(ds store.DataStore, text string) (found []boss, anyLinked bool)
 	return found, anyLinked
 }
 
+// bossLootAsked is true for a question that asks what a boss, raid or dungeon gives: a loot word, which boss gives an item, or a kind of item asked where it comes from.
+func bossLootAsked(text string) bool {
+	return bossLootWord.MatchString(text) || bossGiveAsk.MatchString(text) || bossKindWord.MatchString(text) && bossComeWord.MatchString(text)
+}
+
+// BossLootGuide is true for a question about the loot of a dungeon boss the dataset names (or of the bosses of a dungeon), which the data holds no table of (BossLootFacts says so): a guide page
+// lists the notable drops and the classes they suit, so the model may read one for it. A raid boss's loot is a guide question already (GuideLookup).
+func BossLootGuide(ds store.DataStore, text string) bool {
+	if ds == nil || !bossLootAsked(text) {
+		return false
+	}
+	if bosses, _ := bossesNamed(ds, text); len(bosses) > 0 {
+		return true
+	}
+	return bossAboutWord.MatchString(text) || bossPlaceWord.MatchString(text) && (bossLootStrict.MatchString(text) || bossKindWord.MatchString(text))
+}
+
 // BossLootFacts is what the dataset holds of a boss's or a raid's loot, for a question that asks what a boss, a raid or a dungeon boss drops or which boss drops an item: the
 // dungeon or raid each named boss is an encounter of, the statement that the data links no boss to a creature and so holds no loot table, item or drop rate of a boss, and for each
 // item the question names the sources loot_sources records. A boss the data does link to a creature gets the creature's drops. "" for a question that is not about boss loot.
 func BossLootFacts(ds store.DataStore, text string) string {
-	if ds == nil || !bossLootWord.MatchString(text) && !bossGiveAsk.MatchString(text) {
+	if ds == nil || !bossLootAsked(text) {
 		return ""
 	}
 	bosses, anyLinked := bossesNamed(ds, text)
-	generic := bossAboutWord.MatchString(text) || bossPlaceWord.MatchString(text) && bossLootStrict.MatchString(text)
+	generic := bossAboutWord.MatchString(text) || bossPlaceWord.MatchString(text) && (bossLootStrict.MatchString(text) || bossKindWord.MatchString(text))
 	if len(bosses) == 0 && !generic {
 		return ""
 	}

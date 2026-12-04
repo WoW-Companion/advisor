@@ -21,7 +21,11 @@ var skillColorAsk = regexp.MustCompile(`(?i)\b(?:turn|turns|turned|turning|go|go
 	`\b(?:recipes?|skill-?ups?|skill points?|crafts?|crafting|patterns?|schematics?|formulas?|trade ?skills?|professions?)\b.{0,40}\b` + skillColorWord + `\b|` +
 	`\b(?:colou?rs?|difficulty|trivial)\b.{0,30}\b(?:recipes?|skill-?ups?|crafts?|patterns?|professions?|trade ?skills?)\b|\b(?:recipes?|skill-?ups?|crafts?|patterns?)\b.{0,30}\b(?:colou?rs?|difficulty|trivial)\b|` +
 	`\b(?:stops?|stopped|no longer|quits?)\b.{0,20}\b(?:giv\w+|grant\w*|earn\w*|gett\w+|gain\w*|receiv\w*)\b.{0,15}\b(?:skill|skill-?ups?|points?)\b|\bguaranteed\b.{0,20}\bskill|` +
-	`\bno more\b.{0,15}\b(?:skill|skill-?ups?|points?)\b|\b(?:until|till|up to|to) what (?:skill|skill level)\b.{0,40}\b(?:craft\w*|make|making|smelt\w*|cook\w*|brew\w*|use|using|keep|level\w*)\b`)
+	`\bno more\b.{0,15}\b(?:skill|skill-?ups?|points?)\b|\b(?:until|till|up to|to) what (?:skill|skill level)\b.{0,40}\b(?:craft\w*|make|making|smelt\w*|cook\w*|brew\w*|use|using|keep|level\w*)\b|` + skillColorMore)
+
+// skillColorMore are the other ways to ask when a recipe stops raising skill: it "stops counting" or "stops being worth crafting", and "how high can I keep making" it.
+const skillColorMore = `\b(?:stops?|stopped|quits?)\b.{0,25}\b(?:counting|counts?|working|being (?:a )?(?:skill-?ups?|useful|worth)|worth (?:making|crafting|cooking|smelting|brewing|doing))\b|` +
+	`\bhow (?:high|far|long)\b.{0,40}\b(?:keep|continue|carry on)\b.{0,20}\b(?:making|crafting|cooking|smelting|brewing|doing)\b`
 
 // skillGiveAsk is a question whether a craft still gives skill, put with a skill number ("does making Rough Bronze Leggings at skill 140 give skill", "is Smelt Tin still worth making at skill 70"): a colour question
 // for the recipe it names, asked without a colour word. Without a skill number it is any question about a craft.
@@ -37,8 +41,11 @@ var skillDifficultyBare = regexp.MustCompile(`(?i)\b(?:difficulty|trivial)\b`)
 // skillColorQuestWord marks a colour question about quests, mobs or items, which is not a recipe question.
 var skillColorQuestWord = regexp.MustCompile(`(?i)\b(?:quests?|mobs?|creatures?|enemies|enemy|loot|drops?|gear|items?|armou?r|weapons?|nameplates?|con)\b`)
 
-// skillAtNumber reads the skill a question gives: "at skill 100", "with 150 skill", "at 60".
-var skillAtNumber = regexp.MustCompile(`(?i)\b(?:skill(?: level| of| is| at)?|at|with|have|having|reach(?:ed)?|hit)\s*(\d{1,3})\b|\b(\d{1,3})\s*skill\b`)
+// skillAtNumber reads the skill a question gives: "at skill 100", "with 150 skill", "at 60", "at enchanting 8", "60 tailoring".
+var skillAtNumber = regexp.MustCompile(`(?i)\b(?:skill(?: level| of| is| at)?|at|with|have|having|reach(?:ed)?|hit)\s*(\d{1,3})\b|\b(\d{1,3})\s*skill\b|\b` + skillProfession + `\s+(\d{1,3})\b|\b(\d{1,3})\s+` + skillProfession + `\b`)
+
+// skillProfession is a profession as a player writes it beside the skill number ("at enchanting 8", "60 tailoring").
+const skillProfession = `(?:alchemy|blacksmith(?:ing)?|enchant(?:ing)?|engineer(?:ing)?|herbalism|leatherwork(?:ing)?|mining|skinning|tailor(?:ing)?|cooking|first aid|fishing)`
 
 // skillUpTalk makes a colour question that names an item a question about a craft's skill-up ("will crafting a green item raise my blacksmithing"): the item is what the craft makes.
 var skillUpTalk = regexp.MustCompile(`(?i)\b(?:raise|level|improve|increase|train)\w*\b[^.?!]{0,25}\b(?:blacksmith\w*|tailor\w*|leatherwork\w*|alchem\w*|enchant\w*|engineer\w*|mining|cooking|first aid|skill|profession)\b|\bskill-?ups?\b|\bskill points?\b|\b(?:for|to get|to gain|to raise) (?:my |some |the )?(?:skill|skilling|skill-?ups?|skill points?)\b`)

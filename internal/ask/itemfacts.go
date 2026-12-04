@@ -625,6 +625,7 @@ var limitTopics = []struct {
 	{xpLevelAsk, xpLevelFact},
 	{charSlotAsk, charSlotFact},
 	{repairAsk, repairFact},
+	{weaponChoiceAsk, weaponChoiceFact},
 	{levelMilestoneAsk,
 		"Level milestones: the game data holds no list of what a character should have done, learned or bought by a level: no riding, mount, bag, profession rank or quest-unlock row tied to a level, and no checklist. Say so; give no milestone list or level from memory. What it does hold: the spells and ranks a class learns at each level (ask what is new at a level), the character level each profession rank needs, a dungeon's level range and an item's required level."},
 	{goldTargetAsk,
@@ -1190,8 +1191,8 @@ var mailArmor = regexp.MustCompile(`(?i)\bmail (armou?r|gear|helms?|chest|pieces
 // rockscaleCod is the fish: its name is no cash on delivery ("COD") question, which the mail line is about.
 var rockscaleCod = regexp.MustCompile(`(?i)\brockscale cod\b`)
 
-// professionCraftNames are the First Aid and Cooking items a player asks the reagents of: a bandage's or a dish's materials are the recipe rows', no class spell reagent.
-var professionCraftNames = regexp.MustCompile(`(?i)\b(?:bandages?|anti-?venoms?|tourniquets?|first aid|cooking|recipes?|poisons?|mooncloth|transmut\w*|smelt\w*|elixirs?|potions?|flasks?|schematics?|patterns?|formulas?|plans?|crafts?|crafting|alchemy|alchemists?|blacksmith\w*|tailor\w*|leatherwork\w*|engineer\w*|enchanting|bolts? of \w+|armou?r kits?)\b`)
+// professionCraftNames are the First Aid and Cooking items, and the tools a profession makes, that a player asks the reagents of: a bandage's, a dish's or a rod's materials are the recipe rows', no class spell reagent.
+var professionCraftNames = regexp.MustCompile(`(?i)\b(?:bandages?|anti-?venoms?|tourniquets?|first aid|cooking|recipes?|poisons?|mooncloth|transmut\w*|smelt\w*|elixirs?|potions?|flasks?|schematics?|patterns?|formulas?|plans?|crafts?|crafting|alchemy|alchemists?|blacksmith\w*|tailor\w*|leatherwork\w*|engineer\w*|enchanting|bolts? of \w+|armou?r kits?|rods?|spanners?|mining picks?|skinning knives|blacksmith hammers?|fishing poles?)\b`)
 
 // clothBag is a bag the tailor makes, named by its cloth; clothBagCraftAsk is a question about what such a bag is made of or from, which is the recipe's materials and no bag size question.
 var (
@@ -1255,6 +1256,9 @@ func LimitFacts(text string) string {
 		}
 		if tp.about == poisonAsk && poisonNotRogue.MatchString(text) {
 			continue
+		}
+		if tp.about == weaponChoiceAsk && !weaponChoiceFor(text) {
+			continue // any other question that names a weapon is the weapon skill facts' or another line's
 		}
 		if tp.about == itemStartAsk && questMinLevelAsk.MatchString(text) && !itemStartWord.MatchString(text) {
 			continue // "at what level can I start the quest" asks the level a quest is taken at, no item that begins one
