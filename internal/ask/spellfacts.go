@@ -165,6 +165,44 @@ func petSpellAlias(c character.Character, text string) string {
 	return text
 }
 
+// formSpellWord is a druid's form named by the animal it makes: "become a bear", "turn into a cat", "shift into a dire bear". Each is read as the form's own name (Bear Form, Cat Form), so the
+// level of that spell is found.
+var formSpellWord = regexp.MustCompile(`(?i)\b(?:becom(?:e|es|ing)|turn(?:s|ing)?\s+into|shift(?:s|ing)?\s+into|shapeshift(?:s|ing)?\s+into|transform(?:s|ing)?\s+into|chang(?:e|es|ing)\s+into|morph(?:s|ing)?\s+into)\s+(?:a\s+|an\s+|the\s+)?(dire bear|bear|cat|moonkin)\b`)
+
+// formSpellAlias puts a druid's form named by the animal ("become a bear") as the form's own name. It reads only a druid's question (the question or the character is a druid, or neither names a class).
+func formSpellAlias(c character.Character, text string) string {
+	if !formSpellWord.MatchString(text) {
+		return text
+	}
+	if cl := classesNamed(text); len(cl) > 0 {
+		if !slices.Contains(cl, "druid") {
+			return text
+		}
+	} else if c.Class != "" && !strings.EqualFold(c.Class, "druid") {
+		return text
+	}
+	return formSpellWord.ReplaceAllString(text, "$1 Form")
+}
+
+// stoneSpellWord is a warlock's stone named by what the spell does: "make a Healthstone", "create Soulstones", "conjure a firestone".
+var stoneSpellWord = regexp.MustCompile(`(?i)\b(?:make|makes|making|create|creates|creating|conjure|conjures|conjuring|craft|crafts|crafting)\s+(?:a\s+|an\s+|the\s+|my\s+)?(health|soul|fire|spell)stones?\b`)
+
+// stoneSpellAlias puts a warlock's stone made by name ("make a Healthstone") as the spell's own name (Create Healthstone). It reads only a warlock's question (the question or the character is a
+// warlock, or neither names a class), as a mage conjures food and water and no stone.
+func stoneSpellAlias(c character.Character, text string) string {
+	if !stoneSpellWord.MatchString(text) {
+		return text
+	}
+	if cl := classesNamed(text); len(cl) > 0 {
+		if !slices.Contains(cl, "warlock") {
+			return text
+		}
+	} else if c.Class != "" && !strings.EqualFold(c.Class, "warlock") {
+		return text
+	}
+	return stoneSpellWord.ReplaceAllString(text, "Create ${1}stone")
+}
+
 // tameBeastName is the spell's own name in a question: "Tame Beast", and not "tame beasts".
 var tameBeastName = regexp.MustCompile(`(?i)\btame beast\b`)
 
@@ -230,7 +268,7 @@ func SpellFacts(c character.Character, ds store.DataStore, text string) string {
 	}
 	text = resistPotionName.ReplaceAllString(text, " resist-potion ") // a Shadow Protection Potion is no priest's Shadow Protection
 	text = worldBuffText(text)                                        // Rallying Cry of the Dragonslayer is no warrior rune ability and the Dire Maul buff is no druid's Maul
-	text = petSpellAlias(c, pickPocketWord.ReplaceAllString(text, "Pick Pocket"))
+	text = formSpellAlias(c, stoneSpellAlias(c, petSpellAlias(c, pickPocketWord.ReplaceAllString(text, "Pick Pocket"))))
 	var out []string
 	classes := classesNamed(text)
 	if trainerNPCLevelAsk.MatchString(text) {

@@ -38,7 +38,7 @@ var trainerProfessions = []struct {
 // trainerRankWord is a rank a question may put between "learn" and the profession ("learn journeyman alchemy").
 const trainerRankWord = `(?:(?:apprentice|journeyman|expert|artisan|master) )?`
 
-var trainerWhereWord = regexp.MustCompile(`\b(?:where|who|which|find|locat\w*|nearest|closest|directions?|how (?:do|can) i get to)\b|\bhow (?:do|can|could|would|should|to) (?:i |we |you )?(?:learn|train)\b|\bcan (?:i|we) (?:learn|train|start|pick up|take up)\b|\b(?:is|are) there (?:a |an |any |the )?(?:\w+ ){0,3}(?:trainers?|teachers?)\b|\b(?:does|do|has|have)\b[^.?!]{0,40}\b(?:have|has|got|teach|train)\b[^.?!]{0,12}\b(?:a |an |any |the )?(?:\w+ ){0,3}(?:trainers?|teachers?)\b`)
+var trainerWhereWord = regexp.MustCompile(`\b(?:where|who|which|find|locat\w*|nearest|closest|directions?|how (?:do|can) i get to)\b|\bhow (?:do|can|could|would|should|to) (?:i |we |you )?(?:learn|train)\b|\bcan (?:i|we) (?:learn|train|start|pick up|take up)\b|\b(?:is|are) there (?:a |an |any |the )?(?:\w+ ){0,3}(?:trainers?|teachers?|quests?|books?|cookbooks?)\b|\b(?:does|do|has|have)\b[^.?!]{0,40}\b(?:have|has|got|teach|train)\b[^.?!]{0,12}\b(?:a |an |any |the )?(?:\w+ ){0,3}(?:trainers?|teachers?)\b`)
 
 // trainerAskers are, for each profession, the question shapes that ask its trainer: "the alchemy trainer", "trainer for alchemy" and "learn
 // alchemy" (not "learn alchemy patterns", which asks a recipe).
@@ -56,6 +56,25 @@ var trainerAskers = func() []*regexp.Regexp {
 	return out
 }()
 
+// trainerBookAskers are, for each profession, the question shapes that ask for the book a rank is learned from ("the Expert Cookbook", "the Expert First Aid book"): the rank's book is sold or
+// given where the profession's trainer rows name it, so the trainer facts answer it.
+var trainerBookAskers = func() []*regexp.Regexp {
+	out := make([]*regexp.Regexp, len(trainerProfessions))
+	for i, p := range trainerProfessions {
+		var words []string
+		for _, w := range p.words {
+			words = append(words, regexp.QuoteMeta(w))
+		}
+		q := "(?:" + strings.Join(words, "|") + ")"
+		re := `\b(?:apprentice|journeyman|expert|artisan|master) (?:profession )?` + q + ` (?:books?|manuals?)\b`
+		if p.name == "Cooking" {
+			re += `|\b(?:expert |artisan |journeyman )?cook ?books?\b`
+		}
+		out[i] = regexp.MustCompile(re)
+	}
+	return out
+}()
+
 // profTrainerOf is the profession a question asks the trainer of: "the alchemy trainer", "trainer for tailoring", "where do I learn herbalism",
 // "who teaches expert blacksmithing", "where can I train mining". "" for any other question.
 func profTrainerOf(text string) string {
@@ -68,6 +87,11 @@ func profTrainerOf(text string) string {
 			if m[len(m)-1] == "" {
 				return trainerProfessions[i].name
 			}
+		}
+	}
+	for i, re := range trainerBookAskers {
+		if re.MatchString(t) {
+			return trainerProfessions[i].name
 		}
 	}
 	return ""
