@@ -217,11 +217,20 @@ const (
 	maxUseExamples = 3
 )
 
+// spellRankLevelAsk is a question for the level a numbered rank of a spell is learned at: "what level do I get Corruption rank 3".
+var spellRankLevelAsk = regexp.MustCompile(`(?i)\b(?:what|which|at what) level\b[^.?!]{0,50}\brank\s*\d{1,2}\b|\bwhen\b[^.?!]{0,20}\b(?:learn|get|train|have|unlock)\w*\b[^.?!]{0,40}\brank\s*\d{1,2}\b|\brank\s*\d{1,2}\b[^.?!]{0,30}\b(?:level|learn\w*|train\w*)\b`)
+
+// craftWord is a word of a craft question: a recipe, a skill, a material or making something.
+var craftWord = regexp.MustCompile(`(?i)\b(?:recipes?|craft\w*|mak(?:e|es|ing)|made|skill|reagents?|materials?|mats|ingredients?|patterns?|schematics?|formulas?|plans|profession|smith\w*|alchem\w*|enchant\w*|tailor\w*|leatherwork\w*|engineer\w*|cook\w*)\b`)
+
 // MaterialUseFacts is the crafting uses of each item the question names and asks the use of, from the recipe reagent rows: how many recipes take it, which professions,
 // and the first few recipes of each (lowest skill first). An item no recipe takes says so. "" for any other question, a question that names no item, or without a dataset.
 func MaterialUseFacts(ds store.DataStore, text string) string {
 	if ds == nil {
 		return ""
+	}
+	if spellRankLevelAsk.MatchString(text) && !craftWord.MatchString(text) {
+		return "" // the level of a spell's rank is the spell level line's, even when a recipe or a material has the spell's name (Corruption)
 	}
 	useAsk := materialUseAsk.MatchString(text) || craftCostAsk.MatchString(text)
 	enchantNamed := enchantGemAsk(text) || enchantShortAsk(text) // an enchant asked about by name has its recipe's line, whatever it is asked

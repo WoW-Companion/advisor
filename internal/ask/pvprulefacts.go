@@ -52,3 +52,10 @@ var arenaNot = regexp.MustCompile(`(?i)\b(?:gurubashi|dire maul|blackrock|brawl'
 // arenaFact says the data holds no arena row.
 const arenaFact = "Arenas: the game data holds no PvP arena: no arena map or bracket (2v2, 3v3, 5v5), no team, rating, arena point or season, no arena-only gear, weapon or title, no queue or entry rule and no row that says whether the arena exists in this game. " +
 	"The dataset's battleground maps are named in ui_maps and nothing else of PvP is held. Say so; give no rating, point cost, season, reward or entry level from memory, and do not say arenas exist or do not; only a guide page that was read may."
+
+// heirloomAsk is a question about heirloom items: gear that scales with the wearer's level, bonus experience while leveling, an heirloom chest or vendor, an heirloom upgrade.
+var heirloomAsk = regexp.MustCompile(`(?i)\bheirlooms?\b`)
+
+// heirloomFact says the data holds no heirloom item.
+const heirloomFact = "Heirlooms: the game data holds no heirloom item: no item row of the heirloom quality (the quality column holds none above epic), no scaling rule (gear that grows with the wearer's level), no bonus experience, no heirloom vendor, chest or upgrade, and no row that says whether heirlooms exist in this game. " +
+	"Say so; give no stat, level range, experience bonus or price from memory, and do not say heirlooms exist or do not; only a guide page that was read may. Where the data does hold a level-matched answer is the gear lines (the best piece for a level) and the experience lines (what a level needs)."

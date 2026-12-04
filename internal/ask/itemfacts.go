@@ -62,7 +62,7 @@ func ItemTooltipFacts(ds store.DataStore, text string) string {
 		}
 		name := str(row["name"])
 		bag := isBagRow(row)
-		if itemdata.RankFaction(name) == "" && !bag && !plainMount(row, text) {
+		if itemdata.RankFaction(name) == "" && !bag && !plainMount(row, text) && !tabardRow(row) {
 			continue
 		}
 		tip, ok := gear.ItemTooltip(row)
@@ -85,6 +85,9 @@ func ItemTooltipFacts(ds store.DataStore, text string) string {
 	}
 	return "Item tooltips (from the item rows; answer from these, not from memory):\n" + strings.Join(lines, "\n")
 }
+
+// tabardRow is true for a tabard item (the tabard slot, inventory type 19): a question that names one by its own name gets its price and binding, which the vanity line says the data holds.
+func tabardRow(row store.Row) bool { return num(row["slot"]) == 19 }
 
 // plainMount is true for a mount item (class 15, subclass 5) a question names in plain words, unless the question is a hunter's about a pet: a kodo or a ram named beside taming or feeding is no mount.
 func plainMount(row store.Row, text string) bool {
@@ -462,7 +465,7 @@ const pvpLootAsk = `\bpvp (?:pieces?|armou?r|items?|weapons?|loot|upgrades?|equi
 const honorRankMoreAsk = `\b(?:horde|alliance)\b.{0,20}\b(?:ranks?|titles?)\b|\b(?:ranks?|titles?)\b.{0,25}\b(?:in|for|of) the (?:horde|alliance)\b|\bpvp (?:ranks?|titles?)\b|\brank points?\b|` +
 	`\b(?:reach|hit|attain|achieve|earn|get to|get|at|for|to|is|does|do|the)\s+(?:an? )?rank\s*\d{1,2}\s*(?:[?.!,]|$|gives?|rewards?|titles?|gear|unlocks?|requires?|needs?|items?|pieces?|vendors?)|\brank\s*\d{1,2}\s+(?:gives?|rewards?|titles?|gear|unlocks?|requires?|needs?)\b|` +
 	`\brewards?\b.{0,15}\brank\s*\d{1,2}\b|\b(?:ranks?|titles?)\b.{0,15}\b(?:gives?|grants?)\b.{0,15}\btitles?\b|\b(?:become|reach|attain|promoted to)\b.{0,12}\b(?:private|scout|corporal|grunt|(?:senior |first )?sergeant|sergeant major|knight|stone guard|blood guard|legionnaire|centurion|champion|lieutenant|commander|general|marshal|warlord)\b|` +
-	`\bhonou?r\b.{0,20}\b(?:buy|buys|purchase|sells?)\b|\bhonou?r\b.{0,25}\b(?:titles?|ranks?)\b|\btitles?\b.{0,25}\bhonou?r\b|\bwhat is an? (?:private|scout|corporal|grunt|sergeant|knight|stone guard|blood guard|legionnaire|centurion|champion)\b`
+	`\b(?:reach|hit|attain|achieve|make|get to)\s+(?:an? )?rank\s*\d{1,2}\b.{0,12}\b(?:in|within|by|after|before)\b.{0,15}\b(?:days?|weeks?|months?|hours?|years?)\b|\bhonou?r\b.{0,20}\b(?:buy|buys|purchase|sells?)\b|\bhonou?r\b.{0,25}\b(?:titles?|ranks?)\b|\btitles?\b.{0,25}\bhonou?r\b|\bwhat is an? (?:private|scout|corporal|grunt|sergeant|knight|stone guard|blood guard|legionnaire|centurion|champion)\b`
 
 // pvpVendorAsk is a question about the vendor of PvP gear named without the word "honor" or "rank": the Horde or Alliance PvP quartermaster, the battleground quartermaster, a rank vendor.
 const pvpVendorAsk = `\b(?:pvp|honou?r|battleground|bg|rank(?:ed)?|alliance|horde)\b[^.?!]{0,15}\b(?:quartermasters?|armorers?|weaponsmiths?|weapons? vendors?|armou?r vendors?|gear vendors?|rewards? vendors?)\b|\bquartermasters?\b[^.?!]{0,20}\b(?:pvp|honou?r|battleground|ranks?|marks?)\b`
@@ -684,6 +687,7 @@ var limitTopics = []struct {
 	{pvpFlagAsk, pvpFlagFact},
 	{worldPvPAsk, worldPvPFact},
 	{arenaAsk, arenaFact},
+	{heirloomAsk, heirloomFact},
 	{holidayAsk,
 		"Holiday and world events: the game data holds no event table: no event dates or calendar, no event vendor, reward, currency or item source (an event item's row names no event), and no Darkmoon Faire row. Say so; give no date, vendor, price or reward from memory. State when an event runs only from the 'Running today' lines, the 'Holiday event windows' line or the seasonal_events tool: that line is the advisor's own table of the usual dates of its holiday events, which the game moves by a few days some years."},
 	{weatherAsk,
@@ -995,7 +999,7 @@ var restedAsk = regexp.MustCompile(`(?i)\brested\b|\brest(?:ing)? (?:xp|exp|expe
 const restedBarAsk = `\b(?:hours?|days?|time) (?:of|to|for) (?:rest|resting)\b|\b(?:rest|resting)\b[^.?!]{0,25}\b(?:until|till|to)\b[^.?!]{0,15}\b(?:bar|full)\b|\b(?:purple|blue|violet|yellow)\b[^.?!]{0,12}\b(?:(?:xp|exp|experience) )?(?:bar|bubbles?)\b|\b(?:xp|exp|experience) bar\b[^.?!]{0,20}\b(?:purple|blue|violet|yellow)\b|\bzz+z?\b`
 
 // goldFees is a question about the gold cap, a repair bill, a respec or a guild bank (the guild line holds the rest of a guild's rules).
-var goldFees = regexp.MustCompile(`(?i)\b(?:gold|silver|copper|money) (?:cap|limit)\b|\bgold cap\b|\b(max|maximum|most|limit)\b.{0,15}\b(gold|money)\b.{0,15}\b(carry|hold|have)\b|\bhow much (gold|money)\b.{0,20}\b(carry|hold)\b|\brepair\w*\b.{0,30}\b(costs?|price|fees?|bills?|how much)\b|\b(costs?|price|how much)\b.{0,30}\brepair\w*\b|\brespec\w*\b.{0,30}\b(costs?|price|how much|gold)\b|\b(costs?|price|how much)\b.{0,30}\brespec\w*\b|` + respecCostAsk + `|\bguild bank\b`)
+var goldFees = regexp.MustCompile(`(?i)\b(?:gold|silver|copper|money) (?:cap|limit)\b|\bgold cap\b|\b(max|maximum|most|limit)\b.{0,15}\b(gold|money)\b.{0,15}\b(carry|hold|have)\b|\bhow much (gold|money)\b.{0,20}\b(carry|hold)\b|\b(?:can|could|may|able|allowed)\b.{0,15}\b(?:carry|hold)\b.{0,30}\b(?:gold|money)\b|\brepair\w*\b.{0,30}\b(costs?|price|fees?|bills?|how much)\b|\b(costs?|price|how much)\b.{0,30}\brepair\w*\b|\brespec\w*\b.{0,30}\b(costs?|price|how much|gold)\b|\b(costs?|price|how much)\b.{0,30}\brespec\w*\b|` + respecCostAsk + `|\bguild bank\b`)
 
 // holidayAsk is a question about a holiday or world event: one the advisor lists by name, a Darkmoon Faire, or "holiday" or "world event" words.
 var holidayAsk = regexp.MustCompile(`(?i)\b(holidays?|world events?|seasonal events?|darkmoon faire|midsummer|fire festival|hallow[’']?s end|winter[’']?s? veil|lunar festival|love is in the air|noble ?garden|children[’']?s week|harvest festival|brew ?fest|(?:stranglethorn )?fishing extravaganza|extravaganza|christmas|halloween|valentine[’']?s?|easter|greatfather winter|gaily wrapped presents?|candy buckets?|trick or treat\w*|coren direbrew|fireworks spectacular)\b|\bevents? (?:calendar|schedule)\b|\b(?:what|which) events? (?:are|is) (?:on|running|active|up)\b|\bevents? (?:are|is) (?:on|running|active)\b`)
@@ -1222,7 +1226,13 @@ var (
 var rainOfFire = regexp.MustCompile(`(?i)\brain of fire\b`)
 
 // potionAsk is a question about a potion, elixir or flask's cooldown, duration, category (battle or guardian) or how it combines with others.
-var potionAsk = regexp.MustCompile(`(?i)\b(?:battle|guardian) (?:elixirs?|flasks?)\b|\b(?:potions?|elixirs?|flasks?|(?:sharpening|weight) ?stones?|(?:wizard|mana|shadow|frost|blessed|brilliant|lesser|minor|holy) oils?|scrolls?|zanza|juju\w*)\b.{0,60}\b(?:cooldowns?|cool down|shares?|shared|sharing|durations?|last|lasts|lasting|how long|replace\w*|overwrit\w*|together|same time|at once|both|categor\w*|in combat|again|ready|wait\w*|right after|straight after|immediately after|back to back|in a row|one after another|timers?|after (?:death|dying)|after (?:i |you )?(?:die|dies|dying|death)|(?:if|when) (?:i |you )?(?:die|dies|log(?:ging)? out)|log(?:ging)? ?out|logout|persist\w*|survive\w*|expire\w*|active|at a time)\b|\b(?:cooldowns?|cool down|durations?|replace\w*|overwrit\w*|how long)\b.{0,60}\b(?:potions?|elixirs?|flasks?|(?:sharpening|weight) ?stones?|(?:wizard|mana|shadow|frost|blessed|brilliant|lesser|minor|holy) oils?|scrolls?|zanza|juju\w*)\b|\b(?:drink|use|take|chug)\w*\b.{0,20}\b(?:two|2|another|more than one|multiple|several)\b.{0,20}\b(?:potions?|elixirs?|flasks?|(?:sharpening|weight) ?stones?|(?:wizard|mana|shadow|frost|blessed|brilliant|lesser|minor|holy) oils?|scrolls?|zanza|juju\w*)\b`)
+var potionAsk = regexp.MustCompile(`(?i)\b(?:battle|guardian) (?:elixirs?|flasks?)\b|\b(?:flasks?|elixirs?|potions?)\s+or\s+(?:an?\s+)?(?:flasks?|elixirs?|potions?)\b|\b(?:potions?|elixirs?|flasks?|(?:sharpening|weight) ?stones?|(?:wizard|mana|shadow|frost|blessed|brilliant|lesser|minor|holy) oils?|scrolls?|zanza|juju\w*)\b.{0,60}\b(?:cooldowns?|cool down|shares?|shared|sharing|durations?|last|lasts|lasting|how long|replace\w*|overwrit\w*|together|same time|at once|both|categor\w*|in combat|again|ready|wait\w*|right after|straight after|immediately after|back to back|in a row|one after another|timers?|after (?:death|dying)|after (?:i |you )?(?:die|dies|dying|death)|(?:if|when) (?:i |you )?(?:die|dies|log(?:ging)? out)|log(?:ging)? ?out|logout|persist\w*|survive\w*|expire\w*|active|at a time)\b|\b(?:cooldowns?|cool down|durations?|replace\w*|overwrit\w*|how long)\b.{0,60}\b(?:potions?|elixirs?|flasks?|(?:sharpening|weight) ?stones?|(?:wizard|mana|shadow|frost|blessed|brilliant|lesser|minor|holy) oils?|scrolls?|zanza|juju\w*)\b|\b(?:drink|use|take|chug)\w*\b.{0,20}\b(?:two|2|another|more than one|multiple|several)\b.{0,20}\b(?:potions?|elixirs?|flasks?|(?:sharpening|weight) ?stones?|(?:wizard|mana|shadow|frost|blessed|brilliant|lesser|minor|holy) oils?|scrolls?|zanza|juju\w*)\b`)
+
+// foodBuffStack is a question whether a food's buff, Well Fed, stacks, replaces another or lasts: the cooking line's, no size of an item stack.
+var foodBuffStack = regexp.MustCompile(`(?i)\bwell fed\b|\b(?:food|dish(?:es)?|meals?)\b[^.?!]{0,30}\b(?:buffs?|effects?|replace\w*|overwrit\w*)\b`)
+
+// stackSizeWords is a question of the size of a stack of items, which a food-buff question may also carry.
+var stackSizeWords = regexp.MustCompile(`(?i)\bstack size\b|\b(?:in|per|to) (?:one|a|each|every|the) (?:bag )?(?:slot|stack)\b|\bhow many\b[^.?!]{0,30}\b(?:fit|carry|hold)\b`)
 
 // potionStack is a potion, elixir or flask "stacking" with another: a buff rule, not the size of a stack of items.
 var potionStack = regexp.MustCompile(`(?i)\bstack\w*\b.{0,30}\b(?:with|together|alongside|on top of)\b.{0,40}\b(?:potions?|elixirs?|flasks?|battle|guardian)\b|\b(?:potions?|elixirs?|flasks?)\b.{0,40}\bstack\w*\b.{0,30}\b(?:with|together|alongside|on top of|each other|another|other)\b|\b(?:battle|guardian) (?:elixirs?|flasks?)\b.{0,30}\bstack\w*|\bstack\w*\b.{0,30}\b(?:battle|guardian)\b|\b(?:(?:sharpening|weight) ?stones?|(?:wizard|mana|shadow|frost|blessed|brilliant|lesser|minor|holy) oils?|scrolls?|zanza|juju\w*)\b.{0,40}\bstack\w*\b.{0,20}\bwith\b`)
@@ -1311,6 +1321,9 @@ func LimitFacts(text string) string {
 		if (tp.about == stackSizeAsk || tp.about == combatRatingAsk) && resistGuideAsk(text) && (tp.about == stackSizeAsk || resistRuleAsked(text)) {
 			continue // to stack a resistance or what it does to a spell hit is the resistance lines' question, no item stack or rating
 		}
+		if tp.about == stackSizeAsk && foodBuffStack.MatchString(text) && !stackSizeWords.MatchString(text) {
+			continue // whether two foods' Well Fed buffs stack is the food effect line's question, no item stack
+		}
 		if tp.about == stackSizeAsk && restedAsk.MatchString(text) {
 			continue // whether rested XP stacks with a group bonus is the rested XP line's, no item stack
 		}
@@ -1370,6 +1383,9 @@ func LimitFacts(text string) string {
 		}
 		if tp.about == cookingAsk && statRegenAsk.MatchString(statSpiritNot.ReplaceAllString(text, " ")) && !consumableWord.MatchString(text) {
 			continue // how much mana Spirit gives back is the mana regeneration line's, no dish's restore
+		}
+		if tp.about == restedAsk && heirloomAsk.MatchString(text) {
+			continue // the bonus experience of an heirloom is the heirloom line's, no rested XP question
 		}
 		if tp.about == restedAsk && xpAsked(text) {
 			continue // a creature's level above the character's ("bonus XP") is the gray level and kill XP line's, no rested XP question
