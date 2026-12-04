@@ -242,7 +242,7 @@ func buildAreasIn(p *Plan, renumber bool) {
 
 	var seqs [][]int
 	px, py := startPoint(p, mp, cl)
-	names := nameAreas(p, cl)
+	names := nameAreas(p, cl, mp)
 	for ci, c := range cl {
 		id := string(rune('A' + ci))
 		seq := orderWithin(p, c, mp, px, py)
@@ -567,15 +567,20 @@ func subzoneOf(p *Plan, c *cluster) string {
 	return best
 }
 
-// nameAreas names each area after the subzone containing or nearest its centre. Areas in one subzone
+// nameAreas names each area after the subzone whose QuestieDB-positioned centre is nearest its centre (within
+// landmarkRadius), else the subzone of its nearest stop. Areas in one subzone
 // are told apart by "(north)" and "(south)" (the northmost and southmost; "(centre)" between them). An
 // area with no subzone is named after an NPC of its pick-ups and turn-ins, else "<zone> north".
-func nameAreas(p *Plan, cl []*cluster) []string {
+func nameAreas(p *Plan, cl []*cluster, mp int) []string {
 	names := make([]string, len(cl))
 	groups := map[string][]int{}
 	var subs []string
 	for ci, c := range cl {
-		if sub := subzoneOf(p, c); sub != "" {
+		sub := nearMark(p.marks, mp, c.cx, c.cy)
+		if sub == "" {
+			sub = subzoneOf(p, c)
+		}
+		if sub != "" {
 			if groups[sub] == nil {
 				subs = append(subs, sub)
 			}
@@ -827,7 +832,7 @@ func buildZoneAreas(p *Plan) {
 	for zi := range p.Zones {
 		z := &p.Zones[zi]
 		z.Areas = nil
-		sub := &Plan{Zone: z.Zone, walk: p.walk}
+		sub := &Plan{Zone: z.Zone, walk: p.walk, marks: p.marks}
 		if z.Arrival.Known {
 			sub.Start = &Point{Map: z.Map, X: z.Arrival.X, Y: z.Arrival.Y}
 		}
