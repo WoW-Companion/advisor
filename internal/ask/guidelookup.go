@@ -122,8 +122,14 @@ var consumableGuideWord = regexp.MustCompile(`(?i)\b(?:flasks?|elixirs?|potions?
 // (ConsumableFacts says so), and a guide page holds the effect. Where one is bought or how it is made, a pet's food and the potion cooldown line are other questions.
 func consumableEffectGuide(text string) bool {
 	t := currentText(text)
+	if tierHealAsk.MatchString(t) || tierManaAsk.MatchString(t) || consumableLevelOrPrice.MatchString(t) {
+		return false // the potion tier line orders healing and mana potions by level, and a level or price is the item row's
+	}
 	return consumableGuideWord.MatchString(t) && consumableEffectAsk.MatchString(t) && !raidConsumableNot.MatchString(t) && !consumablePetFood.MatchString(t) && !consumableLevelling.MatchString(t) && !potionAsk.MatchString(t)
 }
+
+// consumableLevelOrPrice asks the level, the requirement, the binding or the price of a consumable, which its item row holds.
+var consumableLevelOrPrice = regexp.MustCompile(`(?i)\b(?:levels?|lvl|requires?|required|requirements?|bind\w*|bound|prices?|costs?)\b`)
 
 // enchantPickAsk is a question of which enchant is best or which to put on a slot or for a class: the data holds each Enchanting formula and no enchant effect or ranking (the enchants line says so), and a guide page ranks them.
 var enchantPickAsk = regexp.MustCompile(`(?i)\b(?:best|better|good|great|top|recommended|worth)\s+(?:\w+\s+){0,3}enchants?\b|\b(?:which|what)\s+(?:\w+\s+){0,3}enchants?\b[^.?!]{0,30}\b(?:should|to (?:use|get|put)|do i|for)\b|\bwhat should i enchant\b|\benchants?\b[^.?!]{0,20}\b(?:should i|to (?:use|get|put))\b`)
