@@ -482,6 +482,9 @@ var (
 	raceNameWord = regexp.MustCompile(`(?i)\b(?:races?|tauren|taurens|orcs?|trolls?|undead|forsaken|humans?|dwarf|dwarves|dwarven|gnomes?|night ?elf|night ?elves|draenei|blood ?elf|blood ?elves)\b`)
 )
 
+// raceWordRE is a race named in a question.
+var raceWordRE = regexp.MustCompile(`(?i)\b(?:races?|tauren|taurens|orcs?|trolls?|undead|forsaken|humans?|dwarf|dwarves|dwarven|gnomes?|night ?elf|night ?elves|draenei|blood ?elf|blood ?elves)\b`)
+
 // raceClassAccessFact says the data holds no race, race-class or city-access row.
 const raceClassAccessFact = "Race, class and faction access: the game data holds no race table, no race and class combination (which races may play which class), and no rule on which faction may enter a city or use its services or on which faction a town belongs to. Say so; state no race and class pairing, no city or town access rule and no faction of a town from memory. What the advisor knows is the race, class and faction the capture reports for the character, and the side a quest was reported under (quests_observed)."
 
@@ -1052,7 +1055,7 @@ var (
 	difficultyAsk = regexp.MustCompile(`(?i)\bheroics?\b|\bmythics?\b|\bhard ?modes?\b|\bnormal (?:mode|difficulty)\b|\bdifficulty (?:levels?|settings?|ratings?)\b|\b(?:dungeons?|raids?|instances?|boss(?:es)?|` + instanceNames + `|` + bossNames + `)\b.{0,40}\b(?:difficult\w*|how hard|too hard|hard enough|how easy|easy enough)\b|\b(?:difficult\w*|how hard|too hard|hard enough|how easy|easy enough)\b.{0,40}\b(?:dungeons?|raids?|instances?|boss(?:es)?|` + instanceNames + `|` + bossNames + `)\b|` + gearLevelPat)
 
 	// rolesAsk is a question about the tanks, healers or damage dealers a group needs, or about threat.
-	rolesAsk = regexp.MustCompile(`(?i)\b(?:how many|number of|ratio of|enough|composition|comp|setup)\b.{0,50}\b(?:tanks?|healers?|dps|damage dealers?)\b|\b(?:tanks?|healers?|dps|damage dealers?)\b.{0,50}\b(?:how many|number of|composition|ratio|enough)\b|\b(?:need|needs|needed|require\w*|bring)\b.{0,30}\b(?:tanks?|healers?|dps|damage dealers?)\b.{0,40}\b(?:dungeons?|raids?|instances?|groups?|part(?:y|ies)|` + instanceNames + `)\b|\b(?:group|party|raid) (?:composition|comp|setup|makeup|roles?)\b|\b(?:threat|aggro)\b.{0,40}\b(?:how much|numbers?|table|per second|tps|multipliers?|modifiers?|generat\w*|cap|limit|\d)|` + groupMakeupRE)
+	rolesAsk = regexp.MustCompile(`(?i)\b(?:two|2|three|3|double|extra|second|another|more than one|just one|only one)\b[^.?!]{0,10}\b(?:tanks?|healers?)\b[^.?!]{0,50}\b(?:dungeons?|raids?|instances?|groups?|part(?:y|ies)|5-?man|five-?man|10-?man|ten-?man|runs?|` + instanceNames + `)\b|\b(?:how many|number of|ratio of|enough|composition|comp|setup)\b.{0,50}\b(?:tanks?|healers?|dps|damage dealers?)\b|\b(?:tanks?|healers?|dps|damage dealers?)\b.{0,50}\b(?:how many|number of|composition|ratio|enough)\b|\b(?:need|needs|needed|require\w*|bring)\b.{0,30}\b(?:tanks?|healers?|dps|damage dealers?)\b.{0,40}\b(?:dungeons?|raids?|instances?|groups?|part(?:y|ies)|` + instanceNames + `)\b|\b(?:group|party|raid) (?:composition|comp|setup|makeup|roles?)\b|\b(?:threat|aggro)\b.{0,40}\b(?:how much|numbers?|table|per second|tps|multipliers?|modifiers?|generat\w*|cap|limit|\d)|` + groupMakeupRE)
 )
 
 // rolesFact says the data holds no group composition, role flag or threat value.
@@ -1358,6 +1361,9 @@ func LimitFacts(text string) string {
 		}
 		if tp.about == xpLevelAsk && xpLevelNot.MatchString(text) {
 			continue // rested XP, a quest's XP and the like have their own lines
+		}
+		if tp.about == raceClassAccessAsk && classRoleAsk.MatchString(text) && !raceWordRE.MatchString(text) {
+			continue // which classes can tank or heal is the class roles line's, no race and class pairing
 		}
 		if tp.about == raceClassAccessAsk && deathQuestion(text) {
 			continue // which classes can resurrect is the death line's and the spells', no race and class pairing

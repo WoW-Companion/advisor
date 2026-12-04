@@ -22,6 +22,7 @@ const (
 	flightMinutes = 5  // between two known flight points on one continent
 	unknownLeg    = 15 // two zones the graph cannot join
 	unknownCross  = 25 // two zones on different continents the graph cannot join
+	portTransfer  = 8  // from the port a boat or zeppelin lands at to a different port of the same zone (Booty Bay to Grom'gol)
 )
 
 type edgeKind int
@@ -39,6 +40,18 @@ type edge struct {
 	via     string // "zeppelin" or "boat" for a transport
 	label   string // a transport's wording, "Zeppelin from Undercity to Grom'gol"
 	toName  string // the display name of the zone reached
+
+	fromPort, toPort string // a transport's two ports as its label names them: "Undercity" and "Grom'gol"; "" for a walk or a flight
+}
+
+// ports are the two ports a transport label names: "Boat from Ratchet to Booty Bay" is "Ratchet" and "Booty Bay".
+func ports(label string) (from, to string) {
+	_, rest, ok := strings.Cut(label, " from ")
+	if !ok {
+		return "", ""
+	}
+	from, to, _ = strings.Cut(rest, " to ")
+	return from, to
 }
 
 type transport struct {
@@ -131,9 +144,10 @@ func newGraph(c character.Character) *graph {
 		if t.faction != "" && t.faction != side {
 			continue
 		}
+		fp, tp := ports(t.label)
 		g.add(t.from, t.to,
-			edge{minutes: t.minutes, kind: edgeTransport, via: t.via, label: t.label},
-			edge{minutes: t.minutes, kind: edgeTransport, via: t.via, label: t.back})
+			edge{minutes: t.minutes, kind: edgeTransport, via: t.via, label: t.label, fromPort: fp, toPort: tp},
+			edge{minutes: t.minutes, kind: edgeTransport, via: t.via, label: t.back, fromPort: tp, toPort: fp})
 	}
 	return g
 }
@@ -153,8 +167,8 @@ type leg struct {
 }
 
 type pathItem struct {
-	node string
-	cost int
+	node, port string
+	cost       int
 }
 type pathHeap []pathItem
 
@@ -197,33 +211,48 @@ func (g *graph) route(from, to string, flights map[string][]flightPoint) (legs [
 		}
 		return out
 	}
-	dist := map[string]int{src: 0}
+	// A state is a zone and the port a boat or zeppelin last landed at in it (empty after a walk or a flight): leaving by a transport from another port of the zone costs a ride across
+	// it, as from Booty Bay to the Grom'gol zeppelin.
+	state := func(node, port string) string { return node + "\x00" + port }
+	dist := map[string]int{state(src, ""): 0}
 	prev := map[string]leg{}
-	h := &pathHeap{{src, 0}}
+	prevState := map[string]string{}
+	h := &pathHeap{{src, "", 0}}
+	end := ""
 	for h.Len() > 0 {
 		it := heap.Pop(h).(pathItem)
-		if it.cost > dist[it.node] {
+		k := state(it.node, it.port)
+		if it.cost > dist[k] {
 			continue
 		}
 		if it.node == dst {
+			end = k
 			break
 		}
 		for _, e := range neighbours(it.node) {
-			d := it.cost + e.minutes
-			if old, seen := dist[e.to]; seen && old <= d {
+			d, port := it.cost+e.minutes, ""
+			if e.kind == edgeTransport {
+				port = e.toPort
+				if it.port != "" && e.fromPort != "" && e.fromPort != it.port {
+					d += portTransfer
+				}
+			}
+			nk := state(e.to, port)
+			if old, seen := dist[nk]; seen && old <= d {
 				continue
 			}
-			dist[e.to] = d
-			prev[e.to] = leg{from: it.node, to: e.to, e: e}
-			heap.Push(h, pathItem{e.to, d})
+			dist[nk] = d
+			prev[nk] = leg{from: it.node, to: e.to, e: e}
+			prevState[nk] = k
+			heap.Push(h, pathItem{e.to, port, d})
 		}
 	}
-	d, reached := dist[dst]
-	if !reached {
+	if end == "" {
 		return nil, 0, false
 	}
-	for n := dst; n != src; n = prev[n].from {
-		l := prev[n]
+	d := dist[end]
+	for k := end; k != state(src, ""); k = prevState[k] {
+		l := prev[k]
 		l.from, l.to = g.display(l.from, flights), g.display(l.to, flights)
 		legs = append([]leg{l}, legs...)
 	}

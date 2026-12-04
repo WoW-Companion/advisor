@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/WoW-Companion/advisor/internal/names"
@@ -134,7 +135,7 @@ func craftListLines(ds store.DataStore, t string) []string {
 		}
 	}
 	if slot := enchantSlotList(t); slot != "" {
-		enchantSlotLine(ds, slot, &lines)
+		enchantSlotLine(ds, slot, askedSkill(t), &lines)
 	}
 	if smeltListAsk.MatchString(t) {
 		list("Mining smelts", "Mining", func(n string) bool { return strings.HasPrefix(n, "Smelt ") })
@@ -656,9 +657,13 @@ var enchantSlotWords = []struct {
 
 // enchantSlotAsk is a question about which slot an Enchanting formula is for or which formulas a slot has: "what slot is Enchant Chest - Major Health for", "which enchants can I put on bracers".
 var (
-	enchantSlotAskRE = regexp.MustCompile(`(?i)\benchant(?:s|ing|ments?)?\b`)
-	enchantSlotCtxRE = regexp.MustCompile(`(?i)\b(?:slots?|go(?:es)? on|put on|goes? onto|fits?|work(?:s)? on|which (?:piece|pieces|gear|items?)|what (?:piece|pieces|gear|items?)|which enchants?|what enchants?|enchants? (?:are there|exist|do i have)|can i (?:enchant|put)|(?:which|what) (?:enchant\w* )?formulas?|enchants? (?:for|on)|formulas? (?:for|are for))\b`)
-	enchantNotRE     = regexp.MustCompile(`(?i)\b(?:disenchant\w*|enchanting (?:skill|trainer|rod|levelling|leveling)|level(?:l)?ing)\b`)
+	enchantSlotAskRE = regexp.MustCompile(`(?i)\benchant(?:s|ing|ed|ments?)?\b`)
+	enchantSlotCtxRE = regexp.MustCompile(`(?i)\b(?:slots?|go(?:es)? on|put on|goes? onto|fits?|work(?:s)? on|which (?:piece|pieces|gear|items?)|what (?:piece|pieces|gear|items?)|which enchants?|what enchants?|enchants? (?:are there|exist|do i have)|can i (?:enchant|put)|(?:which|what) (?:enchant\w* )?formulas?|enchants? (?:for|on)|formulas? (?:for|are for))\b|\b(?:which|what)\s+(?:\w+\s+){1,2}enchants\b|\benchants\b[^.?!]{0,30}\b(?:available|can i (?:make|do|learn|craft|use|put)|(?:does|do) an? enchanter learn|do i learn)\b`)
+	// enchantNotRE is a disenchant question, a question of levelling the profession (its skill, trainer or rod, "levelling enchanting"): no list of the formulas of a slot.
+	enchantNotRE = regexp.MustCompile(`(?i)\b(?:disenchant\w*|enchanting (?:skill|trainer|rod|levelling|leveling)|level(?:l)?ing (?:up )?(?:my |the |your )?enchanting)\b`)
+	// enchantSlotsAsk is a question of which slots can be enchanted, asked with no slot named; enchantPluralAsk is a question of which enchants there are, asked with no slot named.
+	enchantSlotsAsk  = regexp.MustCompile(`(?i)\b(?:which|what)\s+(?:slots?|pieces?|parts?)\b[^.?!]{0,25}\benchant\w*|\benchant\w*\s+slots?\b|\bwhat can (?:i|you|be) enchant\w*|\bwhich (?:gear|items?)\b[^.?!]{0,15}\b(?:be|can i) enchanted?\b`)
+	enchantPluralAsk = regexp.MustCompile(`(?i)\benchants\b|\benchant(?:ing)? formulas\b`)
 )
 
 func enchantSlotAsk(text string) bool {
@@ -686,7 +691,8 @@ func enchantSlot(name string) string {
 	return slot
 }
 
-// enchantSlotList is the slot a list question names, as the formulas' names spell it; "" when the question names no slot or is not the question of which enchants a slot has.
+// enchantSlotList is the slot a list question names, as the formulas' names spell it; "slots" for a question of which slots can be enchanted, "*" for one of which enchants a skill makes with no slot named, and "" when the
+// question is not the question of which enchants a slot has.
 func enchantSlotList(t string) string {
 	if !enchantSlotAsk(t) {
 		return ""
@@ -699,28 +705,48 @@ func enchantSlotList(t string) string {
 			return w.slot
 		}
 	}
+	switch {
+	case enchantSlotsAsk.MatchString(t):
+		return "slots"
+	case enchantPluralAsk.MatchString(t) && askedSkill(t) > 0:
+		return "*"
+	}
 	return ""
 }
 
-// enchantSlotLine adds the line of the Enchanting formulas of one slot with their learn skill, from the recipe rows; a slot no formula names says so and lists the slots the formulas do name.
-func enchantSlotLine(ds store.DataStore, slot string, lines *[]string) {
+// askedSkill is the profession skill a question gives ("at skill 90", "with 75 Enchanting", "at 100"), 0 when it gives none.
+func askedSkill(t string) int {
+	m := skillAtNumber.FindStringSubmatch(t)
+	for i := 1; i < len(m); i++ {
+		if m[i] != "" {
+			n, _ := strconv.Atoi(m[i])
+			return n
+		}
+	}
+	return 0
+}
+
+// enchantSlotLine adds the line of the Enchanting formulas of one slot with their learn skill, from the recipe rows; a slot no formula names says so and lists the slots the formulas do name. A skill the
+// question gives (skill > 0) sets the formulas it can learn apart from the ones that need more. slot "*" lists the formulas that skill learns in every slot, and "slots" the slots the formulas name.
+func enchantSlotLine(ds store.DataStore, slot string, skill int, lines *[]string) {
 	recs, err := ds.Filter("recipes", store.Range{Column: "skill_line_name", Min: "Enchanting", Max: "Enchanting"})
 	if err != nil {
 		return
 	}
 	type rec struct {
 		name     string
+		slot     string
 		skill    int64
 		estimate bool
 	}
 	var rs []rec
-	slots := map[string]bool{}
+	slots := map[string]int{}
 	for _, r := range recs {
 		n := str(r["name"])
 		if s := enchantSlot(n); s != "" {
-			slots[s] = true
-			if s == slot {
-				rs = append(rs, rec{n, numOf(r["learn_skill"]), str(r["learn_skill_source"]) == "estimate"})
+			slots[s]++
+			if s == slot || slot == "*" {
+				rs = append(rs, rec{n, s, numOf(r["learn_skill"]), str(r["learn_skill_source"]) == "estimate"})
 			}
 		}
 	}
@@ -729,6 +755,14 @@ func enchantSlotLine(ds store.DataStore, slot string, lines *[]string) {
 		have = append(have, s)
 	}
 	sort.Strings(have)
+	if slot == "slots" {
+		var parts []string
+		for _, s := range have {
+			parts = append(parts, fmt.Sprintf("%s (%d formulas)", s, slots[s]))
+		}
+		*lines = append(*lines, "- Enchanting formulas by slot (the slot is the word after \"Enchant\" in a formula's name; the data holds no other slot rule, so a slot it names no formula for has no enchant in it): "+strings.Join(parts, ", "))
+		return
+	}
 	if len(rs) == 0 {
 		what := slot
 		if slot == "?" {
@@ -743,6 +777,23 @@ func enchantSlotLine(ds store.DataStore, slot string, lines *[]string) {
 		}
 		return rs[i].name < rs[j].name
 	})
+	more := ""
+	if skill > 0 { // the formulas the skill learns first; the rest need more skill
+		var within []rec
+		for _, r := range rs {
+			if r.skill <= int64(skill) {
+				within = append(within, r)
+			}
+		}
+		if rest := len(rs) - len(within); rest > 0 {
+			if len(within) == 0 {
+				more = fmt.Sprintf("none is learnable at skill %d; the lowest needs skill %d (%s)", skill, rs[0].skill, rs[0].name)
+			} else {
+				more = fmt.Sprintf("%d more need more than skill %d, the next at skill %d (%s)", rest, skill, rs[len(within)].skill, rs[len(within)].name)
+			}
+		}
+		rs = within
+	}
 	var parts []string
 	estimates := false
 	for i, r := range rs {
@@ -760,5 +811,16 @@ func enchantSlotLine(ds store.DataStore, slot string, lines *[]string) {
 	if estimates {
 		note = "; a * marks a learn skill that is the data's own estimate, not a game value: say so"
 	}
-	*lines = append(*lines, fmt.Sprintf("- Enchanting formulas for %s: %s; the recipe rows hold each one's skill and materials only, no effect%s", slot, strings.Join(parts, ", "), note))
+	head := "Enchanting formulas for " + slot + ":"
+	if slot == "*" {
+		head = fmt.Sprintf("Enchanting formulas at skill %d, every slot:", skill)
+	}
+	body := strings.Join(parts, ", ")
+	if body == "" {
+		body = "none"
+	}
+	if more != "" {
+		body += "; " + more
+	}
+	*lines = append(*lines, fmt.Sprintf("- %s %s; the recipe rows hold each one's skill and materials only, no effect%s", head, body, note))
 }

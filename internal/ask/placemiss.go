@@ -88,7 +88,7 @@ func advisorKnown(text, name string) bool {
 	if holidayAsk.MatchString(text) && (holidayAsk.MatchString(name) || len(questie.EventsNamed(name)) > 0) {
 		return true
 	}
-	if transportListAsk.MatchString(text) && route.TransportNames()[strings.ToLower(name)] {
+	if transportListAsk.MatchString(text) && portNamed(name) {
 		return true
 	}
 	if weaponMasterTitle.MatchString(name) && WeaponQuestion(text) {
@@ -98,6 +98,20 @@ func advisorKnown(text, name string) bool {
 		return true // "the Expert cooking trainer": a profession rank, which the profession trainer and rank lines answer, is no place or NPC the data lacks
 	}
 	return trainerWhereAsk.MatchString(text) && levelup.IsClassCity(name)
+}
+
+// portNamed is true when the name is a port of the transport list, in full or by its first word as a player says it: "Theramore" for Theramore Isle, "Menethil" for Menethil Harbor.
+func portNamed(name string) bool {
+	n := strings.ToLower(strings.TrimSpace(name))
+	if n == "" {
+		return false
+	}
+	for port := range route.TransportNames() {
+		if port == n || strings.HasPrefix(port, n+" ") {
+			return true
+		}
+	}
+	return false
 }
 
 // rankTitle is a capitalised run made only of a profession rank, a profession and the word trainer ("Expert", "Journeyman First Aid", "Artisan Fishing Trainer"), with at least one such word.

@@ -272,6 +272,7 @@ func SpellFacts(c character.Character, ds store.DataStore, text string) string {
 	if ds == nil {
 		return ""
 	}
+	text = notResurrectionSpell(text)
 	text = resistPotionName.ReplaceAllString(text, " resist-potion ") // a Shadow Protection Potion is no priest's Shadow Protection
 	text = worldBuffText(text)                                        // Rallying Cry of the Dragonslayer is no warrior rune ability and the Dire Maul buff is no druid's Maul
 	text = formSpellAlias(c, stoneSpellAlias(c, petSpellAlias(c, pickPocketWord.ReplaceAllString(text, "Pick Pocket"))))

@@ -58,8 +58,8 @@ var (
 		`\bhow far\b[^.?!]{0,30}\b(?:chase|chases|follow|follows|pursue\w*|run after)\b|\b(?:aggro|agro|aggression|detection|sight|pull|pulling|social|link\w*)\b[^.?!]{0,12}\b(?:range|radius|distance)\b|\bkite\b[^.?!]{0,30}\b(?:out of|away from)\b[^.?!]{0,15}\b(?:camp|spawn|area|home)\b|` +
 		`\b(?:pull|pulling)\b[^.?!]{0,30}\b(?:without|alone|single|one at a time|safely|friends|adds)\b|\bstop\w* (?:chasing|following)\b|\b(?:mob|boss)\b[^.?!]{0,30}\b(?:stop\w*|quit)\b[^.?!]{0,10}\b(?:chas\w+|follow\w*)\b`)
 
-	// leashNot are the words that make a reset word another line's question: a raid or dungeon lockout, a talent respec or a daily reset.
-	leashNot = regexp.MustCompile(`(?i)\b(?:lockouts?|saved|raid ids?|instance resets?|resets? (?:the )?(?:instance|dungeon)s?|talents?|respec|daily|weekly|server|honou?r|arena)\b`)
+	// leashNot are the words that make a reset word another line's question: a raid or dungeon lockout, a talent respec or a daily reset, and a death (a player who runs back to a corpse or a spirit healer is no creature that runs back to its camp).
+	leashNot = regexp.MustCompile(`(?i)\b(?:lockouts?|saved|raid ids?|instance resets?|resets? (?:the )?(?:instance|dungeon)s?|talents?|respec|daily|weekly|server|honou?r|arena|corpses?|ghosts?|graveyards?|spirit healers?|my body|resurrect\w*|releas(?:e|ed|ing) (?:my |the |your )?spirit)\b`)
 )
 
 // corpseLootPattern is the words of a question about how long a corpse can be looted or skinned.

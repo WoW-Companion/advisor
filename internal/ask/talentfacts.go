@@ -34,7 +34,10 @@ var (
 	talentSpecNot = regexp.MustCompile(`(?i)\b(?:mining|herbalism|skinning|fishing|cooking|first aid|alchemy|blacksmith\w*|leatherwork\w*|tailoring|engineering|enchanting|lockpicking|riding|weapon skill|skill)\b`)
 
 	// classRoleAsk is a question about the roles a class or spec can fill in a group: whether it can tank or heal, which classes can, which spec does.
-	classRoleAsk  = regexp.MustCompile(`(?i)\b(?:tank|tanks|tanking|tanked|off-?tanks?|healers?|heals|heal|healing|dps|damage dealers?|roles?)\b`)
+	classRoleAsk = regexp.MustCompile(`(?i)\b(?:tank|tanks|tanking|tanked|off-?tanks?|healers?|heals|heal|healing|dps|damage dealers?|roles?)\b`)
+	// whoRoleAsk is a question of who tanks or heals, asked with no class named: "who should tank Deadmines". specRoleCan is a question of which specs can tank or heal, no question of which spec to level in.
+	whoRoleAsk    = regexp.MustCompile(`(?i)\bwho\b[^.?!]{0,15}\b(?:should|can|could|will|would|do|does|is going to|has to|must)\b[^.?!]{0,10}\b(?:tank|tanks|heal|heals|off-?tank)\b`)
+	specRoleCan   = regexp.MustCompile(`(?i)\b(?:can|could|able to|capable of)\s+(?:\w+\s+){0,2}(?:tank|tanks|heal|heals|off-?tank)\b`)
 	classRoleNot  = regexp.MustCompile(`(?i)\bhealing (?:touch|wave|potions?|stream|rain|surge|power|spells?|auras?|received|bonus|done|ward|totems?|gift|crystal)|\bspirit healers?\b|\bhealth\b|\bstats?\b|\bgear\b|\barmou?r\b|\bweapons?\b|\bitems?\b|\benchant\w*|\bgems?\b|\bpets?\b|\bbandages?\b|\bfirst aid\b|\bthreat\b`)
 	classRoleWho  = regexp.MustCompile(`(?i)\b` + talentClassRE + `\b|\bclasses\b|\bclass\b|\bspecs?\b|\b(?:protection|holy|discipline|restoration|feral|retribution|shadow|balance|arms|fury|enhancement|elemental)\b`)
 	groupMakeupRE = `\b(?:ideal|best|good|standard|usual|typical|proper|right|recommended|perfect)\b.{0,20}\b(?:group|party)\b.{0,25}\b(?:comp\w*|make-?up|setup|roles?|mix|balance)\b|\b(?:group|party)\b.{0,20}\b(?:make-?up|mix|balance)\b|\b(?:what|which)\b.{0,20}\b(?:roles?|classes|class)\b.{0,30}\b(?:does|do|should|need|needed|for|bring)\b.{0,30}\b(?:dungeons?|groups?|part(?:y|ies)|instances?|` + instanceNames + `)\b|\b(?:with ?out|with no|no|missing)\b.{0,6}\b(?:a |the )?(?:tank|healer)\b.{0,40}\b(?:dungeons?|groups?|part(?:y|ies)|instances?|runs?|` + instanceNames + `)\b|\b(?:dungeons?|groups?|part(?:y|ies)|instances?|runs?|` + instanceNames + `)\b.{0,40}\b(?:with ?out|with no|no|missing)\b.{0,6}\b(?:a |the )?(?:tank|healer)\b|\b(?:do|does|will)\b.{0,10}\b(?:i|we|a group|a party|a dungeon)\b.{0,10}\bneed\b.{0,6}\b(?:a |an )?(?:tank|healer)\b`
@@ -155,10 +158,10 @@ func talentRuleFacts(text string) []string {
 	if talentTierAsk.MatchString(text) {
 		out = append(out, talentTierFact(text))
 	}
-	if q := specChoiceAsk.ReplaceAllString(text, " "); talentSpecAsk.MatchString(q) && !talentSpecNot.MatchString(q) {
+	if q := specChoiceAsk.ReplaceAllString(text, " "); talentSpecAsk.MatchString(q) && !talentSpecNot.MatchString(q) && !specRoleCan.MatchString(q) {
 		out = append(out, talentSpecFact(text))
 	}
-	if (classRoleAsk.MatchString(text) || groupFitAsked(text)) && classRoleWho.MatchString(text) && !classRoleNot.MatchString(text) {
+	if (classRoleAsk.MatchString(text) || groupFitAsked(text)) && (classRoleWho.MatchString(text) || whoRoleAsk.MatchString(text)) && !classRoleNot.MatchString(text) {
 		out = append(out, classRolesFact(text))
 	}
 	return out
