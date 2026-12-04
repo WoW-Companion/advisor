@@ -45,7 +45,9 @@ var (
 
 // gatherNames are the herbs and ores of the game by name alone (no skill, zone or number): a question that names one the node table and the guide route hold no row for still gets the line that
 // says the data has none, so no skill or zone is named from memory.
-var gatherNames = regexp.MustCompile(`(?i)\b(?:peacebloom|silverleaf|earthroot|mageroyal|briarthorn|stranglekelp|bruiseweed|wild steelbloom|grave moss|kingsblood|liferoot|fadeleaf|goldthorn|khadgar'?s whisker|wintersbite|firebloom|purple lotus|arthas'? tears|sungrass|blindweed|ghost mushroom|gromsblood|golden sansam|dreamfoil|mountain silversage|plaguebloom|icecap|black lotus|swiftthistle|incendicite|indurium|(?:small |rich )?thorium (?:veins?|ore)|(?:copper|tin|silver|gold|iron|mithril|truesilver|dark iron) (?:ore|veins?|deposits?))\b`)
+const gatherNamesBody = `peacebloom|silverleaf|earthroot|mageroyal|briarthorn|stranglekelp|bruiseweed|wild steelbloom|grave moss|kingsblood|liferoot|fadeleaf|goldthorn|khadgar'?s whisker|wintersbite|firebloom|purple lotus|arthas'? tears|sungrass|blindweed|ghost mushroom|gromsblood|golden sansam|dreamfoil|mountain silversage|plaguebloom|icecap|black lotus|swiftthistle|incendicite|indurium|(?:small |rich )?thorium (?:veins?|ore)|(?:copper|tin|silver|gold|iron|mithril|truesilver|dark iron) (?:ore|veins?|deposits?)`
+
+var gatherNames = regexp.MustCompile(`(?i)\b(?:` + gatherNamesBody + `)\b`)
 
 // gatherGuideWords and gatherProfWords make a question about a node's skill or zone one a guide page may answer where the node table holds no row.
 var (
@@ -600,14 +602,16 @@ func nodeFacts(ds store.DataStore, t string) string {
 	case darkIron:
 	case unlistedOre.MatchString(t) && (nodeAsk.MatchString(t) || skillAt.MatchString(t)):
 		lines = append(lines, unlistedLines(unlistedOre, t)...)
-	case len(profs) > 0 && (nodeAsk.MatchString(t) || skillAt.MatchString(t)):
+	case (len(profs) > 0 || gatherNames.MatchString(t)) && (nodeAsk.MatchString(t) || skillAt.MatchString(t)):
+		// A herb or ore the table and the guide lack gets its own "no row" line first, so the profession's nodes listed after it are not read as the answer for it.
+		if gatherNames.MatchString(t) {
+			lines = append(lines, unlistedLines(gatherNames, t)...)
+		}
 		for _, n := range nodes {
 			if profs[n.prof] {
 				lines = append(lines, nodeLine(n))
 			}
 		}
-	case gatherNames.MatchString(t) && (nodeAsk.MatchString(t) || skillAt.MatchString(t)):
-		lines = append(lines, unlistedLines(gatherNames, t)...)
 	default:
 		return ""
 	}

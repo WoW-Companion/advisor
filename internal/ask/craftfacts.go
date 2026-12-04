@@ -22,6 +22,7 @@ var craftCooldownAsk = regexp.MustCompile(`(?i)\b(?:transmut\w*|mooncloth|salt s
 const craftCooldownMore = `\b(?:transmut\w*|mooncloth|salt shaker|refined deeprock salt|arcanite bars?)\b.{0,40}\b(?:twice|two times|three times|same day|a day|per day|each day|every day|days?|back to back|in a row|lock ?outs?|locked out)\b|` +
 	`\b(?:twice|two times|three times|same day|a day|days?|back to back|in a row)\b.{0,40}\b(?:transmut\w*|mooncloth|salt shaker|refined deeprock salt|arcanite bars?)\b|` +
 	`\b(?:lock(?:s|ed)? (?:me )?out|lockouts?)\b.{0,40}\b(?:crafting|crafts?|recipes?|transmut\w*)\b|\b(?:recipes?|crafts?)\b.{0,40}\block(?:s|ed)? (?:me )?out\b|` +
+	`\b(?:craft\w*|make|making|made|transmut\w*)\b.{0,20}\barcanite\b.{0,30}\b(?:twice|two times|three times|same day|back to back|in a row|again|cooldowns?)\b|` +
 	`\b(?:wait|waiting)\b.{0,30}\b(?:salt shaker|mooncloth|transmut\w*)\b|\b(?:salt shaker|mooncloth|transmut\w*)\b.{0,30}\b(?:wait|waiting)\b|\b(?:transmut\w*|mooncloth|salt shaker)\b.{0,30}\b(?:use|made|make|craft\w*)\b.{0,15}\b(?:again|another)\b`
 
 // craftCooldownFact says the data holds no crafting cooldown.
