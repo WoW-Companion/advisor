@@ -605,6 +605,8 @@ var limitTopics = []struct {
 		questXPFact},
 	{questGroupAsk, questGroupFact},
 	{dungeonQuestAsk, dungeonQuestFact},
+	{dungeonQuestCountAsk, dungeonQuestCountFact},
+	{bossOrderAsk, bossOrderFact},
 	{questMinLevelAsk,
 		questMinLevelFact},
 	{escortAsk,
@@ -661,6 +663,29 @@ const dungeonQuestFact = "Dungeon quests: the game data ties a quest to a dungeo
 
 // dungeonQuestAsk is a question about the quests of a dungeon, in the words that name the dungeon only as a kind ("dungeon quests", "quests inside a dungeon"): a named dungeon is the named-quest facts' question, which reads the dungeon list.
 var dungeonQuestAsk = regexp.MustCompile(`(?i)\b(?:dungeon|instance) quests?\b[^.?!]{0,40}\b(?:start\w*|begin\w*|pick\w*|given|offered|inside|where|from)\b|\bquests?\b[^.?!]{0,40}\b(?:start\w*|begin\w*|turn\w*|hand\w*|pick\w*|given|offered|end\w*|finish\w*)\b[^.?!]{0,15}\b(?:inside|within|in|at|from)\b[^.?!]{0,6}\b(?:an? |the |any )?(?:dungeons?|instances?)\b|\bis\b[^.?!]{0,40}\ba (?:dungeon|instance) quest\b|\bwhere\b[^.?!]{0,30}\b(?:dungeon|instance) quests?\b`)
+
+// dungeonQuestCountFact says that a count of a dungeon's quests is no figure the data holds: it files quests under a dungeon's heading for some dungeons only, so the number it gives is a lower bound.
+const dungeonQuestCountFact = "Dungeon quest count: the game data holds no count of a dungeon's quests. It files a quest under a dungeon's heading (instance_quests) for some dungeons only, and a dungeon with no row there still has quests in the game, so a row count is the least the dungeon has, never its total, and the plan lists those of the character's side, at most eight. " +
+	"Say so; give no count, no giver and no starting town from memory. A guide page lists a dungeon's quests, who gives each and where it starts."
+
+// dungeonQuestCountAsk is a question how many quests a dungeon has or offers: "how many quests does Wailing Caverns have", "number of quests in the Deadmines", "how many dungeon quests are there".
+// The dungeon is named by its title or by kind; a count of the character's own quests ("how many quests do I have") is the quest log's, no dungeon's.
+var dungeonQuestCountAsk = regexp.MustCompile(`(?i)\b(?:how many|number of|count of|total)\b[^.?!]{0,25}\b(?:(?:dungeon|instance) )?quests?\b[^.?!]{0,50}\b(?:dungeons?|instances?|` + instanceNames + `)\b|\b(?:how many|number of|count of|total)\b[^.?!]{0,15}\b(?:dungeon|instance) quests?\b|\b(?:dungeons?|instances?|` + instanceNames + `)\b[^.?!]{0,40}\b(?:how many|number of|count of|total)\b[^.?!]{0,15}\bquests?\b`)
+
+// bossOrderFact says what the data holds of the order of a dungeon's bosses and of its wings: the client's list, no route and no wing.
+const bossOrderFact = "Dungeon boss order and wings: the game data lists a dungeon's or raid's bosses (instance_bosses: a name and an order number from the client's encounter list), and the dungeon plan's \"All bosses\" line gives them in that order. That order is the client's list, not a route: " +
+	"the data holds no wing, quarter or part (Scarlet Monastery's Graveyard, Library, Armory and Cathedral; Dire Maul's East, West and North; Maraudon's parts; Lower and Upper Blackrock Spire; Stratholme's two sides), no way in to one, no flag for an optional, summoned or rare boss, and no rule for which bosses must die before another. " +
+	"A list can end with rare spawns after the final boss and can spell a name another way than the game. Say so; give the list as the data's order, and name no wing split, route, final boss or boss to skip from memory. A guide page holds the wings and the usual route."
+
+// wingClip is the hunter spell whose name holds the word wing.
+var wingClip = regexp.MustCompile(`(?i)\bwing clip\b`)
+
+// bossOrderAsk is a question about the order a dungeon's bosses come in, which comes first or last, how many there are, or which wing, part or side to run: "what order are the Scarlet Monastery bosses in",
+// "who is the last boss of Stratholme", "which wing of Dire Maul first", "how many bosses are in Gnomeregan". A boss named for its abilities or its loot is another topic's.
+var bossOrderAsk = regexp.MustCompile(`(?i)\b(?:bosses|boss kills|encounters)\b[^.?!]{0,30}\b(?:order|sequence|come|comes|go|goes|first|last|final|next)\b|\bboss(?:es)? (?:order|sequence|route|path)\b|\bboss\b[^.?!]{0,20}\b(?:comes?|goes|is|are)\b[^.?!]{0,10}\b(?:first|last|final|next)\b|\b(?:order|sequence|route|path)\b[^.?!]{0,25}\b(?:of|for|to kill|to do|to fight)?\s*(?:the )?(?:bosses|boss kills|encounters)\b|\b(?:first|last|final|next|opening|closing|end)\b[^.?!]{0,10}\b(?:boss|bosses|encounter)\b|\bhow many (?:bosses|encounters)\b|\bwhich (?:wing|part|quarter|side|section|half|path)\b|\bwings?\b[^.?!]{0,40}\b(?:first|order|should|best|start|skip|run|clear|do)\b|\b(?:first|order|should|best|start|skip|run|clear|do)\b[^.?!]{0,40}\bwings?\b|\b(?:lbrs|ubrs|lower blackrock spire|upper blackrock spire)\b[^.?!]{0,30}\b(?:first|before|after|order)\b|\bwhat (?:order|sequence)\b[^.?!]{0,40}\b(?:dungeons?|instances?|` + instanceNames + `)\b|\b(?:dungeons?|instances?|` + instanceNames + `)\b[^?!]{0,60}\b(?:kill|fight|pull|clear|do|take)\w*\b[^?!]{0,40}\b(?:before|after|first)\b|\b(?:` + instanceNames + `)\b[^.?!]{0,50}\b` + wingWords + `\b[^.?!]{0,40}\b(?:side|wing|part|first|before|after)\b|\b` + wingWords + `\b[^.?!]{0,50}\b(?:first|before|after)\b[^.?!]{0,40}\b(?:` + instanceNames + `)\b`)
+
+// wingWords are the names of the wings and sides of the dungeons that have them, as a player says them with the dungeon named.
+const wingWords = `(?:living|undead|graveyard|library|armory|cathedral|east|west|north|orange|purple|wicked grotto)`
 
 // dungeonQuestNamedAsk is the quest words that ask where a dungeon's quest starts, ends or comes from, with the dungeon named by its title.
 var dungeonQuestNamedAsk = regexp.MustCompile(`(?i)\bquests?\b[^.?!]{0,60}\b(?:start\w*|begin\w*|inside|within|turn\w*|hand\w*|pick\w*|given|offered|end\w*|finish\w*|sends?|into)\b|\b(?:what|which|any|are there|do i get|can i get)\b[^.?!]{0,30}\bquests?\b`)
@@ -1084,6 +1109,9 @@ func LimitFacts(text string) string {
 		}
 		if strings.HasPrefix(tp.fact, "Capital city services:") {
 			q = darkPortalWords.ReplaceAllString(q, " ") // the Dark Portal is no capital's portal row: the transport list names it
+		}
+		if tp.about == bossOrderAsk && wingClip.MatchString(text) {
+			continue // a hunter's Wing Clip is a spell, no wing of a dungeon
 		}
 		if tp.about == languageAsk && languageNot.MatchString(text) {
 			continue // the client's language, a translation or a programming language is no language of the game

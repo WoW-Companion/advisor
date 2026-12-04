@@ -593,6 +593,36 @@ func pickups(p *DungeonPick, c character.Character, ds store.DataStore) []Pickup
 	return out
 }
 
+// QuestCount is how many distinct quests the dataset's instance_quests rows tie to the named dungeon or raid, whatever their side; ok is false when the name is no map of the instances table.
+// It is the least the dungeon has in the game: the rows file a quest under a dungeon's heading for some dungeons only.
+func QuestCount(ds store.DataStore, name string) (n int, ok bool) {
+	if ds == nil || name == "" {
+		return 0, false
+	}
+	rows, err := ds.Filter("instances", store.Range{Column: "map_id", Min: int64(0)})
+	if err != nil {
+		return 0, false
+	}
+	for _, row := range rows {
+		if got, _ := row["name"].(string); !strings.EqualFold(got, name) {
+			continue
+		}
+		id := i64(row["map_id"])
+		qrows, err := ds.Filter("instance_quests", store.Range{Column: "map_id", Min: id, Max: id})
+		if err != nil {
+			return 0, false
+		}
+		seen := map[int64]bool{}
+		for _, r := range qrows {
+			if q := i64(r["quest_id"]); q != 0 {
+				seen[q] = true
+			}
+		}
+		return len(seen), true
+	}
+	return 0, false
+}
+
 // openQuests are the capture's unfinished quests the dataset ties to the dungeon: the quest's
 // point-of-interest map is the dungeon's map, or its zone name is the dungeon's name. A quest the
 // dataset cannot place is left out.

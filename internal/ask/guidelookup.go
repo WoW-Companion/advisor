@@ -52,7 +52,7 @@ func GuideLookup(text string) bool {
 		return true
 	}
 	text = currentText(text)
-	if levelRouteQuestion(text) || limitGuideQuestion(text) || DisenchantSkillAsked(text) || ResistanceGearAsked(text) || resistGuideAsk(text) || ammoVendorAsk(text) || gatherGuideQuestion(text) || summonAsk.MatchString(text) || summonPeopleAsk.MatchString(text) || worldBossAsk.MatchString(text) || raidLootAsked(text) || tierTokenAsked(text) || raidConsumableAsked(text) || repGuideAsk(text) || resurrectWhoAsk.MatchString(text) || effectGuideAsk(text) || xpGuideAsk(text) || statGuideAsk(text) || tabardGuideAsk.MatchString(text) {
+	if levelRouteQuestion(text) || limitGuideQuestion(text) || DisenchantSkillAsked(text) || ResistanceGearAsked(text) || resistGuideAsk(text) || ammoVendorAsk(text) || gatherGuideQuestion(text) || summonAsk.MatchString(text) || summonPeopleAsk.MatchString(text) || worldBossAsk.MatchString(text) || raidLootAsked(text) || tierTokenAsked(text) || raidConsumableAsked(text) || repGuideAsk(text) || resurrectWhoAsk.MatchString(text) || effectGuideAsk(text) || xpGuideAsk(text) || statGuideAsk(text) || tabardGuideAsk.MatchString(text) || dungeonQuestNamedAsk.MatchString(text) && instanceWord.MatchString(text) {
 		return true
 	}
 	for _, re := range guideLookupRE {
@@ -75,7 +75,7 @@ var limitGuideMarks = []string{"Bag and bank size:", "Stack size:", "Dungeon key
 	"Experience per level:", "Character slots:", "Rested XP:", "Repair and durability:", "Gold and fees:", "Profession gold and skill:", "Auction House:", "Mail:", "Zone territory:", "Level 60 preparation:",
 	"Quest givers and where a quest starts:", "Quest turn-in:", "Quest prerequisites, follow-ups and breadcrumbs:", "Quest rewards:", questRewardGapMarker, "Quest items and what a quest asks for:", "Race, class and faction limits on quests:",
 	"Quest givers and where a quest starts:", "Quest turn-in:", "Quest prerequisites, follow-ups and breadcrumbs:", "Quest rewards:", "Quest items and what a quest asks for:", "Race, class and faction limits on quests:",
-	"Quest XP rewards:", "Elite and group quests:", "Dungeon quests:", "Quest minimum level:", "Rare spawns and named elites:", "Item set bonuses:", "Drop chances and world drops:", "Group loot rules:", "Where a mount can be used:", "Unique items:", "Crafting cooldowns:", "Profession specializations:",
+	"Quest XP rewards:", "Elite and group quests:", "Dungeon quests:", "Dungeon quest count:", "Dungeon boss order and wings:", "Quest minimum level:", "Rare spawns and named elites:", "Item set bonuses:", "Drop chances and world drops:", "Group loot rules:", "Where a mount can be used:", "Unique items:", "Crafting cooldowns:", "Profession specializations:",
 	"Class reagents, soul shards, totems and rituals:", "Armor kits:", "Warlock minions:", "Stances, auras, blessings and shapeshift forms:", "Jewelcrafting and prospecting:", "Racial traits:", "Languages:", "Hunter pets, diet, abilities and taming:",
 	"Weapon skill levels:", "Combat ratings and caps:", "Mitigation and avoidance:", "Capital city services:", "Escort quests:", "Starting areas:", "Faction leaders:", "Bank rules:", "Trade window:", "Vendor rules:", "Guild:", "Duels:", "PvP flagging and sanctuaries:", "World PvP objectives:", "Battlegrounds:", "Honor and PvP ranks:", "Arenas:", "Shaman weapon imbues:", "Trinkets and on-use item cooldowns:", "Tracking abilities:", "Movement speed effects:", "Potions, elixirs and flasks:", "Engraving runes:"}
 
