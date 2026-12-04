@@ -56,6 +56,12 @@ func fqFacts(q string, c character.Character) string {
 // fqRun checks each question's facts for the markers, the unwanted markers and the guide lookup, and sets the line they came from beside the reference.
 func fqRun(t *testing.T, area, title string, cases []fqCase) {
 	t.Helper()
+	fqRunWith(t, area, title, cases, fqFacts)
+}
+
+// fqRunWith is fqRun with the facts the ask path adds put together by build.
+func fqRunWith(t *testing.T, area, title string, cases []fqCase, build func(string, character.Character) string) {
+	t.Helper()
 	var out []benchRow
 	for _, tc := range cases {
 		side, class, lv := tc.side, tc.class, tc.level
@@ -68,7 +74,7 @@ func fqRun(t *testing.T, area, title string, cases []fqCase) {
 		if lv == 0 {
 			lv = 40
 		}
-		facts := fqFacts(tc.q, character.Character{Name: "Benchtest", Faction: side, Class: class, Level: &lv})
+		facts := build(tc.q, character.Character{Name: "Benchtest", Faction: side, Class: class, Level: &lv})
 		bad, got := "", ""
 		for _, w := range tc.want {
 			if !strings.Contains(facts, w) {

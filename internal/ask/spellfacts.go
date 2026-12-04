@@ -193,6 +193,24 @@ func formSpellAlias(c character.Character, text string) string {
 // stoneSpellWord is a warlock's stone named by what the spell does: "make a Healthstone", "create Soulstones", "conjure a firestone".
 var stoneSpellWord = regexp.MustCompile(`(?i)\b(?:make|makes|making|create|creates|creating|conjure|conjures|conjuring|craft|crafts|crafting)\s+(?:a\s+|an\s+|the\s+|my\s+)?(health|soul|fire|spell)stones?\b`)
 
+// shortSpellNames are the abbreviations players write for a priest's spells: PW:S and PWS for Power Word: Shield, SW:P and SWP for Shadow Word: Pain, SW:D for Shadow Word: Death.
+var shortSpellNames = []struct {
+	re   *regexp.Regexp
+	name string
+}{
+	{regexp.MustCompile(`(?i)\bpw[: ]?s\b`), "Power Word: Shield"},
+	{regexp.MustCompile(`(?i)\bsw[: ]?p\b`), "Shadow Word: Pain"},
+	{regexp.MustCompile(`(?i)\bsw[: ]?d\b`), "Shadow Word: Death"},
+}
+
+// shortSpellAlias puts a spell abbreviation as the spell's own name.
+func shortSpellAlias(text string) string {
+	for _, a := range shortSpellNames {
+		text = a.re.ReplaceAllString(text, a.name)
+	}
+	return text
+}
+
 // stoneSpellAlias puts a warlock's stone made by name ("make a Healthstone") as the spell's own name (Create Healthstone). It reads only a warlock's question (the question or the character is a
 // warlock, or neither names a class), as a mage conjures food and water and no stone.
 func stoneSpellAlias(c character.Character, text string) string {
@@ -281,7 +299,7 @@ func SpellFacts(c character.Character, ds store.DataStore, text string) string {
 	text = notResurrectionSpell(text)
 	text = resistPotionName.ReplaceAllString(text, " resist-potion ") // a Shadow Protection Potion is no priest's Shadow Protection
 	text = worldBuffText(text)                                        // Rallying Cry of the Dragonslayer is no warrior rune ability and the Dire Maul buff is no druid's Maul
-	text = formSpellAlias(c, stoneSpellAlias(c, petSpellAlias(c, pickPocketWord.ReplaceAllString(text, "Pick Pocket"))))
+	text = shortSpellAlias(formSpellAlias(c, stoneSpellAlias(c, petSpellAlias(c, pickPocketWord.ReplaceAllString(text, "Pick Pocket")))))
 	text = trainerCharge.ReplaceAllString(antiVenomName.ReplaceAllString(text, " first-aid-antidote "), " trainer-fee ")
 	var out []string
 	classes := classesNamed(text)
