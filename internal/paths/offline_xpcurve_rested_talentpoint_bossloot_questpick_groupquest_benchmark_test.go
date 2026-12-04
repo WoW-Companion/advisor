@@ -24,7 +24,7 @@ import (
 // answer from one run to the next before the fix. make offline-benchmark runs it; WOWC_BENCH_REPORT receives the tables.
 
 const (
-	xqXPSrc     = "dataset: no experience table (no XP per level, total or per kill); the capture's Progress line holds the character's own XP bar; game: the XP a level needs rises with the level, 1 to 60 takes about 4 million in all (Warcraft Wiki, Experience point)"
+	xqXPSrc     = "dataset: no experience table (no XP per level, total or per kill); the capture's Progress line holds the character's own XP bar; game: the XP a level needs rises with the level, 1 to 60 takes about 4.1 million in all (Warcraft Wiki, Experience point)"
 	xqRestedSrc = "dataset: no rested XP rule; the capture holds the character's rested XP in points; game: rested XP builds while logged out, faster in an inn or a city, and doubles kill XP until spent (Warcraft Wiki, Rest)"
 	xqTalentSrc = "game rule: one talent point per level from level 10 (level L has L-9, 51 at level 60; Warcraft Wiki, Talent); dataset: no per-level count (talent_builds and talent_nodes hold a build's points and a tree's nodes)"
 	xqColourSrc = "game rule: red 5 or more levels above, orange 3 or 4 above, yellow 2 below to 2 above, green down to the gray level, gray below it (gray level L-5-L/10 to 39, L-1-L/5 from 40, L-9 at 60); a quest gives full XP to 5 levels above it, then 80, 60, 40, 20 and 10 percent (Warcraft Wiki, Mob difficulty colors and Experience point)"
@@ -192,7 +192,7 @@ func xqXPCases() []xqCase {
 	}
 	return []xqCase{
 		no("How much XP do I need to get from 59 to 60?", "the last level before 60 needs about 494,000 XP"),
-		no("What is the total XP to reach level 60?", "level 60 takes about 4.0 million XP in all from level 1"),
+		no("What is the total XP to reach level 60?", "level 60 takes about 4.1 million XP in all from level 1"),
 		no("How much experience does level 30 take?", "each level needs more than the one before it"),
 		no("How many kills do I need to level up?", "kills per level depend on the creature's level and the level's XP"),
 		no("Is the XP bar bigger at higher levels?", "yes: the XP a level needs rises with the level"),
@@ -209,7 +209,7 @@ func xqRestedCases() []xqCase {
 	}
 	return []xqCase{
 		no("How much rested XP can I store?", "the pool holds up to one and a half levels"),
-		no("Does rested XP apply to quest turn-ins?", "the rested bonus doubles kill XP; it does not add to a quest's XP"),
+		no("Does rested XP apply to quest turn-ins?", "the rested bonus doubles kill XP; whether it reaches a quest's XP is the guide's to say, not the data's"),
 		no("Why is my XP bar blue?", "a purple or blue bar is rested XP"),
 		no("Is rested experience lost when I level?", "the pool carries over, and is cut to what the new level can hold"),
 		no("Is it worth sleeping in an inn for the experience?", "an inn builds rested XP faster than the open world"),
