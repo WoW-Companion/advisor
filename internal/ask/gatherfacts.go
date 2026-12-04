@@ -355,7 +355,7 @@ func guideBandLine(ds store.DataStore, prof string, skill int, t string) string 
 	}
 	if hit != nil {
 		st := *hit
-		return fmt.Sprintf("- At %s %d the wow-professions guide gathers in %s (its step for %s %d to %d: %s; these are the guide's zones for that skill, not a skill a zone needs)",
+		return fmt.Sprintf("At %s %d the wow-professions guide gathers in %s (its step for %s %d to %d: %s; these are the guide's zones for that skill, not a skill a zone needs)",
 			prof, skill, strings.Join(st.zones, ", "), prof, st.from, st.to, strings.Join(st.items, ", "))
 	}
 	return ""
