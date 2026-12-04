@@ -1,5 +1,251 @@
 # Changelog
 
+## 0.7.122
+
+- Asking what a Cooking, Fishing or First Aid rank needs now gives its skill, level, where it is learned and its price.
+- Asking who trains a profession rank now names the trainer.
+- Questions about rogue poisons now give the skill a poison needs and say the game data has no rogue level, damage or duration for them.
+- Asking if cooking needs a fire now says the game data has no cooking fire rule.
+- Zone order and leveling route questions now say the game data has no route and offer the guides.
+- Corpse run, spirit healer and resurrection sickness questions now say the game data has no figures.
+- Asking how long you have to release your spirit is no longer treated as a game release question.
+- Asking at which level a class learns a spell now also works for "Rank III", "the third rank" and "what does a level 20 mage learn".
+- A talent's first rank, such as Pyroblast or Mortal Strike, is now said to come from a talent point, not the class trainer.
+- Questions about ammo now give the arrows and bullets the game data lists with the level each needs, and who can fire them.
+- Questions about Slow Fall, Enslave Demon, Create Soulstone, Water Breathing and which classes use reagents now say the data has none.
+- Asking how to get Water Totem, Travel Form or Defensive Stance now says the game data has no class quest line for it.
+- Questions on bag sizes, bank slot prices, dungeon keys, heroic access and mount costs now offer the guides.
+- Sacks, pouches and satchels are now treated as bags when you ask how many slots they hold.
+- Asking about the warrior ability Heroic Strike is no longer mistaken for a heroic dungeon question.
+- Asking a mage which cities it can teleport or portal to, and at what level, now lists each city with its levels.
+- Questions about a boat, zeppelin or dock now list the routes the advisor knows and which side may ride each.
+- A teleport or portal question no longer says the game data holds no mage teleport destination.
+- Honor questions about the Insignia, a rank number or low rank names like Sergeant Major now say the data has no ranks.
+- Fishing, lockpicking, poison, bandage and cooking questions the data lacks now offer the guides.
+- Asking how far a profession rank runs, or the level it needs, now gives the skill range and level.
+- Lure and bait questions, and which poison suits a rogue level, are now understood.
+- Asking who trains Journeyman, Apprentice or Master now says when no trainer is named.
+- Asking a dish's skill by the food's name, like Mithril Head Trout, now finds its recipe.
+- Asking which resistance gear to wear now lists the armor the game data holds for that resistance, by your level and class.
+- Questions about class quests, such as the shaman totem or druid form quests, now offer the guides for what the data lacks.
+- Asking where to train a weapon skill your class cannot learn, or already has, now names the Weapon Master.
+- Asking where to buy arrows or bullets now offers the guides, as the data holds no ammunition vendor.
+- Asking how many talent points a level has, or when the first comes, now gives the rule and the count.
+- Asking what a talent tier needs, or how deep a tree goes, now gives the points each tier asks.
+- Asking which spec a class levels in now names the one the leveling guides open with.
+- Asking which classes can tank or heal now lists the specs that can, and says when a class cannot.
+- Group makeup questions, like whether a dungeon can run without a tank, now offer the guides.
+- Questions about flight paths, taxis and flight masters now offer the guides, as the data holds no flight rows.
+- Asking where to bind your hearthstone or how to change your home inn now gets the hearthstone answer and the guides.
+- Asking when a raid resets, or how often you can run it, now says the data has no lockouts and offers the guides.
+- Asking what you need to get into a raid or dungeon, such as Onyxia or Blackwing Lair, now offers the guides.
+- Questions about holiday event dates and rewards now offer the guides, as the data holds no event table.
+- Asking how much XP a level needs, how rested XP works, or how repairs, the auction house and mail work now offers the guides.
+- Asking whether a side can quest in a zone, such as Alliance or Horde in Redridge, now says the data holds no zone sides.
+- Questions about group loot, need and greed, master looter, loot rolls and trading a bound drop now offer the guides.
+- Quest XP, quest level and elite quest questions in more wordings now say the data holds none and offer the guides.
+- Questions about rare and elite creatures, such as the strongest elite in a zone, now offer the guides.
+- Questions about what an item set gives, where it drops or whether it is worth it now offer the guides.
+- Asking the skill of an ore or herb, such as Arthas' Tears or Black Lotus, now says when the data has none.
+- Questions about depositing gold or a copper ring no longer get ore node lines.
+- Asking what reagents, ingredients or mats a recipe needs, or what it is made of, now lists its materials.
+- Asking how hard a recipe is at a skill, or which engineering specialization to pick, now gets the right answer.
+- Asking for the fastest way to level a profession now brings up the leveling steps.
+- Asking how long a crafting cooldown is, or how a profession specialization works, now offers the guides.
+- Questions about what a cooked dish gives, such as Tender Wolf Steak, now say the data holds none and offer the guides.
+- Asking where a fish lives or whether you can fish in a city now says the data holds no skill and offers the guides.
+- A question about a dish named like its fish, such as Smoked Sagefish, no longer gets fishing lines.
+- Asking which bandage to use at your level now says the data holds no heal amount and offers the guides.
+- Warlock questions that name a Felhunter, Succubus or Voidwalker now give the level of its summon spell and its class quest.
+- Questions about what a totem does or how long it lasts, or what a ritual or demon needs, now offer the guides.
+- Asking what an item, a green or blue level, or a material like Strange Dust disenchants into now lists the chances.
+- Asking about prospecting, gem cutting or jewelcrafting now says the game data holds none, and offers the guides.
+- Asking at what skill a transmute is learned, which transmutes exist, or which bags a tailor makes now lists them.
+- Asking what Enchanting skill a disenchant takes now offers the guides.
+- Questions like "do hunters ever get plate" or "is a druid limited to leather" now give the class's armor rules.
+- Questions about what a race gets, such as stun resistance, Hardiness or Every Man for Himself, now offer the guides.
+- Questions about what a hunter pet eats, such as "does my crab eat bread", or its skills now offer the guides.
+- Smelting, engineering and weapon recipes now say when a skill level is a rough estimate, not a game value.
+- Asking for bars by name, such as Bronze Bars or Steel Bars, now finds the smelting recipe.
+- Asking what mining smelts, which goggles or bombs an engineer makes, or the ranks of a rogue poison now lists them.
+- A recipe with materials the data cannot name now says some are missing instead of listing a few as all.
+- Asking what is needed to wear or use engineering goggles and devices now says the data holds no such skill.
+- Questions about Goblin or Gnomish engineering items no longer get the specialization answer.
+- Asking how a rogue gets Poisons now offers the guides, since the data holds no level for it.
+- Asking which totems a shaman gets, which forms a druid learns or which demons a warlock summons now lists them by level.
+- Asking for the level of Moonkin Form now says it is a talent, instead of saying the druid has no such spell.
+- Asking which slot an enchant is for, or which enchants a slot has, now lists them from the recipes.
+- Asking which armor kits leatherworking makes, and at what level a kit, quiver or ammo pouch is used, now answers from the data.
+- Asking which profession makes quivers or ammo pouches now lists the recipes and their skills.
+- Questions on what an armor kit adds or whether it stacks now say the data holds no such figure and offer the guides.
+- Asking how many pieces an item set bonus needs now says the data holds no set bonus and offers the guides.
+- Asking for the best in slot or pre-raid gear now says the game data holds no such list, instead of naming picks from memory.
+- Asking what level a potion, elixir or scroll needs, or what it costs, now answers from the item's own listing.
+- Asking how to get to a dungeon, or where "Gnomeregan's" entrance is, now gives the zone you enter it from.
+- Asking what opens a dungeon door, or what a raid needs to get in, now says the data holds no key or attunement.
+- Asking a battleground's level by its short name (AV, AB) or a bracket like 50-59 now says the data holds none.
+- Asking about a PvP rank by its number or its Horde or Alliance title now says the data holds no rank or reward.
+- Asking about a cooked dish such as Hot Wolf Ribs or Tender Wolf Steak no longer gets the riding and mounts answer.
+- Asking how to learn First Aid, Cooking or Fishing in a city now lists where each rank is taught.
+- Asking about a fishing skill level no longer adds a note about zone levels, and Wyvern Sting no longer reads as a flight path question.
+- Asking how to drop a profession specialization, or which professions have one, now says the data holds none.
+- Asking what language a race speaks, or whether Horde and Alliance understand each other, now says the data holds none.
+- Asking how fast a mount is, by name or by riding skill, now says the data holds no mount speed.
+- Asking where a weapon master stands in a city, or who teaches swords, axes or maces, now names the masters.
+- Asking a recipe's colours by the item it makes, such as Copper Bar, now gives its skill-up colours.
+- Asking where a class trains in a city, or whether a city has an inn or a trainer, now names the cities that have one.
+- Asking about a quest's group size, an escort quest, a race's first quest hub or a city's leader now says what the game data lacks.
+- Those answers can now read the guides for a city's services, escorts, starting zones and leaders.
+- Asking which classes can resurrect, or whether a druid has a battle res, now lists each class's spell and the levels it is learned at.
+- Asking how to get back to your body in a dungeon now names the zone its entrance is in, and soulstone, Ankh and releasing inside a dungeon count as death questions.
+- Asking where a world boss such as Azuregos or Lord Kazzak is now says which raid it is listed under and its player count.
+- Asking about summoning stones, summoning friends to a dungeon, breaking gear or sleeping in an inn now gets the right answer and a guide to read.
+- Asking how often a transmute, Mooncloth or the Salt Shaker can be made, in more wordings, now says the game data has no cooldown.
+- Asking whether a profession needs its tool, such as "is a pick required for mining", now names the tool and where to get it.
+- Asking which quest opens a dungeon or raid, or about the Orb of Command, now says the game data lacks it and can read the guides.
+- Level questions for Dire Maul wings, Zul Farrak and Zul Gurub now find the dungeon, and Uldaman no longer gets a zone-level line.
+- Asking about starting or leaving a guild, a guild charter or the guild bank now says what the game data holds and offers a guide to read.
+- Asking about trading with the other faction, buying back a sold item, mail delays or what the bank holds now gets the right answer and a guide to read.
+- Asking how to get a totem, Ghost Wolf, Inferno or a demon now gives the level it is learned at.
+- Asking what a race gets, such as an escape from roots or a stealth ability, now says the game data has no racials.
+- Pet questions about abandoning, renaming, dismissing or reviving a pet, or a boar using Charge, now get the pet line.
+- Asking how many poisons a weapon takes, where to buy poisons or how to pick a chest now says the data lacks it.
+- Questions about moving, recalling or replacing a shaman's totems, or what they cost, now say the data lacks it.
+- The first totem, the first demon and the Poisons quest now get the class quest line, with no quest named from memory.
+- Asking which stances, auras or blessings a class has now lists them by level; what they do points to a guide.
+- Asking about a warlock minion's own spell, a priest talent such as Shadowform, or a mage portal no longer gets a wrong or unrelated line.
+- Asking which slot an item or a cloak, ring, trinket or shield goes in now gets the slot from the item data.
+- Questions about how many players a party or raid takes now list each raid's size, and no longer get a stack size answer.
+- Questions about where a mount works, such as indoors, in a dungeon or in a battleground, now say the data lacks it.
+- Questions about who gets loot, the roll buttons, bound drops and what bind on equip means now carry the loot rules line.
+- Unique and unique-equipped questions can now read a guide page for the answer.
+- Asking about hit cap, defense, crit immunity, resilience or stat priority now says the data has no figure.
+- Asking which weapon skills a class starts with now lists them; a weapon skill cap no longer gets profession ranks.
+- Questions about how long a buff or debuff lasts now say the data lacks it and can read a guide page.
+- Dispel questions now list which class learns each removal spell and at what level.
+- Crowd control questions now list each class's crowd control spells, and no longer get the race and class line.
+- Questions about spell schools, cooldowns and what a spell costs now say the data lacks them.
+- Questions about rage, energy, focus and mana now say which resource each class uses.
+- Asking where you wake after releasing your spirit, or what dying costs, now gets the death notes.
+- Asking where you are bound, how to bind your home, or where an armorer is now gets the right notes.
+- Asking whether a shaman has Astral Recall or Reincarnation now gives the level they learn it.
+- Questions about the gray level, mob colours and kill experience now get the game's colour rules for your level.
+- A quest's experience when you out-level it is now shown by level difference, from full to ten percent.
+- Asking how many kills to the next level, or how close you are to levelling, now says the data lacks kill experience.
+- Asking how much damage armor stops, or what dodge, parry or block does, now says the data lacks it.
+- Asking about glancing blows, crushing blows, crit chance or crit suppression now reads a guide page.
+- Asking which classes can block or parry, or whether dodge can be done while stunned, no longer gets a wrong note.
+- Questions about spell power, healing power, mana regeneration, attack power or haste now say what the game data holds and lack, and point to a guide.
+- Asking a weapon's damage, speed or damage per second now gives the figures from the item's own data.
+- Asking what stats an item has now lists them, including spell power, bonus healing and mana per five seconds.
+- Asking how much mana Spirit gives back no longer gets a cooking answer.
+- Asking about taunts, threat, fall damage, drowning, stealth range, tagged mobs or leashing now says the data lacks it.
+- Asking how far a mob chases or notices you, or who may loot a mob another player hit, now reads a guide page.
+- Asking how long a corpse can be looted no longer gets the death and resurrection note.
+- Asking whether undead can breathe underwater now says the data lacks racial traits.
+- Asking about duels, the PvP flag, sanctuaries or world PvP objectives now says the data lacks it and reads a guide page.
+- Asking how many dungeons you can enter in an hour, what loot quality starts a roll, or what a tabard gives now reads a guide page.
+- Asking whether a warlock can summon someone no longer gets a missing answer.
+- Asking how long a flight, gryphon ride or boat takes now says the data lacks flight times.
+- Asking whether a respec is free, or what it costs to change talents, now says the data lacks the cost.
+- Asking when a vendor restocks limited items now says the data lacks a restock time.
+- Asking which classes can use shields, plate or dual wield no longer adds a note on race and class pairings.
+- Asking about dual wield now says it takes one-handed weapons and the data lacks its hit penalty.
+- Asking about rogue combo points, rage, energy or a druid leaving a form now says the data lacks it and reads a guide page.
+- Asking what a shaman's Flametongue, Frostbrand, Rockbiter or Windfury Weapon does or how long it lasts now reads a guide page.
+- Asking how long a Soulstone lasts or what Drain Soul gives now gets the soul shard answer, not a buff timer.
+- Asking when Onyxia or a dungeon by its short name resets now says the data lacks reset times.
+- Asking how many dungeons you can run per hour now says the data lacks the entry limit.
+- Asking what reputation a raid like Naxxramas needs now says the data lacks entry requirements.
+- Asking which raids take 40 players now lists the raids by size.
+- Asking about a trinket, insignia or mana gem cooldown, or what it shares one with, now reads a guide page.
+- Asking whether two buffs, seals, curses or poisons stack, or how tracking and speed spells work, now reads a guide page.
+- Asking about two bandages in a row, bandaging a friend or a potion cooldown now reads a guide page.
+- Asking what the auction house charges or how long you can list now says the data lacks those rules.
+- Asking how to send COD or how much gold a mail holds now says the data lacks the mail rules.
+- Asking how many items or how much gold a trade holds now says the data lacks the trade limits.
+- Asking how many auctions you can hold no longer adds a stack size line.
+- Asking about a race's perks, where a new character spawns, a language or why gear is red now reads a guide page.
+- Asking what a race speaks, whether the factions understand each other or how high a weapon skill goes now reads a guide page.
+- Asking whether a class can equip a totem now says which class holds a totem, libram or idol.
+- Asking about a shield in the off hand, or when a shaman gets a shield, now lists who carries one.
+- Asking what a held-in-off-hand item is now explains the off hand slot and what a two-hander takes.
+- Asking which slot a fishing pole, mining pick or skinning knife takes now answers from the item.
+- Asking whether arrows fit in a bullet pouch now says what a quiver and an ammo pouch hold.
+- Asking what skill smelts a bar, or what an ore prospects into, now answers from the smelting recipe and not the ore's mining line.
+- Asking about Dark Iron Deposit, an obsidian chunk, a skinning level for "a 50 mob" or the Enchanting skill to disenchant now gets the right line.
+- Asking about a world buff, such as Rallying Cry of the Dragonslayer, Songflower, Spirit of Zandalar or the Dire Maul buffs, now reads a guide page.
+- Asking which dungeon drops a mount no longer brings up the rule on where a mount works.
+- Asking about a rare mount by name, a racial mount's reputation, or the Felsteed and Dreadsteed now gets the mount answer.
+- Resistance questions (how much a fight needs, the cap, potions, auras and totems) now get the rule and a guide page.
+- Asking about a weapon enchant by its short name, such as Crusader or Fiery Weapon, now gets its skill and materials.
+- An enchant the game data has no formula for, such as Mongoose, is now said to be missing instead of guessed.
+- Questions about weightstones, oils, sharpening stones and engraving runes now get their level and price lines.
+- Asking whether a stone or poison works on a weapon no longer brings up Weapon Masters.
+- Asking which enchants take a material, or about enchants for the off hand, now gets the matching formula list.
+- Asking where to learn or buy a bomb, grenade or gadget no longer brings up ore and herb nodes.
+- Asking if a recipe, bag or gadget needs a specialization now says the game data holds none.
+- Armor kit price, "trivial skill" and "worth crafting for skill" questions now get the recipe's numbers.
+- Where-to-buy thread and powder, and which creatures drop cloth or leather, may read a guide page.
+- Thick Leather and other skinned leather are no longer called "not dropped" when a recipe makes them.
+- Asking which creature drops the item a quest needs now says the game data holds no quest objectives, instead of naming a quest giver.
+- Asking who can take a quest, such as whether a gnome or an Alliance player can, now gets the side the quest was seen under.
+- Asking whether a quest reward is a choice or fixed, or about the last quest or length of a chain, now gets the matching line.
+- A quest item many creatures carry is no longer called a random drop: the answer names the creatures and their share of kills.
+- Questions about a quest's giver, turn-in, prerequisite, reward or race limit may now read a guide page for what the data lacks.
+- Gear upgrade answers now say "sold by 3 vendors" once, not the same vendor line three times.
+- A gear drop seen on only a few kills now says how many kills the share comes from.
+- A quest reward is named as a quest reward, not shown as a drop with an unknown chance.
+- Asking where an item drops, when only vendors sell it, now says vendors sell it.
+- Who-drops, where-to-buy, drop odds and quest reward gear questions may now read a guide page.
+- Asking who can interrupt a spell, or what Pummel, Kick or Counterspell does, now lists each class's interrupts and levels.
+- Asking which creatures a crowd control spell works on, such as Shackle Undead or Hibernate, now says the data has no creature types for spells.
+- Asking what gear or stats a tank needs, or how Righteous Fury works, now says the data holds no tank gear list or threat value.
+- Asking what a class brings to a dungeon or raid, or which class tanks best, now says the data holds no ranking.
+- Asking which dungeon drops a set, which class wears it or if it is worth wearing now gets the set's pieces.
+- Asking if a class can use a wand, shield, libram, idol, totem or trinket you name now says who can.
+- An item's tooltip now says when only some classes can use it, such as a paladin-only relic.
+- Asking how many trinkets you can wear now gets the answer, and "what does this item do" may read a guide.
+- Asking what a raid boss drops, such as Ragnaros or Nefarian, now says the data holds no raid loot and checks the guides.
+- Asking which boss drops a tier set token, or who takes it in, now says the data holds no token list and checks the guides.
+- Asking which flasks, potions or food a raid wants now says the data holds no raid consumable list and checks the guides.
+- Asking about a battleground's level or queue, a PvP rank piece, a PvP vendor or an arena now lets the advisor read a guide.
+- A PvP rank piece or set now says which faction can buy it, so a Horde player is not sent for Alliance gear.
+- Asking about arenas, the PvP quartermaster or the Hellfire towers now gets a line saying what the data lacks.
+- Questions about raising a reputation, or what a faction sells at a standing, now check the guides.
+- Asking for the highest or lowest reputation standing, or what comes after one, now gives the standing points.
+- Asking which spec to level in, as a choice between two such as Fury or Arms, now names the guides' spec.
+- Asking what a talent tier written as "tier six" needs now gives the points that tier needs.
+- Asking when a holiday event runs now gives its usual dates, including Christmas, Halloween and Easter names.
+- Asking where a holiday vendor stands no longer treats the event's name as an unknown place.
+- Asking about a ship, sailing or an orb between cities now checks the boat and zeppelin list.
+- Asking what level a class learns Sap or Rip now finds the ability.
+- Questions on how hard a zone is, or who holds a town or whether it is neutral, now check the guides.
+- Asking where a capital's trainers or guild master are, or what services a city has, now checks the guides.
+- Asking where to get or make a profession tool, or what a profession needs to carry, now names the tool.
+- Asking whether a recipe comes from a trainer, a vendor or a drop now checks the guides.
+- Asking whether you can give away, equip or sell an item now reads its binding and level from the data.
+- Asking what an item level means, or how many items fit in a stack, now points to a guide for what the data lacks.
+- Asking which weapon kinds are slow or fast, or what a vendor pays for gray or green items, now gets a clear answer.
+- Asking if a linked item is a shoulder item or a chest piece now gives the slot it is worn in.
+- Asking how to turn a party into a raid, who can invite, or how many assistants a raid has now checks the guides.
+- Loot questions about the lowest quality that gets rolled, the 1 to 100 roll, the roll window and whether greed beats need now check the guides.
+- Crowd control questions about how long a spell lasts, trapping mobs and repeated stuns now name which class learns the spell.
+- Breath and fall questions worded as diving, jumping or swimming "under water" now check the guides.
+- Dual wield questions worded as two weapons or one in each hand now answer, and a question about another class gets that class's level.
+- Asking what a quest's Elite or Group tag means, or whether a quest is solo, now gets a clear answer.
+- Asking at what level a quest can be taken now answers with the quest level, not an item that starts a quest.
+- Asking which quests start or end inside a dungeon now says the data only lists a dungeon's quests.
+- Asking for the best quest XP, or which quests only one class can take, now gets a clear answer.
+- Walking distances and the order of areas in a zone now follow ground you have walked.
+- A zone needs about 300 walked map cells first; until then the old straight-line walks stay.
+- NOW and NEXT walk times now follow the ground you have walked, matching the route shown.
+- Asking where to train wands or unarmed combat now says no weapon trainer teaches them.
+- Asking which city has a weapon trainer no longer says the weapon trainer is missing from the data.
+- Asking when a recipe stops giving skill-ups, in more wordings, now gets the recipe's colour ranges.
+- A mage's Light Feather and a shaman's Shiny Fish Scales and Fish Oil are now kept as spell reagents.
+- A smelting recipe whose data has no yellow or green range now says so instead of giving odd ranges.
+
 ## 0.7.121
 
 - Spell rank and level questions get every rank's level for the class asked about.
