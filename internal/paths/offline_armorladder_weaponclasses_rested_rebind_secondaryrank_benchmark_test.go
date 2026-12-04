@@ -109,7 +109,7 @@ func alRun(t *testing.T, area, title string, cases []alCase) {
 
 func alArmorCases() []alCase {
 	return []alCase{
-		{kind: "prof", q: "Is there an armor level requirement for mail on hunters?", class: "HUNTER", want: []string{alProf, "Armor: leather until level 40, then mail."}, ref: "hunters wear leather until level 40, then mail", src: alArmorSrc, before: true},
+		{kind: "prof", q: "Is there an armor level requirement for mail on hunters?", class: "HUNTER", want: []string{"Armor: leather until level 40, then mail.", alProf}, ref: "hunters wear leather until level 40, then mail", src: alArmorSrc, before: true},
 		{kind: "prof", q: "Do hunters switch to mail at 40?", class: "HUNTER", want: []string{"Armor: leather until level 40, then mail."}, ref: "yes: mail from level 40", src: alArmorSrc, before: true},
 		{kind: "prof", q: "Is level 40 the plate level for warriors?", class: "WARRIOR", want: []string{"Armor: mail until level 40, then plate."}, ref: "yes: warriors learn plate at level 40", src: alArmorSrc, before: true},
 		{kind: "prof", q: "Is plate armor a skill I learn from the class trainer?", class: "PALADIN", want: []string{"- Paladin:", "Armor: mail until level 40, then plate."}, ref: "plate is the paladin's own armor type from level 40", src: alArmorSrc, before: true},
