@@ -568,3 +568,34 @@ func TestProfTrainerOfHowCanILearn(t *testing.T) {
 		}
 	}
 }
+
+func TestLimitFactsQuestTagsLevelsDungeonsAndClasses(t *testing.T) {
+	for _, tc := range []struct{ q, want, not string }{
+		{"what does the Elite tag next to a quest mean?", "Elite and group quests:", "Rare spawns and named elites:"},
+		{"what does the (Group 3) tag on a quest mean?", "Elite and group quests:", "Tagging and loot rights:"},
+		{"at what level can I start the quest Stonetalon Standstill?", "Quest minimum level:", "Quests that start from an item:"},
+		{"why does the quest log say level 30 when I can only accept it at 25?", "Quest minimum level:", ""},
+		{"which dungeon quests start inside the dungeon?", "Dungeon quests:", ""},
+		{"is Deviate Hides a dungeon quest?", "Dungeon quests:", ""},
+		{"what is the best XP quest at level 20?", "Quest XP rewards:", ""},
+		{"which quests can only a rogue do?", "Race, class and faction limits on quests:", ""},
+		{"what item starts a quest in Duskwood?", "Quests that start from an item:", ""},
+	} {
+		got := LimitFacts(tc.q)
+		if !strings.Contains(got, tc.want) || !strings.Contains(got, "Say so") || tc.not != "" && strings.Contains(got, tc.not) {
+			t.Errorf("LimitFacts(%q) = %q, want %q and not %q", tc.q, got, tc.want, tc.not)
+		}
+	}
+}
+
+func TestNamedQuestFactsDungeonQuests(t *testing.T) {
+	ds := store.NewDir("../../testdata/places_snapshot")
+	for _, q := range []string{"which quests start inside Wailing Caverns?", "do I get quests inside Blackfathom Deeps?"} {
+		if got := NamedQuestFacts(ds, q); !strings.Contains(got, "Dungeon quests:") {
+			t.Errorf("NamedQuestFacts(%q) = %q, want the dungeon quest line", q, got)
+		}
+	}
+	if got := NamedQuestFacts(ds, "is Deviate Hides a dungeon quest?"); !strings.Contains(got, "tag dungeon") || !strings.Contains(got, "level 17") {
+		t.Errorf("NamedQuestFacts = %q, want the quest's row with its tag and level", got)
+	}
+}

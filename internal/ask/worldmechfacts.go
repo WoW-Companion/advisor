@@ -49,7 +49,7 @@ var (
 	corpseLootAsk = regexp.MustCompile(`(?i)` + corpseLootPattern)
 
 	// tagNot are the words that make a tag word something else: a name tag, a Battle.net tag or a chat tag.
-	tagNot = regexp.MustCompile(`(?i)\b(?:name ?tags?|battle ?tags?|gamer ?tags?|addon|macro|weakaura|nameplate addon)\b`)
+	tagNot = regexp.MustCompile(`(?i)\(group \d+\) tags?|\b(?:name ?tags?|battle ?tags?|gamer ?tags?|addon|macro|weakaura|nameplate addon|(?:elite|group|dungeon) tags?[^.?!]{0,40}quests?|quests?[^.?!]{0,40}(?:elite|group|dungeon) tags?)\b`)
 
 	// leashAsk is a question about a mob's leash, evading, resetting, chase distance, aggro or link radius, or pulling one mob alone.
 	leashAsk = regexp.MustCompile(`(?i)\bleash\w*\b|\bevad(?:e|es|ed|ing)\b|\bevade bug\b|\bresets?\b[^.?!]{0,30}\b(?:boss|mob|mobs|creature|enemy|encounter|pull)\b|\b(?:boss|mob|mobs|creature|enemy|encounter|pull)\b[^.?!]{0,25}\bresets?\b|` +
