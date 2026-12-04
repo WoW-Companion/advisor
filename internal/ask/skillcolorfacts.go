@@ -23,8 +23,8 @@ var skillColorAsk = regexp.MustCompile(`(?i)\b(?:turn|turns|turned|turning|go|go
 	`\b(?:stops?|stopped|no longer|quits?)\b.{0,20}\b(?:giv\w+|grant\w*|earn\w*|gett\w+|gain\w*|receiv\w*)\b.{0,15}\b(?:skill|skill-?ups?|points?)\b|\bguaranteed\b.{0,20}\bskill|` +
 	`\bno more\b.{0,15}\b(?:skill|skill-?ups?|points?)\b|\b(?:until|till|up to|to) what (?:skill|skill level)\b.{0,40}\b(?:craft\w*|make|making|smelt\w*|cook\w*|brew\w*|use|using|keep|level\w*)\b|` + skillColorMore)
 
-// skillColorMore are the other ways to ask when a recipe stops raising skill: it "stops counting" or "stops being worth crafting", and "how high can I keep making" it.
-const skillColorMore = `\b(?:stops?|stopped|quits?)\b.{0,25}\b(?:counting|counts?|working|being (?:a )?(?:skill-?ups?|useful|worth)|worth (?:making|crafting|cooking|smelting|brewing|doing))\b|` +
+// skillColorMore are the other ways to ask when a recipe stops raising skill, or for the skill range of a recipe: it "stops counting" or "stops being worth crafting", and "how high can I keep making" it.
+const skillColorMore = `\bskill ranges?\b|\b(?:stops?|stopped|quits?)\b.{0,25}\b(?:counting|counts?|working|being (?:a )?(?:skill-?ups?|useful|worth)|worth (?:making|crafting|cooking|smelting|brewing|doing))\b|` +
 	`\bhow (?:high|far|long)\b.{0,40}\b(?:keep|continue|carry on)\b.{0,20}\b(?:making|crafting|cooking|smelting|brewing|doing)\b`
 
 // skillGiveAsk is a question whether a craft still gives skill, put with a skill number ("does making Rough Bronze Leggings at skill 140 give skill", "is Smelt Tin still worth making at skill 70"): a colour question

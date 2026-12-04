@@ -80,6 +80,9 @@ func spellRankAfter(text, name string) int {
 // spellTopRank is a question for the highest rank: "the max rank", "the highest rank", "the last rank".
 var spellTopRank = regexp.MustCompile(`(?i)\b(?:highest|max(?:imum)?|top|last|final|best)\b.{0,20}\branks?\b|\branks?\b.{0,12}\b(?:max|maximum|highest|cap)\b`)
 
+// classTrainerWord makes a trainer question one about the class trainer ("the class trainer", "my class").
+var classTrainerWord = regexp.MustCompile(`(?i)\bclass\b`)
+
 // trainerLevelsAsk is a question for the levels at which a class has something new to learn at its trainer: "what levels does a rogue learn new abilities", "which levels do I visit
 // the class trainer".
 var trainerLevelsAsk = regexp.MustCompile(`(?i)\b(?:levels|lvls)\b.{0,60}\b(?:new (?:spells?|abilit\w+|ranks?|skills?)|(?:spells?|abilit\w+|ranks?)\b.{0,30}\btrainers?|(?:class )?trainers?)\b|\b(?:new (?:spells?|abilit\w+|ranks?)|trainers?)\b.{0,40}\b(?:levels|lvls)\b|` +
@@ -115,14 +118,28 @@ func normSpell(s string) string {
 }
 
 // minionName is a warlock minion as a player names the spell that summons it: "summon a Felhunter", "get a Succubus", "the Voidwalker".
-var minionName = regexp.MustCompile(`(?i)\b(?:summon(?:ing)? (?:a |an |the |my )?)?(imp|voidwalker|succubus|felhunter)\b`)
+var minionName = regexp.MustCompile(`(?i)\b(?:summon(?:ing)? (?:a |an |the |my )?)?(imp|voidwalker|succubus|incubus|felhunter)\b`)
 
-// minionSpell puts a minion named in a question as the spell that summons it ("summon a felhunter" and "get a felhunter" both read as "summon felhunter"), so the level of the spell is found.
-// The incubus and the felguard have no summon spell in the data and are left as they are.
+// bigMinionName is the Infernal and the Doomguard, which a warlock does not get from a "Summon" spell: Inferno summons the Infernal and Ritual of Doom the Doomguard. An Infernal Stone is the reagent of
+// Inferno and no minion, so it is left as it is.
+var bigMinionName = regexp.MustCompile(`(?i)\b(?:summon(?:ing)? (?:a |an |the |my )?)?(infernals?|doomguards?)\b(\s+stones?\b)?`)
+
+// bigMinionSpell is the spell that summons each of them.
+var bigMinionSpell = map[string]string{"infernal": "Inferno", "doomguard": "Ritual of Doom"}
+
+// minionSpell puts a minion named in a question as the spell that summons it ("summon a felhunter" and "get a felhunter" both read as "summon felhunter"; "an infernal" as Inferno and "a doomguard" as
+// Ritual of Doom), so the level of the spell is found. The felguard has no summon spell in the data and is left as it is.
 func minionSpell(text string) string {
 	if minionPetSpell.MatchString(text) {
 		return text // "my Imp's Firebolt" asks about the minion's own spell, not Summon Imp
 	}
+	text = bigMinionName.ReplaceAllStringFunc(text, func(m string) string {
+		sub := bigMinionName.FindStringSubmatch(m)
+		if sub[2] != "" {
+			return m
+		}
+		return bigMinionSpell[strings.TrimSuffix(strings.ToLower(sub[1]), "s")]
+	})
 	return minionName.ReplaceAllString(text, "summon $1")
 }
 
@@ -308,6 +325,9 @@ func SpellFacts(c character.Character, ds store.DataStore, text string) string {
 	}
 	// A class quest that teaches a spell ("how do I get Tame Beast") is a question about when the class has the spell too.
 	levelsAsk, spellAsk := trainerLevelsAsk.MatchString(text), spellLevelAsk.MatchString(text) || classQuestAsk.MatchString(text)
+	if levelsAsk && !classTrainerWord.MatchString(text) && len(professionsNamed(" "+spokenForm(text)+" ")) > 0 {
+		levelsAsk = false // "when should I go back to the cooking trainer" asks about a profession trainer, whose ranks are the profession rank facts, not the class trainer's levels
+	}
 	lv := askedLevel(text)
 	family := spellFamilyNamed(text)
 	haveAsk := spellHaveAsk.MatchString(text)
@@ -410,16 +430,17 @@ func untrainedLine(class string, u levelup.Untrained) string {
 type spellFamily struct {
 	class  string
 	ask    *regexp.Regexp
-	suffix string // a member's name ends with it (lower case)
-	prefix string // or begins with it
-	also   string // or begins with this one (the greater blessings)
+	suffix string            // a member's name ends with it (lower case)
+	prefix string            // or begins with it
+	also   string            // or begins with this one (the greater blessings)
+	extra  map[string]string // or is one of these (lower case name: what it is), a spell of the group that has no common name
 	label  string
 }
 
 var spellFamilies = []spellFamily{
 	{class: "shaman", ask: regexp.MustCompile(`(?i)\btotems?\b`), suffix: " totem", label: "totems"},
 	{class: "druid", ask: regexp.MustCompile(`(?i)\b(?:forms?|shapeshift\w*)\b`), suffix: " form", label: "forms"},
-	{class: "warlock", ask: regexp.MustCompile(`(?i)\b(?:summons?|summoning|demons?|minions?|pets?)\b`), prefix: "summon ", label: "summon spells"},
+	{class: "warlock", ask: regexp.MustCompile(`(?i)\b(?:summons?|summoning|demons?|minions?|pets?)\b`), prefix: "summon ", extra: map[string]string{"inferno": "summons the Infernal", "ritual of doom": "summons the Doomguard"}, label: "summon spells"},
 	{class: "warrior", ask: regexp.MustCompile(`(?i)\bstances?\b`), suffix: " stance", label: "stances"},
 	{class: "paladin", ask: regexp.MustCompile(`(?i)\bauras?\b`), suffix: " aura", label: "auras"},
 	{class: "paladin", ask: regexp.MustCompile(`(?i)\bblessings?\b`), prefix: "blessing of ", also: "greater blessing of ", label: "blessings"},
@@ -449,7 +470,8 @@ func spellFamilyNamed(text string) bool {
 
 func (f spellFamily) has(name string) bool {
 	n := strings.ToLower(strings.TrimSpace(name))
-	return f.suffix != "" && strings.HasSuffix(n, f.suffix) || f.prefix != "" && strings.HasPrefix(n, f.prefix) || f.also != "" && strings.HasPrefix(n, f.also)
+	_, listed := f.extra[n]
+	return f.suffix != "" && strings.HasSuffix(n, f.suffix) || f.prefix != "" && strings.HasPrefix(n, f.prefix) || f.also != "" && strings.HasPrefix(n, f.also) || listed
 }
 
 // spellFamilyLines is the lines for a question that asks for a class's group of spells by the word for it and no spell by name: every member of the group with the level of its first rank the trainer
@@ -483,6 +505,9 @@ func spellFamilyLines(c character.Character, ds store.DataStore, text string, cl
 			// the ranks are the trainer's: a talent's Rank 1, bought with a point, is already left out
 			first, ranks := a.Ranks[0], a.Ranks
 			s := fmt.Sprintf("%s level %d", a.Name, first.Level)
+			if what := f.extra[strings.ToLower(a.Name)]; what != "" {
+				s += " (" + what + ")"
+			}
 			if last := ranks[len(ranks)-1]; last.Rank > 1 && last.Level > first.Level {
 				s += fmt.Sprintf(" (%d ranks, the highest at %d)", len(ranks), last.Level)
 			}

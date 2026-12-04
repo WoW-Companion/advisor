@@ -24,11 +24,14 @@ func AmmoBagFacts(ds store.DataStore, text string) string {
 	}
 	var quivers, limited int
 	classBags := map[string]bool{}
+	held := map[int64][]quiverRow{} // the quivers (subclass 2) and ammo pouches (subclass 3) the data lists
 	for _, r := range rows {
 		cl, _ := r["class_id"].(int64)
 		switch {
 		case cl == 11:
 			quivers++
+			sub, _ := r["subclass_id"].(int64)
+			held[sub] = append(held[sub], quiverRow{str(r["name"]), numOf(r["required_level"]), numOf(r["buy_price"])})
 			if gear.ClassRestricted(r) {
 				limited++
 			}
@@ -40,8 +43,9 @@ func AmmoBagFacts(ds store.DataStore, text string) string {
 	var b strings.Builder
 	b.WriteString("Quivers, ammo pouches and class bags: ")
 	if quivers > 0 {
-		fmt.Fprintf(&b, "a quiver (container subclass 2) holds arrows and an ammo pouch (subclass 3) holds bullets; %d of the %d quivers and pouches in the data carry a class limit, so none is for one class, and only a hunter, rogue or warrior fires ammo (a bow or crossbow takes arrows, a gun bullets, a thrown weapon neither), so for any other class one has no use. A row's required level (the Heavy Quiver needs 30) is the level to carry it. ", limited, quivers)
+		fmt.Fprintf(&b, "a quiver (container subclass 2) holds arrows and an ammo pouch (subclass 3) holds bullets; %d of the %d quivers and pouches in the data carry a class limit, so none is for one class, and only a hunter, rogue or warrior fires ammo (a bow or crossbow takes arrows, a gun bullets, a thrown weapon neither), so for any other class one has no use. A row's required level is the level to carry it. ", limited, quivers)
 	}
+	b.WriteString(quiverList(held))
 	if len(classBags) > 0 {
 		var names []string
 		for n := range classBags {
@@ -98,4 +102,34 @@ func specialBagKinds(rows []store.Row) string {
 		out += "It lists no " + strings.Join(missing, " and no ") + ". "
 	}
 	return out
+}
+
+// quiverRow is a quiver or an ammo pouch of the data: its name, the level it needs and the price a vendor asks.
+type quiverRow struct {
+	name       string
+	level, buy int64
+}
+
+// quiverList names the quivers and the ammo pouches the data lists, lowest level first, each with the level it needs and its buy price, so a question for the one to carry at a level is answered from the rows.
+func quiverList(held map[int64][]quiverRow) string {
+	var out string
+	for _, k := range []struct {
+		sub  int64
+		name string
+	}{{2, "Quivers (arrows)"}, {3, "Ammo pouches (bullets)"}} {
+		rows := held[k.sub]
+		if len(rows) == 0 {
+			continue
+		}
+		sort.SliceStable(rows, func(i, j int) bool { return rows[i].level < rows[j].level })
+		var parts []string
+		for _, r := range rows {
+			parts = append(parts, fmt.Sprintf("%s (needs level %d, buy price %s)", r.name, r.level, moneyOrNone(r.buy)))
+		}
+		out += k.name + " the data lists: " + strings.Join(parts, "; ") + ". "
+	}
+	if out == "" {
+		return ""
+	}
+	return out + "A character can carry any of them from the level it needs; the data holds no slot count, so say it cannot tell which of two that need the same level holds more. "
 }

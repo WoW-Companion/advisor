@@ -38,6 +38,8 @@ var (
 	recipeAsk = regexp.MustCompile(`(?i)\b(skill|skills|learn|learned|learning|train|trained|training|need|needs|require|requires|required|unlock|rank|when|level|make|makes|making|craft|crafts|crafting|cook|cooks|cooking|high|yet)\b`)
 	// aidSourceAsk is the wider wording of where a First Aid recipe comes from: who teaches it, whether a trainer or a book, where to buy the manual. It counts only for a First Aid recipe the question names.
 	aidSourceAsk = regexp.MustCompile(`(?i)\b(?:teach\w*|taught|trainers?|books?|manuals?|buy|bought|purchase\w*|sold|sells?|get|source|vendors?|where|who|recipes?)\b`)
+	// recipeWhoAsk is the wording of a question for who teaches a recipe, where it is sold or whether a trainer or a book has it, for a recipe of any profession: "where do I buy the recipe for Spider Sausage".
+	recipeWhoAsk = regexp.MustCompile(`(?i)\b(?:where|who|buy|bought|purchase\w*|sold|sells?|vendors?|trainers?|teach\w*|taught|books?|source)\b`)
 	// bandageSkillAsk is a question for the bandage to make at a First Aid skill, with no bandage named: "which bandage should I make at first aid 150".
 	bandageSkillAsk = regexp.MustCompile(`(?i)\b(?:which|what)\b[^.?!]{0,20}\bbandages?\b[^.?!]{0,40}\b(?:make|making|craft|crafting|learn|learning|train|use|using|get|next|best)\b|\bbandages?\b[^.?!]{0,40}\b(?:at|with|for|by)\s+(?:first aid\s+)?(?:skill\s+)?(?:level\s+)?\d{1,3}\b|\b(?:highest|best|top|next|latest)\b[^.?!]{0,15}\bbandages?\b`)
 	bandageSkillNum = regexp.MustCompile(`(?i)\b(?:first aid(?: skill)?(?: level)?(?: of| at| is| =|:)? (\d{1,3})|(\d{1,3}) first aid|skill(?: level)?(?: of| at| is| =|:)? (\d{1,3})|(?:at|with|by) (\d{1,3}))\b`)
@@ -973,10 +975,10 @@ func RecipeSkillFacts(ds store.DataStore, text string) string {
 			}
 		}
 	}
-	if !asked { // only the wider source wording: it is a First Aid recipe's question, no dish's
+	if !asked { // only the wider source wording: it is a First Aid recipe's question, and a dish's or poison's only when it asks who teaches or sells the recipe
 		var aid []hit
 		for _, h := range hits {
-			if h.prof == "First Aid" {
+			if h.prof == "First Aid" || recipeWhoAsk.MatchString(text) {
 				aid = append(aid, h)
 			}
 		}
@@ -1007,8 +1009,8 @@ func RecipeSkillFacts(ds store.DataStore, text string) string {
 			rank = "" // Poisons is a rogue class skill with no Journeyman or Expert rank
 		}
 		where := ""
-		if h.prof == "First Aid" && source {
-			where = recipeWhere(res.Text)
+		if source {
+			where = recipeWhere(res.Text) // who teaches or sells the recipe, or that a recipe item does and the data names no place
 		}
 		lines = append(lines, fmt.Sprintf("- %s (%s): %s", h.name, h.prof, strings.Join(strings.Fields(where+" "+res.Gate.Line+" "+rank+" "+learn.MakesLine(res)), " ")))
 	}
