@@ -474,7 +474,7 @@ const armorKitFact = "Armor kits: the game data holds each kit as an item (its r
 	"Say so; give no armor amount, slot rule or best kit from memory, and compare kits only by the level and skill the rows hold."
 
 // worldBossAsk is a question about a world boss: the six Classic open-world bosses by name, the Dragons of Nightmare, or the words world boss.
-var worldBossAsk = regexp.MustCompile(`(?i)\bworld[- ]bosses\b|\bworld[- ]boss\b|\b(?:azuregos|kazzak|emeriss|lethon|taerar|ysondre|dragons? of (?:the )?nightmare|emerald dragons?)\b`)
+var worldBossAsk = regexp.MustCompile(`(?i)\bworld[- ]bosses\b|\bworld[- ]boss\b|\b(?:azuregos|kazzak|emeriss|lethon|taerar|ysondre|dragons? of (?:the )?nightmare|emerald dragons?)\b|\b(?:green|nightmare|emerald) dragons\b|\bfour dragons\b`)
 
 // rankPieceAsk is a PvP rank piece named by its rank ("Warlord's Plate Headpiece", "Champion's Chain Helm", "Marshal's Plate Helm"), an insignia of a faction or a PvP trinket, weapon or armor.
 // A rank's own word beside an ordinary noun ("a champion's weapon") is no rank piece: the rank name must be possessive and followed by an armor type or a rank-gear slot.
@@ -528,6 +528,19 @@ var raceWordRE = regexp.MustCompile(`(?i)\b(?:races?|tauren|taurens|orcs?|trolls
 
 // raceClassAccessFact says the data holds no race, race-class or city-access row.
 const raceClassAccessFact = "Race, class and faction access: the game data holds no race table, no race and class combination (which races may play which class), and no rule on which faction may enter a city or use its services or on which faction a town belongs to. Say so; state no race and class pairing, no city or town access rule and no faction of a town from memory. What the advisor knows is the race, class and faction the capture reports for the character, and the side a quest was reported under (quests_observed)."
+
+// capitalAsk is a question which city is a race's or a side's capital, which the capitals are or how many there are, or whether a named city is a capital. A capital asked for its trainers, banks, inn, portals or a way
+// to it is the capital city services line's or the travel lines' question (capitalNot).
+var (
+	capitalAsk = regexp.MustCompile(`(?i)\b(?:which|what|name|list)\b[^.?!]{0,30}\b(?:capitals?|capital cit(?:y|ies)|main cit(?:y|ies)|home cit(?:y|ies)|(?:main|home|major) (?:horde|alliance) cit(?:y|ies))\b|` +
+		`\bhow many\b[^.?!]{0,25}\bcapitals?\b|\b(?:is|are)\b[^.?!]{0,40}\b(?:a|an|the)\b[^.?!]{0,20}\bcapitals?\b|\b(?:horde|alliance) capitals?\b|\bcapitals? (?:of|for) (?:the )?(?:horde|alliance|` + raceNames + `)\b|` +
+		`\b(?:which|what) cit(?:y|ies)\b[^.?!]{0,30}\b(?:belong\w*|home|capital)\b|\b(?:main|home|major) (?:horde|alliance) cit(?:y|ies)\b`)
+	capitalNot = regexp.MustCompile(`(?i)\b(?:trainers?|banks?|bankers?|auction\w*|mail ?box|inns?|innkeepers?|portals?|teleport\w*|flight|fly|zeppelins?|boats?|hearth\w*|route|travel|get to|reach|closest|nearest|near|services?|vendors?|sells?|quartermasters?)\b`)
+)
+
+// capitalFact says the data holds no faction or race link for a city.
+const capitalFact = "Faction capitals: the game data holds no faction, race or home city for any city: ui_maps names a city's map and its continent only, and no row says which race or side a capital serves, how many capitals a side has or which city a race belongs to. " +
+	"Say so; name no race's or side's capital, no count of capitals and no continent of one from memory; only a guide page that was read may."
 
 // raceNames are the playable races of a Classic game, as a player writes them.
 const raceNames = `(?:humans?|orcs?|dwarf|dwarves|dwarven|gnomes?|trolls?|tauren|taurens|undead|forsaken|night ?elf|night ?elves)`
@@ -696,6 +709,7 @@ var limitTopics = []struct {
 	{transportSideAsk,
 		"Boats and zeppelins: the game data holds no boat, zeppelin, tram or airship row: no list of ports, no list of which ports a route joins and no faction that may ride one. Say so; name no port, route or faction from memory. What the advisor has is its own short hand-written list that words the route steps of a plan (the Horde zeppelins, the Alliance boats and the Ratchet to Booty Bay boat both sides share); the route step a plan shows is the answer to a route question."},
 	{raceClassAccessAsk, raceClassAccessFact},
+	{capitalAsk, capitalFact},
 	{recipeSideAsk, recipeSideFact},
 	{ridingAsk, ridingFact},
 	{flightPathAsk,
@@ -1111,7 +1125,7 @@ var (
 	encounterAsk = regexp.MustCompile(`(?i)` + bossWord + `.{0,80}\b(abilit(?:y|ies)|phases?|enrages?|mechanics?|strateg(?:y|ies)|tactics?|interrupt\w*|spells?|casts?|resist\w*|immune|immunit\w*|hit points|health|hp|stun\w*|fear\w*|debuffs?|adds)\b|\b(abilit(?:y|ies)|phases?|enrages?|mechanics?|strateg(?:y|ies)|tactics?|interrupt\w*|spells?|casts?|resist\w*|immune|hit points|health|hp)\b.{0,80}` + bossWord + `|\bhow (?:do|can|should|would|to)\b.{0,12}\b(?:beat|kill|defeat|handle|survive|fight|solo|tank|pull)\b.{0,50}` + bossWord)
 
 	// lockoutAsk is a question about a raid's or dungeon's lockout, reset or the limit on entering instances.
-	lockoutAsk = regexp.MustCompile(`(?i)\blockouts?\b|\block(?:ed)? out\b|\braid ids?\b|\bsaved (?:to|raids?|instances?|dungeons?)\b|\binstances?\b.{0,30}\b(?:per|an|each|every) hour\b|\b(?:per|an|each|every) hour\b.{0,30}\binstances?\b|\b(?:raids?|instances?|dungeons?|` + instanceNames + `)\b.{0,40}\bresets?\b|\bresets?\b.{0,40}\b(?:raids?|instances?|dungeons?|` + instanceNames + `)\b|\b(?:once|twice|\d+ times|(?:two|three|four) times)\b[^.?!]{0,12}\b(?:a|per|each|every|in a) (?:week|days?|3 days|three days)\b[^.?!]{0,40}\b(?:raids?|instances?|dungeons?|` + instanceNames + `)\b|\b(?:raids?|instances?|dungeons?|` + instanceNames + `)\b[^.?!]{0,40}\b(?:once|twice|\d+ times|(?:two|three|four) times)\b[^.?!]{0,12}\b(?:a|per|each|every|in a) (?:week|days?|3 days|three days)\b|\b(?:weekly|3[- ]day|three[- ]day|5[- ]day|five[- ]day|7[- ]day|seven[- ]day) (?:raids?|resets?|lockouts?|saves?)\b|\b(?:saves?|saved)\b[^.?!]{0,30}\b(?:expires?|expired|expiring|runs? out|ends?|resets?|lasts?|runs? for)\b|\b(?:expires?|expiry|expiration)\b[^.?!]{0,30}\b(?:saves?|saved|raid ids?|lockouts?)\b|\bhow often\b[^.?!]{0,30}\b(?:run|do|clear|raid|enter|farm)\b[^.?!]{0,30}\b(?:raids?|instances?|dungeons?|` + instanceNames + `)\b|\b(?:raids?|instances?|dungeons?|` + instanceNames + `)\b[^.?!]{0,40}\bevery (?:\d+|three|five|seven) days?\b|\bevery (?:\d+|three|five|seven) days?\b[^.?!]{0,40}\b(?:raids?|instances?|dungeons?|` + instanceNames + `)\b|` + instanceHourAsk)
+	lockoutAsk = regexp.MustCompile(`(?i)\blockouts?\b|\block(?:ed)? out\b|\braid ids?\b|\bsaved (?:to|raids?|instances?|dungeons?)\b|\binstances?\b.{0,30}\b(?:per|an|each|every) hour\b|\b(?:per|an|each|every) hour\b.{0,30}\binstances?\b|\b(?:raids?|instances?|dungeons?|` + instanceNames + `)\b.{0,40}\bresets?\b|\bresets?\b.{0,40}\b(?:raids?|instances?|dungeons?|` + instanceNames + `)\b|\b(?:once|twice|\d+ times|(?:two|three|four) times)\b[^.?!]{0,12}\b(?:a|per|each|every|in a) (?:week|days?|3 days|three days)\b[^.?!]{0,40}\b(?:raids?|instances?|dungeons?|` + instanceNames + `)\b|\b(?:raids?|instances?|dungeons?|` + instanceNames + `)\b[^.?!]{0,40}\b(?:once|twice|\d+ times|(?:two|three|four) times)\b[^.?!]{0,12}\b(?:a|per|each|every|in a) (?:week|days?|3 days|three days)\b|\b(?:weekly|3[- ]day|three[- ]day|5[- ]day|five[- ]day|7[- ]day|seven[- ]day) (?:raids?|resets?|lockouts?|saves?)\b|\b(?:saves?|saved)\b[^.?!]{0,30}\b(?:expires?|expired|expiring|runs? out|ends?|resets?|lasts?|runs? for)\b|\b(?:expires?|expiry|expiration)\b[^.?!]{0,30}\b(?:saves?|saved|raid ids?|lockouts?)\b|\b(?:raids?|instances?|dungeons?|` + instanceNames + `)\b[^.?!]{0,40}\b(?:stay|stays|stayed|remain|remains|remained)\b[^.?!]{0,6}\b(?:locked|saved)\b|\bhow (?:long|many days)\b[^.?!]{0,30}\b(?:locked|saved)\b[^.?!]{0,20}\b(?:after|for)\b|\bhow often\b[^.?!]{0,30}\b(?:run|do|clear|raid|enter|farm)\b[^.?!]{0,30}\b(?:raids?|instances?|dungeons?|` + instanceNames + `)\b|\b(?:raids?|instances?|dungeons?|` + instanceNames + `)\b[^.?!]{0,40}\bevery (?:\d+|three|five|seven) days?\b|\bevery (?:\d+|three|five|seven) days?\b[^.?!]{0,40}\b(?:raids?|instances?|dungeons?|` + instanceNames + `)\b|` + instanceHourAsk)
 
 	// difficultyAsk is a question about a dungeon's or raid's difficulty or mode.
 	difficultyAsk = regexp.MustCompile(`(?i)\bheroics?\b|\bmythics?\b|\bhard ?modes?\b|\bnormal (?:mode|difficulty)\b|\bdifficulty (?:levels?|settings?|ratings?)\b|\b(?:dungeons?|raids?|instances?|boss(?:es)?|` + instanceNames + `|` + bossNames + `)\b.{0,40}\b(?:difficult\w*|how hard|too hard|hard enough|how easy|easy enough)\b|\b(?:difficult\w*|how hard|too hard|hard enough|how easy|easy enough)\b.{0,40}\b(?:dungeons?|raids?|instances?|boss(?:es)?|` + instanceNames + `|` + bossNames + `)\b|` + gearLevelPat)
@@ -1312,6 +1326,9 @@ func LimitFacts(text string) string {
 		}
 		if tp.about == bossOrderAsk && wingClip.MatchString(text) {
 			continue // a hunter's Wing Clip is a spell, no wing of a dungeon
+		}
+		if tp.about == capitalAsk && capitalNot.MatchString(text) {
+			continue // a capital's trainers, banks or inn, and the way to one, are other lines' questions
 		}
 		if tp.about == languageAsk && languageNot.MatchString(text) {
 			continue // the client's language, a translation or a programming language is no language of the game

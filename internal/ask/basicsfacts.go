@@ -7,7 +7,7 @@ import "regexp"
 
 // racialMore is a race asked for its perks, advantages or benefits, which race breaks a stun or resists a school, which race to pick for a class, and whether being of a race helps against a fear, a poison or a school.
 const racialMore = `\b(?:perks?|advantages?|benefits?|passives?|traits?)\b[^.?!]{0,30}\b` + raceNames + `\b|\b` + raceNames + `\b[^.?!]{0,30}\b(?:advantages?|benefits?|traits?)\b` +
-	`|\b(?:which|what)\b[^.?!]{0,10}\braces?\b[^.?!]{0,40}\b(?:resist\w*|stuns?|fears?|roots?|skill|swords?|axes?|maces?|guns?|bows?|break\w*|bonus\w*|passives?|extra|immun\w+)\b` +
+	`|\b(?:which|what)\b[^.?!]{0,10}\braces?\b[^.?!]{0,40}\b(?:resist\w*|stuns?|fears?|roots?|skill|swords?|axes?|maces?|guns?|bows?|break\w*|bonus\w*|passives?|extra|immun\w+|breath\w*|swim\w*|under ?water|stealth\w*|regenerat\w*)\b` +
 	`|\b(?:pick|choose|play|roll|go|be)\b[^.?!]{0,12}\b` + raceNames + `\b[^.?!]{0,25}\b(?:or|vs\.?|versus|over)\b[^.?!]{0,12}\b` + raceNames + `\b[^.?!]{0,25}\bfor (?:a |an |my |the )?(?:warriors?|paladins?|hunters?|rogues?|priests?|shamans?|mages?|warlocks?|druids?)\b` +
 	`|\b` + raceNames + `\b[^.?!]{0,30}\b(?:help|helps|helpful|immune|immunity|resist\w*|protect\w*|against|break\w*|frees?|cures?)\b[^.?!]{0,25}\b(?:fears?|charm\w*|sleep|stuns?|roots?|poisons?|diseases?|snares?|slows?|silence\w*|frost|fire|nature|shadow|arcane|magic)\b`
 

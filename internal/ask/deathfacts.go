@@ -237,4 +237,4 @@ func WorldBossFacts(ds store.DataStore, text string) string {
 	return "World boss rows the data holds: " + strings.Join(lines, "; ") + ". Give these as the raid each boss is listed under and its cap; the data names no zone for any of them, so name the zone only from a guide page that was read."
 }
 
-var dragonsWord = regexp.MustCompile(`(?i)\bdragons? of (?:the )?nightmare\b|\bemerald dragons?\b`)
+var dragonsWord = regexp.MustCompile(`(?i)\bdragons? of (?:the )?nightmare\b|\bemerald dragons?\b|\b(?:green|nightmare) dragons\b|\bfour dragons\b`)
