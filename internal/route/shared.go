@@ -255,6 +255,7 @@ func shapeSharedPlan(p *Plan, c character.Character, src source, opt Options, in
 	addBagForecast(p, c, src, opt)
 	p.Total = len(p.Steps)
 	linkSteps(p.Steps)
+	p.walk = newWalker(opt.Trails, opt.Geo)
 	buildAreas(p)
 	buildZoneAreas(p)
 	p.Flights = flightList(c, src, p, in.cur)

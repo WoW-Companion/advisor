@@ -3,7 +3,8 @@
 //
 // The time model is deliberately simple and every number is a constant below:
 //
-//   - Travel: the straight-line distance between stops in map percent, times MapYards/100 yards
+//   - Travel: the distance between stops in map percent (the straight line, or the walk over the player's
+//     saved trail cells when the zone has enough of them), times MapYards/100 yards
 //     per percent, times PathFactor (roads and hills), at WalkSpeed yards a second (MountSpeed from
 //     MountLevel).
 //   - Each pick-up or turn-in costs TalkSecs.
@@ -164,12 +165,14 @@ func StopSecs(s route.Stop) float64 {
 	return 0
 }
 
-// WalkSecs is the time to go from a to b: zero across maps (a stop on another map is not planned).
+// WalkSecs is the time to go from a to b: zero across maps (a stop on another map is not planned). Inside a
+// zone the distance is the plan's own (over the cells the player has walked when the save has enough of
+// them, else the straight line), so these times match the plan's area order and leg yards.
 func (in In) WalkSecs(a, b route.Point) float64 {
 	if a.Map != b.Map {
 		return 0
 	}
-	return math.Hypot(a.X-b.X, a.Y-b.Y) * MapYards / 100 * PathFactor / in.speed()
+	return in.Route.WalkPct(a.Map, a.X, a.Y, b.X, b.Y) * MapYards / 100 * PathFactor / in.speed()
 }
 
 func at(s route.Stop) route.Point { return route.Point{Map: s.Map, X: s.X, Y: s.Y} }

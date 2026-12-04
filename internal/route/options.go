@@ -19,6 +19,7 @@ func OptionsFor(addonSV string, ds store.DataStore) Options {
 	if addonSV != "" {
 		if raw, err := os.ReadFile(addonSV); err == nil {
 			opt.Events = unlock.ParseEvents(string(raw))
+			opt.Trails = ParseTrails(string(raw))
 			if st.Merge(unlock.Learn(opt.Events)) {
 				_ = st.Save()
 			}
