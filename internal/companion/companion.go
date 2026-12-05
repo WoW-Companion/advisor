@@ -982,8 +982,9 @@ func (s *Server) writeDigest() {
 // of stderr in wowc-advisor.log) does not mistake one for the reason the advisor stopped.
 const LogPrefix = "[wowc] "
 
-// logDigest writes the one log line of a rebuild: the capture time it used, how long it took and the
-// files it wrote, so "the plan did not update" can be checked against the log. It writes only for the
+// logDigest writes the one log line of a rebuild: the capture time it used, how long it took, the
+// files it wrote and each phase's time (each character's plan apart), so "the plan did not update" and
+// "the plan was slow" can be checked against the log. It writes only for the
 // desktop app (or into cfg.Log), to stderr, and never logs content.
 func (s *Server) logDigest(out server.DigestOutput, took time.Duration, err error) {
 	logf := s.cfg.Log
@@ -1003,13 +1004,18 @@ func (s *Server) logDigest(out server.DigestOutput, took time.Duration, err erro
 		capture = time.Unix(out.CapturedAt, 0).Format(time.RFC3339)
 	}
 	if len(out.Wrote) > 0 {
-		names := make([]string, len(out.Wrote))
-		for i, p := range out.Wrote {
-			names[i] = filepath.Base(p)
+		var names []string
+		for _, p := range out.Wrote {
+			n := filepath.Base(p)
+			if i := slices.Index(names, n); i >= 0 {
+				names[i] = n + " twice" // Plan.lua with the primary's plan, then with the others'
+				continue
+			}
+			names = append(names, n)
 		}
 		wrote = strings.Join(names, ", ")
 	}
-	logf(fmt.Sprintf("%s%s rebuild used capture %s, took %s, wrote %s", LogPrefix, at, capture, took.Round(time.Millisecond), wrote))
+	logf(fmt.Sprintf("%s%s rebuild used capture %s, took %s, wrote %s; %s", LogPrefix, at, capture, took.Round(time.Millisecond), wrote, server.FormatPhases(out)))
 }
 
 // autoDigest is the settings switch: {"on": true|false}.
