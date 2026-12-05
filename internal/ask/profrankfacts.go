@@ -23,6 +23,10 @@ var rankWord = regexp.MustCompile(`\b(apprentice|journeyman|expert|artisan|maste
 // rankGeneral is a question about the ranks or tiers of a profession as a whole.
 var rankGeneral = regexp.MustCompile(`\b(?:ranks?|tiers?|upgrad\w+|skill (?:levels?|caps?|limits?|ceilings?|brackets?|thresholds?)|how high|(?:highest|max(?:imum)?) (?:skill|level|rank)|cap(?:ped)? (?:at|is|of))\b`)
 
+// rankLearnLevel is a question for the character level that learning a profession asks, or for when to go back to its trainer, with no rank named: "what level do I need to learn cooking", "at what level can I
+// start fishing", "when should I go back to the cooking trainer".
+var rankLearnLevel = regexp.MustCompile(`\b(?:what|which|at what|minimum|lowest)\s+(?:character\s+)?levels?\b[^.?!]{0,30}\b(?:learn|train|start|begin|take up|pick up)\b|\b(?:visit|go (?:back )?to|return to|head back to|revisit|stop by)\b[^.?!]{0,25}\btrainers?\b`)
+
 // rankNeeds is a word that asks what a rank takes, as opposed to where it is taught or what a recipe needs.
 var rankNeeds = regexp.MustCompile(`\b(?:need|needs|needed|require|requires|required|requirements?|prerequisites?|level|skill|cost|costs|price|much|unlock|unlocks|reach|available|open|get|how|when|what|books?|manuals?)\b`)
 
@@ -53,7 +57,9 @@ func ProfessionRankFacts(c character.Character, ds store.DataStore, text string)
 	t := " " + spokenForm(text) + " "
 	named := rankWord.FindAllString(t, -1)
 	general := rankGeneral.MatchString(t)
-	if len(named) == 0 && !general || !rankNeeds.MatchString(t) {
+	// "what level do I need to learn cooking": the level that starts a profession is the Apprentice rank's, and the ranks after it ask a level of their own
+	learnLevel := len(named) == 0 && !general && rankLearnLevel.MatchString(t)
+	if len(named) == 0 && !general && !learnLevel || !rankNeeds.MatchString(t) {
 		return ""
 	}
 	profs := professionsNamed(t)
@@ -69,6 +75,9 @@ func ProfessionRankFacts(c character.Character, ds store.DataStore, text string)
 	var lines []string
 	for _, prof := range profs {
 		rows, _ := ds.Filter("profession_tiers", store.Range{Column: "profession", Min: prof, Max: prof})
+		if learnLevel {
+			lines = append(lines, apprenticeLine(prof, table["Apprentice"]))
+		}
 		for _, tier := range rankOrder {
 			if len(want) > 0 && !want[tier] {
 				continue
