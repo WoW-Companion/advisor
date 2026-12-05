@@ -1,6 +1,6 @@
 PLATFORMS := windows/amd64 windows/arm64 darwin/amd64 darwin/arm64 linux/amd64 linux/arm64
 
-.PHONY: verify fix guide-audit release-prep dist cross-check bench integration advice-benchmark offline-benchmark
+.PHONY: verify fix guide-audit release-prep dist cross-check bench integration advice-benchmark offline-benchmark world-benchmark
 verify:
 	@out="$$(gofmt -l .)"; if [ -n "$$out" ]; then echo "gofmt needed on:"; echo "$$out"; echo "run: make fix"; exit 1; fi
 	go vet ./...
@@ -96,3 +96,13 @@ GUIDE_AUDIT_OUT ?= $(or $(TMPDIR),/tmp)/guide-audit.md
 guide-audit:
 	go run ./internal/guideaudit/cmd -out "$(GUIDE_AUDIT_OUT)" $(GUIDE_AUDIT_ARGS)
 	@echo "guide-audit: wrote $(GUIDE_AUDIT_OUT)"
+
+# The world-question benchmark, live: asks the world questions of internal/worldbench/cases.go through the real ask
+# pipeline with web search on (the saved or ANTHROPIC_API_KEY client), checks each answer's text for its key facts,
+# prints the answer-level pass rate with the latency and tokens of every answer, and writes the log to
+# WORLD_BENCH_OUT. Needs the network and a key; not part of verify (the recorded-answer check runs there, in go test).
+# WORLD_BENCH_ARGS adds flags, e.g. "-record answers.json" (save the live answers as a recorded-answers file),
+# "-fixture internal/worldbench/testdata/recorded_answers.json" (no network, no key: check the recorded answers).
+WORLD_BENCH_OUT ?= $(or $(TMPDIR),/tmp)/world-benchmark.md
+world-benchmark:
+	go run ./internal/worldbench/cmd -out "$(WORLD_BENCH_OUT)" $(WORLD_BENCH_ARGS)

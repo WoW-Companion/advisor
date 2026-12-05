@@ -1,0 +1,40 @@
+{
+  "note": "Recorded answers for the world benchmark. mode fixture: written by hand from the sources named in cases.go, not by a model, so the answer check runs offline. mode live: captured by make world-benchmark with RECORD=<file>; replace this file with a live capture to measure the model.",
+  "answers": [
+    {
+      "q": "Where is The Drowned City?",
+      "answer": "The Drowned City is a dungeon whose entrance is underwater at the Vile Reef, off the western coast of Stranglethorn Vale.",
+      "mode": "fixture"
+    },
+    {
+      "q": "Where is Riverglades and how do I get there?",
+      "answer": "Riverglades is a new Forever zone in the Eastern Kingdoms. It borders Redridge Mountains, the Badlands, Burning Steppes and Swamp of Sorrows. You can also take the boat from Steamwheedle Port in Tanaris to Powderfuse Port.",
+      "mode": "fixture"
+    },
+    {
+      "q": "Which Desolace centaur faction is best for a melee rogue?",
+      "answer": "Pick the Gelkis Clan Centaur: its reputation rewards suit a melee rogue, and it is a rival of Magram, so killing one clan's centaurs earns standing with the other.",
+      "mode": "fixture"
+    },
+    {
+      "q": "Where can I buy rogue poisons near me?",
+      "answer": "Open the vendor list in a capital city; the search found no solid listing of the poison vendors there.",
+      "mode": "fixture"
+    },
+    {
+      "q": "Where do I train Artisan skinning in Orgrimmar?",
+      "answer": "The skinning trainer in Orgrimmar is Thuwd. You need skinning 200 and character level 35 for Artisan.",
+      "mode": "fixture"
+    },
+    {
+      "q": "How do I get from Orgrimmar to the Badlands?",
+      "answer": "Take the zeppelin from Orgrimmar to Undercity, then fly or ride south through Arathi Highlands and Loch Modan into the Badlands.",
+      "mode": "fixture"
+    },
+    {
+      "q": "How do I level skinning past 225?",
+      "answer": "Learn Artisan Skinning, then skin level 43-46 yetis and scars in the Feral Scar area from 225 to 280. From 280 to 300 skin diemetradon and pterrordax in Un'Goro Crater.",
+      "mode": "fixture"
+    }
+  ]
+}
