@@ -1,5 +1,150 @@
 # Changelog
 
+## 0.7.125
+
+- Asking what level a PvP rank piece needs now works when you type its name, and tells you if two versions need different levels.
+- Questions about holding Silithus, fighting over towers, open-world fights, PvP armor and killing players now say what the game data lacks.
+- Asking which item suffix to look for, such as of the Eagle or of the Tiger, now reads your play style, and a spirit healer or the Valley of Strength is no longer taken for a stat question.
+- Asking at what level you can ride, or naming a mount in plain words such as the Gray Kodo, now gets the mount's level and binding or the riding note.
+- Asking where a weapon skill is taught in a city that does not teach it now says so and points to the cities that do, and shows the level a skill needs.
+- Questions about when talents unlock, the capstone talent, the second tier and how many players a dungeon takes now get the talent and party rules.
+- Asking about group quests in Stranglethorn, Hillsbrad or Redridge, or by a short name such as Arikara, now lists the quests players tagged for a group.
+- Asking for a spell rank as "Mind Blast IV", or which rank you have at your level, now gets a direct answer.
+- Early bags, quivers and ammo pouches named in plain words now show their price and level.
+- A talent is no longer said to be available before your first talent point.
+- Asking when a class switches to mail or plate, or which classes can use a weapon, now gets the armor and weapon rules even when asked in new words.
+- Questions about the purple rested bar, the Zzz icon or how long rest takes to fill now get the rested XP note, and no longer an item stack note.
+- Asking whether binding or rebinding at an innkeeper costs anything now gets the hearthstone note.
+- Asking about cooking, fishing or first aid skill levels, caps, books and the trainer for a rank now lists what each rank needs.
+- Asking when a hunter can tame, call, revive or heal a pet in plain words now gets that spell's level.
+- Asking about a flight, its hops or a stop on the way now gets the flight path answer, not a spell list.
+- Pickpocket written as one word, a rogue's first poison and a race's first quest now get a direct answer.
+- Asking where the banks, auction houses, inns or barbershop are in a capital city now gets the city services note.
+- Asking whether a dungeon has a summoning stone, or how a warlock summons the party, now gets the summoning note.
+- Asking whether a quest is meant for a party, or can be done alone, now shows the group tag players gave it.
+- Asking what a faction standing opens, or where the Ahn'Qiraj gate key comes from, now lets a guide page be read.
+- Asking when a druid can become a bear or turn into a cat now gets that form's level.
+- Asking which mage spell takes a group to a city now gets the Teleport and Portal levels, not a zone or dungeon note.
+- Asking when a warlock can make a Healthstone, Soulstone or Firestone gets that stone spell's level.
+- Asking who sells an Expert cookbook, or whether a quest teaches Artisan cooking, now gets the trainer answer.
+- Asking which bandage to make at a first aid skill, or who teaches a bandage recipe, now shows the recipe list.
+- Asking what happens to quest XP when you are far above a quest now shows how much XP the quest gives.
+- Asking what comes before a quest, or which reward a class should pick, now lets a guide page be read.
+- Asking whether spell training costs gold, or what trainers charge at a level, now gets the trainer price note.
+- Asking when a recipe stops counting, or what colour it is at your skill in a profession, now gets the recipe's colours.
+- Asking what you need before you can mine, or which enchanting rod comes next, now gets the tool and rod answer.
+- Asking what a dungeon boss drops for your class now gets the boss's dungeon and a guide lookup.
+- Asking where to get a robe or boots fixed now gets the repair vendor answer.
+- Asking which weapon type your class or spec should carry now gets the weapons your class can learn and a guide lookup.
+- Asking which enchants an Enchanting skill can make for bracers, a chest, boots or a weapon now lists them.
+- Asking about resurrection sickness or the spirit healer no longer brings up spell levels or creature leashing.
+- Asking which classes can tank or heal, or who should tank a dungeon, now shows each class's tank and heal specs.
+- Routes from Thunder Bluff, the Barrens or Ashenvale to Undercity now go by the Orgrimmar zeppelin.
+- Asking which bag holds arrows, herbs, soul shards or gems now gets what each special bag holds.
+- Asking which fishing pole or mining pick to carry now gets the poles with their level and price.
+- Asking how long a walk between two zones takes now gets a walking time without boats or flights.
+- Asking when a saved raid expires or how long until another dungeon now gets the lockout answer.
+- Asking how many minutes pass between hearthstone uses, or about the Artisan Cookbook, now gets the right answer.
+- Asking whether a quest is too easy or too hard for you, or when it turns green or grey, now gets the colour for your level.
+- Asking when to go back to your class trainer, or which levels teach something new, now gets the levels with new abilities.
+- Asking where to be at a level, as a race or a side, now gets the zone levels line and a guide lookup.
+- Asking if a quest needs a group or can be done alone now gets the group quest line and a guide lookup.
+- Asking what a weapons master charges now lists the masters of your side and what each teaches.
+- Asking which healing or mana potion, food, drink or mage water suits your level now lists the tiers by level.
+- Asking which bandage to make at a First Aid skill no longer names a bandage you cannot learn yet.
+- Asking what level or price a food or drink needs, like Morning Glory Dew, now gets the answer.
+- Asking where to buy a bag, or whether resistance is worth wearing, now gets the right answer.
+- Asking where you can't use your mount, or what a race rides, now gets the riding and mount lines.
+- Asking to fly straight between two cities, or whether to discover a named flight point, now gets the flight point lines.
+- Asking for the names of the reputation standings now lists them with their points.
+- Asking which quest gives a hunter's first pet now gets the class quest line.
+- Asking what it takes to walk into a raid, or to enter one without a quest, now gets the key and attunement line.
+- Asking if resetting talents is free, or how often you can change them, now gets the talent reset cost line.
+- Asking what a tabard like the Guild Tabard costs, or whether it binds, now gets the answer.
+- Asking about heirloom items now says the game data holds none, instead of an unrelated answer.
+- Asking if Well Fed stacks, or whether a flask or elixir counts, now gets the right answer.
+- Asking about a spell rank written short, like PW:S, or Corruption rank 3, now gets the level.
+- Asking how fast you can reach a PvP rank, or whether you can carry over 200 gold, now gets an answer.
+- Asking how much experience exploring or discovering a new area gives now says the game data has no figure.
+- Asking what the sixth talent reset costs now gets the talent reset cost line.
+- Asking what gear drops in the world, or from regular mobs, now gets the world drop line.
+- Asking whether weapon skill training is free now lists the weapon masters and what each charges.
+- Asking how long it takes to fully rest now gets the rested experience line.
+- Asking where to mine Mithril or Silver Vein no longer says the ore is missing from the data.
+- Asking about a herb the data has no row for, like Grave Moss, now says so before listing other herbs.
+- Asking whether Arcanite can be crafted twice in a row now gets the crafting cooldown line.
+- Asking which classes get plate now lists every class's armor.
+- Asking whether a warlock can summon you, or where a dungeon's stone is, now gets the summoning stone line.
+- Asking what Enchanting skill breaking down green or blue gear needs now points to the guide.
+- Asking what a green item of a given level disenchants into now says that level is not its item level.
+- Asking who makes armor kits, or which kit to use, now gets the kit list and the kit rules.
+- Asking which elixirs or engineering recipes a skill reaches now lists them with their skills.
+- Asking what level a gnomish gadget needs now gives its item row, or says the data lists none.
+- Asking whether a rogue needs thieves' tools to pick locks no longer brings up the Mining Pick.
+- Asking when to start smelting a bar, or until what skill it gives skill points, now names that smelt.
+- Asking which herbs make a potion, or what a herb goes into, now lists the potion's herbs and skills.
+- Recipe answers now show the guide's crafting range beside a skill the data only estimates.
+- Blacksmith skeleton keys now get the lockbox answer, not the dungeon key answer.
+- Asking which ore a zone holds, like Tanaris or The Hinterlands, now lists that zone's mining nodes and the guide's steps.
+- Asking where to mine at a skill, like 125 or 200, now gets the nodes that skill can gather.
+- Asking where Copper is in Durotar or tin in the Barrens no longer says the place is missing from the data.
+- Asking where to learn a transmute no longer lists ore veins for its metals.
+- Asking who teaches a tailoring bag, how many potions fit in a fight, or how to become Master of Elixirs now gets an answer.
+- Asking which herbs grow in a zone now lists the herbs the guide gathers there and the skill band.
+- Asking about a leatherworking or engineering specialisation in new words now gets the specialisation note.
+- Asking a mage to "port" you to a city now gets the mage teleport and portal levels.
+- Asking where to bind, or how to get back to your bind spot, now gets the hearthstone note.
+- Asking about herbs "in the Barrens" no longer says the zone is missing from the data.
+- Asking which quests a warlock, paladin or hunter has now lists the class quests players have reported, by title and level.
+- Asking at what level you get a soulstone or Healthstone, or how to make one, now gives the level of the spell that makes it.
+- Asking at what level a hunter gets a first pet now gives the Tame Beast level.
+- Asking which quests a shaman, druid or warrior class has now says plainly that none are on record.
+- Asking which ring, neck piece or trinket to get now says there is no best-in-slot list, not a list of spells.
+- Asking which armor to switch to, or what armor you get at level 40, now answers with the class's armor type.
+- Asking how to get First Aid, Cooking or Fishing to a skill number no longer shows a travel route to that number.
+- Asking which bandage is best at a First Aid skill, in any wording, now lists the bandages that skill opens.
+- Asking what to cook at a Cooking skill now gives the Cooking route for that skill.
+- Asking what an Expert fisherman needs now gives the Fishing rank skill, level and book.
+- Asking how many points you can spend in talents at a level now gets the talent point rule for that level.
+- Asking which item to take from a quest, or at its turn-in, now looks at the quest's rewards you have seen.
+- Asking which dungeon to run for gear now says boss loot is not in the data and offers a guide to read.
+- The weapon a dungeon boss drops for a warrior, hunter or rogue is now named for the same hand every time.
+- Asking what the Elite tag in the quest log means now gets the elite and group quest answer, not one for creatures.
+- Asking which stat to stack no longer brings up item stack sizes, and "what should a fury warrior stack" is read as a stat question.
+- Asking about 490 defense or how much defense a tank needs now says the game data holds no defense cap and points to a guide.
+- Asking which enchant goes on bracers, a two-hand weapon or an offhand now lists the right slot's formulas.
+- Asking what a raid takes (food, weapon buffs, buffs before a pull) now says the data has no raid list and points to a guide.
+- Asking if an elixir or flask is good or where to get it now shows its level, price and recipe.
+- Asking how rich you should be at a level, or how much to save for a mount, now offers a guide to read.
+- Asking what item gets you into a raid or dungeon gate now says the data has no key row, not a tier token answer.
+- Asking how much room the bank has, or whether to buy the key ring, now gets the bag and bank answer.
+- Asking whether the paladin horse is free, or what to learn to use your ram, now gets the riding answer.
+- Asking which quest item a paladin needs for a level 12 quest now gets the class quest answer.
+- Asking which ore makes a bar, or which herbs make a potion, no longer sends you to a guide for ore and herb zones.
+- Asking what a vendor pays or charges for an item, like Linen Cloth or Thorium Bar, now shows its price without a link.
+- Asking what a repair costs no longer brings up an unrelated crafting list.
+- Asking how much a rare elite drops no longer shows vendor price rules.
+- Asking which ore makes a bar or which potions use an herb is answered from the recipes, with no guide page needed.
+- Asking at which skills a recipe gives skill-ups, as a skill range or where to stop making it, now gets its orange, yellow, green and grey skills.
+- Asking which weapon master to visit in a city now marks the weapon skills your class cannot learn.
+- Asking whether a class has to train a weapon it starts with, or how to raise a weapon skill, now gets the weapon skill answer.
+- Asking what happens to your bind when you use a new inn, or whether bats can fly you somewhere, now gets the hearthstone and flight path answers.
+- Asking which city is a race's or a side's capital now says the game data does not link them, and lets the guides answer.
+- Asking whether a race can be a class, or whether the Horde can enter an Alliance city, now lets the guides answer.
+- Asking which race can breathe underwater or swim longer now brings up the racial traits.
+- Asking how many days a raid stays locked, or which quest comes before another, now gets the lockout and quest order notes.
+- Asking where Azuregos, Lethon, Taerar or Ysondre stands, or what the green dragons drop, is answered as a world boss.
+- Asking where Forsaken or other plural races start no longer says the race is missing from the data.
+- Your quest route reaches the game sooner after a save: it is written before the other advice is built.
+- Areas on the route are named after the place they are in, such as Hammerfall or Refuge Pointe.
+- After a save, your current character's route is written first, before your other characters'.
+- A save on one character no longer rebuilds the routes of characters whose data did not change.
+- The app log now shows how long each step of a rebuild took, and each character's route time.
+- A dungeon whose entrance the game data only guesses is no longer named as fact; the app searches instead.
+- Questions about the game world, such as where, how or what drops, now search the web first.
+- Questions about your own character still answer from your save, with no search.
+- When a web page and our data disagree on a world fact, the answer follows the web and says so.
+
 ## 0.7.124
 
 - Asking if a city has a profession trainer now names the ones the guides place there, or says none.
