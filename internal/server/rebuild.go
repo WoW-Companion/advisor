@@ -45,6 +45,11 @@ var (
 	writeFile  = digest.WriteFile
 )
 
+func init() {
+	// Once per change of the reason, so a save every few minutes never repeats it.
+	questie.OnProblem = func(reason string) { fmt.Fprintln(os.Stderr, "wowc-advisor: QuestieDB not read: "+reason) }
+}
+
 // result is one character's plan and digest, kept from one rebuild to the next.
 type result struct {
 	key    string         // planKey of the plan's inputs; "" is never reused

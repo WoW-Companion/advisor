@@ -604,3 +604,8 @@ sections. (An addon that rejected `errand` dropped the whole plan.)
 
 A golden example with synthetic names, covering every section, is `testdata/plan/Plan-1.9.lua`; the addon repo
 copies it for its contract test.
+
+## `notice` (additive, no schema bump)
+
+A character's table may hold `notice = "..."`: the installed QuestieDB could not be read, so the plan is
+the last good one and may be stale (or empty when there was none). Addons may show it; absent means nothing.

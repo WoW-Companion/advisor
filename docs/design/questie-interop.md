@@ -18,12 +18,14 @@ I go", reading its files on your own PC at runtime.
 
 ## What it reads
 
-The baked `QuestieDB_Forever.toc` (`X-Mode: baked`, `X-Contract-Version: 4`): `## X-<Type>-<id>-<field>`
+The baked `QuestieDB_Forever.toc` (`X-Mode: baked`, `X-Contract-Version: 4` or `5`, which share one row shape): `## X-<Type>-<id>-<field>`
 lines of base64 CBOR (long values in `~N~` chunks). Quest scalars `S` (fields 1, 4, 5, 6, 7, 17, 22, 24,
 25, 32, 33, 36, plus the skill, reputation, spell and rank fields to skip such quests) and 2, 3, 10, 12,
 13, 16; NPC 1, 7, 14; object 1, 4; and `support/Forever/Zones/areaIdToUiMapId.lua`, read as text.
 Quest field 8 (the objective text, a list of lines) is read as well.
-Any other contract or mode shows as unreadable. No Lua runs.
+Any other contract or mode shows as unreadable; a newer contract says so by number. No Lua runs.
+When the install is there but unreadable, Plan.lua keeps each character's last good plan and adds a
+`notice` line; the overlay shows the same line.
 
 ## Licence boundary
 

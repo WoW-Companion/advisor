@@ -201,3 +201,36 @@ func TestPrimaryPlanWrittenFirst(t *testing.T) {
 		}
 	}
 }
+
+// When QuestieDB is installed but cannot be read, the Plan.lua already on disk stays, with a notice;
+// an install that reads again drops the notice.
+func TestUnreadableQuestieKeepsLastPlan(t *testing.T) {
+	w := smallWorld
+	cfg := w.game(t, 2)
+	if _, err := WriteDigest(cfg, ""); err != nil {
+		t.Fatal(err)
+	}
+	game := questie.GameFromSavedVariables(cfg.SavedVariables)
+	planPath := filepath.Join(game, "Interface", "AddOns", "WoWCompanion_Digest", "Plan.lua")
+	good, err := os.ReadFile(planPath)
+	if err != nil || !strings.Contains(string(good), "{ n = 1,") || strings.Contains(string(good), "notice =") {
+		t.Fatalf("first plan: %v", err)
+	}
+	// Now an install whose contract this app does not know.
+	db := filepath.Join(game, "Interface", "AddOns", "QuestieDB")
+	os.MkdirAll(db, 0o755)
+	os.WriteFile(filepath.Join(db, "QuestieDB_Forever.toc"), []byte("## Version: 9.9.9\n## X-Contract-Version: 99\n## X-Mode: baked\n"), 0o644)
+	questieFor = questie.ForSavedVariables
+	keepResults(nil, nil)
+	w.write(t, cfg, 2, save{level: map[int]int{1: 30}})
+	if _, err := WriteDigest(cfg, ""); err != nil {
+		t.Fatal(err)
+	}
+	kept, _ := os.ReadFile(planPath)
+	if !strings.Contains(string(kept), `notice = "`+questie.Notice+`"`) || strings.Count(string(kept), "{ n = ") != strings.Count(string(good), "{ n = ") {
+		t.Fatalf("plan not kept with a notice:\n%.600s", kept)
+	}
+	if !strings.Contains(questie.Problem(cfg.SavedVariables), "newer") {
+		t.Errorf("reason %q", questie.Problem(cfg.SavedVariables))
+	}
+}

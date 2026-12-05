@@ -15,7 +15,7 @@ import (
 	"sync"
 )
 
-const indexSchema = 16 // bump when the cached index's shape changes
+const indexSchema = 17 // bump when the cached index's shape changes
 
 // Spawn is a place, as percent of the area's map.
 type Spawn struct {
@@ -493,7 +493,7 @@ func cacheFile(st Status, fi os.FileInfo) string {
 	if dir == "" {
 		return ""
 	}
-	sum := sha256.Sum256([]byte(fmt.Sprintf("%d|%s|%d|%d|%s|%s", indexSchema, st.TOC, fi.Size(), fi.ModTime().UnixNano(), st.DB, metaStamp(st))))
+	sum := sha256.Sum256([]byte(fmt.Sprintf("%d|%s|%d|%d|%s|%d|%s", indexSchema, st.TOC, fi.Size(), fi.ModTime().UnixNano(), st.DB, st.Contract, metaStamp(st))))
 	return filepath.Join(dir, "index-"+hex.EncodeToString(sum[:8])+".gob")
 }
 
@@ -619,8 +619,47 @@ func GameFromSavedVariables(sv string) string {
 // there is no readable Questie there (the normal case). It never fails.
 func ForSavedVariables(sv string) *Index {
 	if g := GameFromSavedVariables(sv); g != "" {
-		ix, _ := OpenGame(g)
+		ix, st := OpenGame(g)
+		noteProblem(sv, st)
 		return ix
 	}
 	return nil
 }
+
+var problems struct {
+	sync.Mutex
+	last map[string]string
+}
+
+// noteProblem remembers why the install at sv could not be read ("" when it can, or when there is
+// none), and calls OnProblem once per change of that reason.
+func noteProblem(sv string, st Status) {
+	why := ""
+	if !st.Readable && (st.DB != "" || st.Questie != "") {
+		_, why = st.Describe()
+	}
+	problems.Lock()
+	if problems.last == nil {
+		problems.last = map[string]string{}
+	}
+	changed := problems.last[sv] != why
+	problems.last[sv] = why
+	problems.Unlock()
+	if changed && why != "" && OnProblem != nil {
+		OnProblem(why)
+	}
+}
+
+// OnProblem, when set, hears the reason an installed QuestieDB could not be read, once per change.
+var OnProblem func(reason string)
+
+// Problem is why the install behind the SavedVariables path at sv was last found unreadable, "" when
+// it was readable, absent or not yet looked at. ForSavedVariables sets it.
+func Problem(sv string) string {
+	problems.Lock()
+	defer problems.Unlock()
+	return problems.last[sv]
+}
+
+// Notice is the player-facing line for an installed QuestieDB that could not be read.
+const Notice = "Quest data from QuestieDB couldn't be read (format changed); plan may be stale"

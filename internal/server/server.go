@@ -618,7 +618,16 @@ func WriteDigest(cfg Config, name string) (DigestOutput, error) {
 		}))
 	}
 	prev := lastResults()
-	shared := sharedKey(cfg, qx, ropt, datasetBuild, kept)
+	var kept0 map[string]string // the characters' blocks of the Plan.lua already on disk, read only when there is no quest data
+	problem := ""
+	if qx == nil {
+		problem = questie.Problem(cfg.SavedVariables)
+		if problem != "" {
+			old, _ := os.ReadFile(digest.SiblingPath(path, route.File))
+			kept0 = route.Blocks(string(old))
+		}
+	}
+	shared := sharedKey(cfg, qx, ropt, datasetBuild, kept) + "|" + problem
 	fresh := make(map[string]result, len(kept))
 	merged := make([]character.Character, len(kept))
 	planned := make([]bool, len(kept))
@@ -634,6 +643,12 @@ func WriteDigest(cfg Config, name string) (DigestOutput, error) {
 		} else {
 			t = time.Now()
 			p := route.BuildWith(c, qx, ropt)
+			if problem != "" {
+				p.Notice = questie.Notice
+				if b, ok := kept0[route.KeyOf(p.Character)]; ok && route.Good(b) {
+					p.Raw = b // the last good plan stays, with the notice
+				}
+			}
 			took := time.Since(t)
 			phases[PhasePlan] += took
 			fresh[id] = result{key: key, trails: trailStamps(p, ropt.Trails), plan: p}

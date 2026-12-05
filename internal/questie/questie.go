@@ -17,9 +17,16 @@ import (
 	"strings"
 )
 
-// SupportedContract is the QuestieDB baked-storage contract this reader understands
-// (the TOC's X-Contract-Version).
-const SupportedContract = 4
+// The QuestieDB baked-storage contracts this reader understands (the TOC's X-Contract-Version).
+// 4 and 5 share the row shape read here (base64 CBOR lines, "~N~" chunks, scalar "S" rows); the
+// field numbers come from the install's own meta files. A higher contract is refused by name.
+const (
+	MinContract = 4
+	MaxContract = 5
+)
+
+// SupportedContract is the newest contract this reader understands.
+const SupportedContract = MaxContract
 
 // Status is what is installed. Readable is true only when the database is in a format this reader
 // understands; Reason says why not otherwise.
@@ -28,9 +35,13 @@ type Status struct {
 	DB       string // QuestieDB's version, "" when not installed
 	Flavor   string
 	TOC      string // path of the QuestieDB TOC that holds the data
+	Contract int    // the TOC's X-Contract-Version, 0 when absent
 	Readable bool
 	Reason   string
 }
+
+// entityLine is the first entity row of a baked TOC ("## X-Quest-12-S: ..."): the header ends there.
+var entityLine = regexp.MustCompile(`^##\s*X-(Quest|Npc|Item|Object)-\d`)
 
 var tocField = regexp.MustCompile(`(?m)^##\s*([A-Za-z-]+):\s*(\S.*?)\s*$`)
 
@@ -43,9 +54,10 @@ func readHeader(path string) (map[string]string, error) {
 	defer f.Close()
 	out := map[string]string{}
 	sc := bufio.NewScanner(f)
+	sc.Buffer(make([]byte, 1<<16), 16<<20)
 	for sc.Scan() {
 		l := sc.Text()
-		if strings.HasPrefix(l, "## X-Quest-") || strings.HasPrefix(l, "## X-Npc-") {
+		if entityLine.MatchString(l) {
 			break // entity rows follow the header
 		}
 		if m := tocField.FindStringSubmatch(l); m != nil {
@@ -124,11 +136,14 @@ func Probe(game string) Status {
 		s.DB = v
 	}
 	contract, _ := strconv.Atoi(h["X-Contract-Version"])
+	s.Contract = contract
 	switch {
 	case h["X-Mode"] != "baked":
 		s.Reason = "not a generated (baked) build"
-	case contract != SupportedContract:
-		s.Reason = fmt.Sprintf("storage contract %q, expected %d", h["X-Contract-Version"], SupportedContract)
+	case contract > MaxContract:
+		s.Reason = fmt.Sprintf("storage contract %d is newer than this app understands (up to %d); update the advisor", contract, MaxContract)
+	case contract < MinContract:
+		s.Reason = fmt.Sprintf("storage contract %q, expected %d to %d", h["X-Contract-Version"], MinContract, MaxContract)
 	default:
 		s.Readable = true
 	}
