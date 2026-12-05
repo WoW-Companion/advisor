@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/WoW-Companion/advisor/internal/provider"
+	"github.com/WoW-Companion/advisor/internal/worldbench"
 )
 
 func TestKindOf(t *testing.T) {
@@ -38,26 +39,13 @@ func TestDisagreementRule(t *testing.T) {
 	}
 }
 
-// worldBenchmark are the Operator's past world questions with the key facts a right answer holds.
-var worldBenchmark = []struct {
-	q    string
-	keys []string
-}{
-	{"Where is The Drowned City?", []string{"Vile Reef", "Stranglethorn"}},
-	{"Where is Riverglades and how do I get there?", nil},
-	{"Which Desolace centaur faction is best for a melee rogue?", []string{"Gelkis"}},
-	{"Where can I buy rogue poisons near me?", nil},
-	{"Where do I train Artisan skinning in Orgrimmar?", []string{"Thuwd"}},
-	{"How do I get from Orgrimmar to the Badlands?", nil},
-	{"How do I level skinning past 225?", nil},
-}
-
 // TestWorldBenchmarkRouting counts the benchmark questions that reach a web search: before (search only
 // where the old data-gap rules said the facts had nothing) and after (every world or mixed question).
-// Answer text needs a live search and is not measured here.
+// The answer text is checked by internal/worldbench (recorded answers, or make world-benchmark live).
 func TestWorldBenchmarkRouting(t *testing.T) {
 	before, after := 0, 0
-	for _, b := range worldBenchmark {
+	for _, c := range worldbench.Cases {
+		b := struct{ q string }{c.Q}
 		if WebGap(b.q, "Facts: a weak row.") {
 			before++
 		}
@@ -67,8 +55,21 @@ func TestWorldBenchmarkRouting(t *testing.T) {
 			t.Errorf("%q does not search first", b.q)
 		}
 	}
-	t.Logf("world benchmark routing: before %d/%d, after %d/%d", before, len(worldBenchmark), after, len(worldBenchmark))
-	if after < 6 {
-		t.Errorf("after = %d, want 6 or more", after)
+	t.Logf("world benchmark routing: before %d/%d, after %d/%d", before, len(worldbench.Cases), after, len(worldbench.Cases))
+	if after != len(worldbench.Cases) {
+		t.Errorf("after = %d, want %d", after, len(worldbench.Cases))
+	}
+}
+
+// TestWorldBenchmarkPrompts: every benchmark question's prompt carries the search-first and disagreement rules.
+func TestWorldBenchmarkPrompts(t *testing.T) {
+	cfg := Config{API: &API{Adapter: provider.Anthropic{}}, Guides: true}
+	for _, c := range worldbench.Cases {
+		p := cfg.Prompt(Question{Text: c.Q})
+		for _, want := range []string{"search the web first", "answer with the web"} {
+			if !strings.Contains(p, want) {
+				t.Errorf("%q: prompt lacks %q", c.Q, want)
+			}
+		}
 	}
 }
