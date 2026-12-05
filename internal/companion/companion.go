@@ -224,6 +224,7 @@ type State struct {
 	Streaming  bool         `json:"streaming"`
 	Digest     DigestState  `json:"digest"`
 	Settings   Settings     `json:"settings"`
+	PlanNotice string       `json:"plan_notice,omitempty"` // set while the installed QuestieDB cannot be read
 	DataNotice string       `json:"data_notice,omitempty"` // set once a dataset update has installed
 	GameAddon  string       `json:"game_addon,omitempty"`  // the addon version the last game save recorded
 	SavedAt    int64        `json:"saved_at,omitempty"`    // when the game last wrote the save file (Unix seconds)
@@ -257,31 +258,32 @@ type Server struct {
 	port  string
 	ctx   context.Context
 
-	mu        sync.Mutex
-	pmu       sync.Mutex // guards the saved client list file
-	chars     []CharInfo
-	captured  int64
-	gameAddon string // the addonVersion recorded in the last save read
-	savedAt   int64  // that save file's modification time, Unix seconds
-	loadErr   string
-	web       []Entry
-	card      *card            // the follow-up context, see context.go
-	clockFn   func() time.Time // a test's clock; nil is time.Now
-	turns     map[string]*turn
-	busy      map[string]bool       // client address -> an answer is in flight
-	pending   map[string]askRequest // character -> the question waiting for a play style
-	seq       int
-	subs      map[chan event]bool
-	digest    DigestState
-	opts      ask.Options
-	usageOn   bool
-	guidesOn  bool // the setting "Look things up on the web when my data has no answer"
-	setup     setupCache
-	data      dataState
-	planKeys  map[string]map[string]bool // character -> every step of its current plan, for "N new steps"
-	refresh   sync.Mutex
-	profStamp string    // the profile store's stamp when the characters were last read
-	digestDue time.Time // when the pending digest write falls due; zero when none
+	mu         sync.Mutex
+	pmu        sync.Mutex // guards the saved client list file
+	chars      []CharInfo
+	captured   int64
+	gameAddon  string // the addonVersion recorded in the last save read
+	savedAt    int64  // that save file's modification time, Unix seconds
+	loadErr    string
+	web        []Entry
+	card       *card            // the follow-up context, see context.go
+	clockFn    func() time.Time // a test's clock; nil is time.Now
+	turns      map[string]*turn
+	busy       map[string]bool       // client address -> an answer is in flight
+	pending    map[string]askRequest // character -> the question waiting for a play style
+	seq        int
+	subs       map[chan event]bool
+	digest     DigestState
+	opts       ask.Options
+	usageOn    bool
+	guidesOn   bool // the setting "Look things up on the web when my data has no answer"
+	setup      setupCache
+	data       dataState
+	planNotice string                     // the QuestieDB-unreadable notice of the last reload, "" when the data reads
+	planKeys   map[string]map[string]bool // character -> every step of its current plan, for "N new steps"
+	refresh    sync.Mutex
+	profStamp  string    // the profile store's stamp when the characters were last read
+	digestDue  time.Time // when the pending digest write falls due; zero when none
 	// rebuilding is set while a rebuild runs; rebuildAgain says a change came during it.
 	rebuilding, rebuildAgain bool
 	rebuildFn                func() // tests: stands in for writeDigest
@@ -468,7 +470,7 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request) {
 func (s *Server) snapshot() State {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	st := State{Characters: s.chars, CapturedAt: s.captured, Error: s.loadErr, Streaming: s.cfg.Stream, Digest: s.digest, Settings: s.settingsLocked(), DataNotice: s.dataNotice(), GameAddon: s.gameAddon, SavedAt: s.savedAt}
+	st := State{Characters: s.chars, CapturedAt: s.captured, Error: s.loadErr, Streaming: s.cfg.Stream, Digest: s.digest, Settings: s.settingsLocked(), DataNotice: s.dataNotice(), PlanNotice: s.planNotice, GameAddon: s.gameAddon, SavedAt: s.savedAt}
 	var best int64 = -1
 	for _, c := range s.chars {
 		if c.CapturedAt > best {
@@ -500,6 +502,7 @@ func (s *Server) reload() {
 		s.savedAt = fi.ModTime().Unix()
 	}
 	s.planKeys = map[string]map[string]bool{}
+	s.planNotice = ""
 	for _, c := range f.Characters {
 		c = character.AttachTotals(unlock.AddonSV(s.cfg.Ask.SavedVariables), profile.Attach(s.profilesPath(), c))
 		ci := CharInfo{Key: c.Key, Name: c.Name, Class: c.Class, Next: []string{NoDataMessage}, Style: c.Profile, Seasonal: c.Seasonal}
@@ -511,6 +514,9 @@ func (s *Server) reload() {
 		}
 		if ds != nil {
 			qx := questie.ForSavedVariables(s.cfg.Ask.SavedVariables)
+			if qx == nil && questie.Problem(s.cfg.Ask.SavedVariables) != "" {
+				s.planNotice = questie.Notice
+			}
 			var plan route.Plan
 			if qx != nil {
 				plan = route.BuildWith(c, qx, route.OptionsFor(s.cfg.Ask.SavedVariables, ds))

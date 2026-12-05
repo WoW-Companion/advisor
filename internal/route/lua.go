@@ -137,7 +137,14 @@ func (e Envelope) Lua() string {
 	b.WriteString("WoWCompanionPlan = {\n")
 	fmt.Fprintf(&b, "  schema = %s,\n  generated = %d,\n  characters = {\n", digest.Quote(Schema), e.Generated)
 	for _, p := range e.Plans {
+		if p.Raw != "" {
+			b.WriteString(withNotice(p.Raw, p.Notice))
+			continue
+		}
 		fmt.Fprintf(&b, "    [%s] = {\n", digest.Quote(p.Character))
+		if p.Notice != "" {
+			fmt.Fprintf(&b, "      notice = %s,\n", digest.Quote(p.Notice))
+		}
 		start := Point{X: NoPos, Y: NoPos}
 		if p.Start != nil {
 			start = *p.Start

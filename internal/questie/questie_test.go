@@ -472,3 +472,63 @@ func TestQuestStartedByAnItem(t *testing.T) {
 		t.Fatalf("a quest an NPC gives has start items %v", q.StartItems)
 	}
 }
+
+func bakedRows() []row {
+	return append(fixtureRows(),
+		row{"Item", 300, "S", map[int]any{1: "Kelp Frond"}},
+		row{"Item", 300, "2", chunked{[]any{200}}},
+		row{"Object", 400, "S", map[int]any{1: "Old Chest"}},
+		row{"Object", 400, "4", map[int]any{901: []any{[]any{5.5, 6.5}}}},
+		row{"Quest", 2, "10", []any{nil, nil, []any{[]any{300, "Kelp Frond"}}}})
+}
+
+// Contract 5 reads like 4: chunked and plain rows of quests, NPCs, items and objects decode.
+func TestBakedContract5(t *testing.T) {
+	h := strings.Replace(header, "Contract-Version: 4", "Contract-Version: 5", 1)
+	game := install(t, h, bakedRows())
+	ix, st := OpenGame(game)
+	if ix == nil || st.Contract != 5 {
+		t.Fatalf("unreadable: %+v", st)
+	}
+	if ix.Quests[2].Name != "Gather Kelp" || ix.Npcs[100].Name != "Elder Mira" || len(ix.Npcs[100].Spawns) != 2 {
+		t.Fatalf("quest or npc: %+v %+v", ix.Quests[2], ix.Npcs[100])
+	}
+	if it := ix.Items[300]; it.Name != "Kelp Frond" || len(it.Npcs) != 1 || it.Npcs[0] != 200 {
+		t.Fatalf("item %+v", it)
+	}
+}
+
+// A newer contract is refused by name, never read as the old layout.
+func TestBakedNewerContractRefused(t *testing.T) {
+	h := strings.Replace(header, "Contract-Version: 4", "Contract-Version: 6", 1)
+	ix, st := OpenGame(install(t, h, bakedRows()))
+	if ix != nil || st.Readable || !strings.Contains(st.Reason, "contract 6 is newer") {
+		t.Fatalf("%+v", st)
+	}
+	if _, text := st.Describe(); !strings.Contains(text, "unreadable") {
+		t.Fatal(text)
+	}
+}
+
+// A header that comes after items and objects, and a long header line, still read.
+func TestBakedHeaderBeforeAnyRow(t *testing.T) {
+	hdr := "## Notes: " + strings.Repeat("x", 100000) + "\n" + strings.Replace(header, "Contract-Version: 4", "Contract-Version: 5", 1)
+	if ix, st := OpenGame(install(t, hdr, bakedRows())); ix == nil {
+		t.Fatalf("%+v", st)
+	}
+}
+
+// A real install's counts and parse time, printed when WOWC_QUESTIE_GAME names the game folder.
+func TestRealInstallCounts(t *testing.T) {
+	game := os.Getenv("WOWC_QUESTIE_GAME")
+	if game == "" {
+		t.Skip("WOWC_QUESTIE_GAME not set")
+	}
+	st := Probe(game)
+	t0 := time.Now()
+	ix, err := Parse(st)
+	if err != nil {
+		t.Fatalf("%v (%+v)", err, st)
+	}
+	t.Logf("contract %d: %d quests, %d npcs, %d items, %d objects, parsed in %s", st.Contract, len(ix.Quests), len(ix.Npcs), len(ix.Items), len(ix.Objects), time.Since(t0).Round(time.Millisecond))
+}
