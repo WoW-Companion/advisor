@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.126
+
+- The world-question benchmark now checks the facts in each answer, not only that a web search ran.
+- A new make command runs that benchmark live and logs the pass rate, time and tokens per answer.
+- Quests show again after the QuestieDB 1.1.10 update; the new data format is now read.
+- When quest data can't be read, your last plan stays and a notice says why.
+
 ## 0.7.125
 
 - Asking what level a PvP rank piece needs now works when you type its name, and tells you if two versions need different levels.
