@@ -413,12 +413,13 @@ func skillRangeAsked(text string) (from, to int) {
 
 // professionAliases are the other words a player uses for a secondary profession in a leveling question.
 var professionAliases = map[string][]string{
-	"first aid": {"firstaid", "bandaging", "bandage skill", "bandages skill"},
-	"cooking":   {"cook", "cooking skill"},
-	"fishing":   {"angling"},
-	"skinning":  {"skin", "skinned"},
-	"mining":    {"mine", "mined"},
-	"herbalism": {"herb", "herbs", "herbing"},
+	"first aid":   {"firstaid", "bandaging", "bandage skill", "bandages skill"},
+	"cooking":     {"cook", "cooking skill"},
+	"fishing":     {"angling"},
+	"lockpicking": {"lockpick", "lock picking", "lockpicks", "pick locks", "picking locks", "pick lock", "picking lock", "pick a lock", "picking a lock", "pick lockboxes", "picking lockboxes", "pick junkboxes"},
+	"skinning":    {"skin", "skinned"},
+	"mining":      {"mine", "mined"},
+	"herbalism":   {"herb", "herbs", "herbing"},
 }
 
 // spokenForm is a question lower-cased with every character that is no letter, digit or apostrophe turned into a space, so "first-aid?" and "fishing!" read as the words they are
@@ -445,6 +446,10 @@ func professionPlanFacts(cc loaded, text string) string {
 	prof := professionAsked(cc.c, text)
 	if prof == "" || cc.ds == nil {
 		return ""
+	}
+	if _, bound := professions.LevelBound(cc.ds, prof); bound {
+		// Lockpicking-like skills: a cap of the level, no ranks or trainer, spots from the route rows; never the rank path.
+		return levelBoundPlanFacts(cc.c, cc.ds, prof)
 	}
 	if route := professions.RouteFacts(cc.c, cc.ds, cc.qx, prof); route != "" {
 		if from, to := skillRangeAsked(text); to > 0 {

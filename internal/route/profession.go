@@ -314,6 +314,26 @@ func addProfessionChores(p *Plan, c character.Character, src source, opt Options
 				Map: st.Map, X: st.X, Y: st.Y, Why: fmt.Sprintf("%s%s skill-ups: %s grows in %s", profWhyPrefix, h.Profession, node, zone), Attach: st.N})
 		}
 	}
+	for _, h := range hints { // picking locks in a trip's zone: the route step for the skill, no rank to train
+		if h.Lock == nil {
+			continue
+		}
+		for _, t := range p.Trips {
+			if tripUsed[t.Order] || professionLines(p) >= maxProfessionLines {
+				continue
+			}
+			if zone := cmp.Or(t.Zone, zoneOfMap(qx, t.Map)); zone == "" || !strings.EqualFold(zone, h.Lock.Zone) {
+				continue
+			}
+			st, ok := stepOnMap(p, t.Map)
+			if !ok {
+				continue
+			}
+			tripUsed[t.Order] = true
+			p.Errands = append(p.Errands, Errand{Kind: ErrandProfession, Label: fmt.Sprintf("Pick %s here (skill-ups to %d)", h.Lock.Object, h.Lock.To),
+				Map: st.Map, X: st.X, Y: st.Y, Why: fmt.Sprintf("%s%s skill-ups: the route step for skill %d is at %s", profWhyPrefix, h.Profession, h.Lock.Skill, h.Lock.Place), Attach: st.N})
+		}
+	}
 	city, ok := firstCityStop(p, c, qx)
 	for _, h := range hints { // a craft batch at the first city stop
 		if !ok || professionLines(p) >= maxProfessionLines {

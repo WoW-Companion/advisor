@@ -20,6 +20,8 @@ type RouteHint struct {
 	Next *NextStep
 	// Gather is set for Herbalism, Mining and Skinning when the path's next stretch is gathered: the nodes it names.
 	Gather *GatherHint
+	// Lock is set for a level-bound skill (Lockpicking): the route step to pick at. No rank is ever due for it.
+	Lock *LockHint
 }
 
 // NextStep is the next skill-up band of a path: Crafts of Recipe to reach skill To, with its materials.
@@ -46,6 +48,12 @@ func RouteHints(c character.Character, ds store.DataStore) []RouteHint {
 	var out []RouteHint
 	for _, sk := range c.Professions {
 		if sk.Rank == nil {
+			continue
+		}
+		if rule, bound := LevelBound(ds, sk.Name); bound { // no rank to train, no recipe to craft: only where to pick
+			if lh := lockHint(c, ds, rule, sk); lh != nil {
+				out = append(out, RouteHint{Profession: sk.Name, Lock: lh})
+			}
 			continue
 		}
 		h := RouteHint{Profession: sk.Name, TrainTier: trainDue(c, ds, sk)}

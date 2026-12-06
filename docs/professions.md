@@ -62,6 +62,27 @@ A question that names a class ("which professions should a mage take?") is answe
 
 `professions.NextSkillUp` gives the one-line "next skill-up: make N × X" for the digest's profession entries.
 
+## Skills with no ranks (Lockpicking)
+
+Lockpicking has no recipes, rank tiers or trainer. Its cap is 5 × the character level, up to 300, and it rises only by picking
+locks. The dataset marks such a skill with a `profession_notes` rules row whose text gives the multiple ("five times the
+character level, up to 300"); a dataset from before that row still treats Lockpicking this way. The generic rank path never plans
+a level-bound skill: `professions.LevelBound` is checked first, so no Journeyman or Artisan step, rank cap or trainer is named for it.
+
+The advice for it (`profession_plan`, a skill-up question, the plan's profession line) reads:
+
+- the cap for the character's level, and when the skill is at the cap, that the cap rises 5 per level and that is the limit;
+- the player's faction's step of `lockpicking_routes` (plus the steps for both) covering the skill: place, zone, object, the
+  step's alternatives and notes, then the next step, and the character level that unlocks it when its band starts above the cap;
+- the lockboxes in the bags against `lock_requirements`: the ones the skill opens now (with the colour at the player's skill:
+  orange under 25 over the lock's requirement, yellow under 50, green under 75, grey after) and the ones that need more skill;
+- with an older dataset that has no route table: the cap rule, no place named, "no route data is loaded", and the lockboxes in the bags.
+
+In the route, a Lockpicking line reads "Pick <object> here" when a trip enters the step's zone; no train errand exists for it.
+
+The advice benchmark judges a skill-up question with `benchsummary.SkillUpResult`: when the dataset has route data for the skill,
+an answer that names no place or item to use is a differ, however plainly it says the data has no answer.
+
 ## Benchmark command
 
 `wowc-advisor profession-plan --profession <name> [--from N] [--to N] [--level L] [--faction horde|alliance]

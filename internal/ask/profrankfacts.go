@@ -242,3 +242,15 @@ func containsFold(l []string, s string) bool {
 	}
 	return false
 }
+
+// levelBoundPlanFacts are the facts of a skill with no ranks (Lockpicking): the cap rule, no rank or trainer, the faction's
+// route step for the character's skill and the next, the lockboxes in the bags. The step text comes from the dataset's
+// route rows only, so a spot is never named from general knowledge.
+func levelBoundPlanFacts(c character.Character, ds store.DataStore, prof string) string {
+	pa := professions.ComputePath(c, ds, prof, 0, 1)
+	body := strings.TrimSpace(professions.RenderPath(pa))
+	if body == "" {
+		return ""
+	}
+	return "The character HAS " + prof + " (it is one of their professions); never say they lack it. " + prof + " spots, the skill cap and the lockboxes come from these facts, never from general knowledge. Give the answer as: the cap rule in one line, the route step for their skill (place, zone, what to pick, any alternative and note), the next step and the level it needs, then the lockboxes in their bags.\n" + capRunes(body, planRunes)
+}

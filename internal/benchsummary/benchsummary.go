@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"regexp"
 	"strings"
 )
 
@@ -82,4 +83,38 @@ func AppendTable(path, title string, rows []Row) error {
 	defer f.Close()
 	_, err = f.WriteString(b.String() + "\n")
 	return err
+}
+
+// noRouteData is an answer that says no route data is loaded for the skill.
+var noRouteData = regexp.MustCompile(`(?i)\bno\b[^.]{0,30}route data`)
+
+// SkillUpResult is the result of a skill-up question ("how do I level lockpicking?") for the benchmark checks that
+// share this package. An answer is useful when it names at least one place or item to use: one of names, which are the
+// places and objects of the dataset's route rows for the skill. Saying "the data has no answer" is no match when the
+// current dataset has route data for the skill (hasRoute): the app then had a step to give and gave none, a differ.
+// Where the dataset has no route data for the skill, the answer must say so and name no place of its own.
+func SkillUpResult(hasRoute bool, answer string, names []string) string {
+	named := NamesAny(answer, names)
+	switch {
+	case named && hasRoute:
+		return "match"
+	case hasRoute:
+		return "differ: the dataset has route data for the skill, but the answer names no place or item to use"
+	case named:
+		return "differ: the dataset has no route data for the skill, yet the answer names a place or item"
+	case noRouteData.MatchString(answer):
+		return "match"
+	}
+	return "differ: the dataset has no route data for the skill and the answer does not say so"
+}
+
+// NamesAny reports whether the text contains any of the names, ignoring case. A blank name never counts.
+func NamesAny(text string, names []string) bool {
+	lower := strings.ToLower(text)
+	for _, n := range names {
+		if n = strings.ToLower(strings.TrimSpace(n)); n != "" && strings.Contains(lower, n) {
+			return true
+		}
+	}
+	return false
 }

@@ -543,6 +543,9 @@ func computePath(c character.Character, ds store.DataStore, profession string, t
 		pa.Notes = append(pa.Notes, "Open your "+profession+" window in the game once so I can read your skill, then ask again.")
 		return pa
 	}
+	if rule, bound := LevelBound(ds, sk.Name); bound {
+		return levelBoundPath(c, ds, rule, sk, pa) // no ranks, tiers or trainer: the cap is a multiple of the level
+	}
 	ds, _ = withObserved(ds, c, sk.Name)
 	p := &planner{c: c, ds: ds, notes: LoadNotes(ds), prof: sk.Name, skill: *sk.Rank, stock: map[int64]int{}, known: c.KnownSpells,
 		learnt: map[int64]bool{}, names: map[int64]string{}, srcs: map[int64]source{}, short: map[int64]bool{}}
@@ -702,6 +705,12 @@ func NextSkillUp(c character.Character, ds store.DataStore, profession string) s
 		return ""
 	}
 	if sk, ok := skillOf(c, profession); ok && sk.Rank != nil {
+		if rule, bound := LevelBound(ds, sk.Name); bound {
+			if h := lockHint(c, ds, rule, sk); h != nil {
+				return fmt.Sprintf("next skill-up: pick %s at %s", h.Object, h.Place)
+			}
+			return ""
+		}
 		if r, ok := LoadRoute(ds, profession); ok {
 			if i := r.Covering(*sk.Rank); i >= 0 && !r.Steps[i].Gather {
 				return fmt.Sprintf("next skill-up: make %d × %s", r.Steps[i].craftsLeft(*sk.Rank), r.Steps[i].Recipe)

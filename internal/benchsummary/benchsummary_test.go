@@ -28,3 +28,24 @@ func TestAreaLineAndTotal(t *testing.T) {
 		t.Fatal("output with no count line gave a summary")
 	}
 }
+
+func TestSkillUpResult(t *testing.T) {
+	names := []string{"Ratchet", "Buccaneer's Strongbox"}
+	for _, tc := range []struct {
+		name     string
+		hasRoute bool
+		answer   string
+		differ   bool
+	}{
+		{"route data, names a place", true, "Pick the Buccaneer's Strongbox at Ratchet.", false},
+		{"route data, says the data has no answer", true, "The game data has no lockpicking skill-up; say so.", true},
+		{"route data, generic tip", true, "Open any lockbox you loot.", true},
+		{"no route data, says so", false, "No route data is loaded.", false},
+		{"no route data, silent", false, "Open any lockbox you loot.", true},
+		{"no route data, names a place anyway", false, "Go to Ratchet. No route data.", true},
+	} {
+		if got := strings.HasPrefix(SkillUpResult(tc.hasRoute, tc.answer, names), "differ"); got != tc.differ {
+			t.Errorf("%s: differ = %v, want %v", tc.name, got, tc.differ)
+		}
+	}
+}

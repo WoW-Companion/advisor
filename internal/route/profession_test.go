@@ -361,3 +361,36 @@ func TestRestockVendorInTownAmongManyElsewhere(t *testing.T) {
 		t.Fatalf("restock lines %+v", es)
 	}
 }
+
+type pfLockStep struct {
+	Step    int16  `parquet:"step"`
+	From    int16  `parquet:"skill_from"`
+	To      int16  `parquet:"skill_to"`
+	Faction string `parquet:"faction"`
+	Zone    string `parquet:"zone_name"`
+	Place   string `parquet:"place_name"`
+	Object  string `parquet:"object_name"`
+}
+
+// Lockpicking has no ranks: no rank is ever due for it, and the route step for the skill is a line in the trip's zone.
+func TestProfessionLockpickingHasNoTrainerAndPicksInATripZone(t *testing.T) {
+	ix, c, opt := profWorld()
+	src := profTables(t, []pfReagent{{500, 7, 1}})
+	src["profession_notes"] = pfTable(t, []pfNote{
+		{"ranks", "Apprentice", nil, pi16(1), pi16(75), pi16(5), "Apprentice"}, {"ranks", "Journeyman", nil, pi16(75), pi16(150), pi16(10), "Journeyman"},
+		{"ranks", "Expert", nil, pi16(150), pi16(225), pi16(20), "Expert"},
+		{"rules", "lockpicking", nil, nil, nil, nil, "Its cap is five times the character level, up to 300."}})
+	src["lockpicking_routes"] = pfTable(t, []pfLockStep{{1, 100, 150, "both", "Durotar", "the Razor Hill huts", "Orcish Strongbox"}})
+	opt.Data = store.New(src)
+	c.Professions = []character.Skill{skillOf("Lockpicking", 120, 125)}
+	ix.Areas[902] = questie.Area{UIMap: 7002, Zone: "Durotar"}
+	p := &Plan{Steps: []Stop{{N: 1, Kind: KindTurnIn, Map: 7001, X: 10, Y: 10}, {N: 2, Kind: KindTurnIn, Map: 7002, X: 50, Y: 50}},
+		Trips: []Trip{{Order: 1, Map: 7002, Zone: "Durotar"}}}
+	addProfessionChores(p, c, &questieSource{qx: ix, opt: opt}, opt)
+	if es := profErrands(*p); len(es) != 1 || es[0].Label != "Pick Orcish Strongbox here (skill-ups to 125)" || es[0].Attach != 2 {
+		t.Fatalf("errands %+v", p.Errands)
+	}
+	if es := profErrands(BuildWith(c, ix, opt)); len(es) != 0 {
+		t.Errorf("a trainer errand for Lockpicking: %+v", es)
+	}
+}
