@@ -24,3 +24,11 @@ func TestBlocksAndNotice(t *testing.T) {
 		t.Fatal("notice repeated")
 	}
 }
+
+// A plan with no steps and no notice is never written without one.
+func TestEmptyPlanLuaAlwaysHasNotice(t *testing.T) {
+	lua := Envelope{Plans: []Plan{{Character: "Zehen", Steps: []Stop{}}, {Character: "Tryaj", Steps: []Stop{}, Notice: "No plan yet"}}}.Lua()
+	if !strings.Contains(lua, `notice = "`+EmptyNotice+`"`) || !strings.Contains(lua, `notice = "No plan yet"`) {
+		t.Fatalf("notices missing:\n%s", lua)
+	}
+}

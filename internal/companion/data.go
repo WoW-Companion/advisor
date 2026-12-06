@@ -4,7 +4,6 @@ import (
 	"context"
 	"log"
 	"net/http"
-	"path/filepath"
 	"regexp"
 	"sync"
 	"time"
@@ -29,6 +28,7 @@ type dataState struct {
 	last   time.Time // when the last republish check ran
 	notice string    // shown dim once an update has installed
 	prev   string    // the dataset directory in use before the last switch, kept for a go-back
+	logged string    // the last update-check failure logged, so a repeat is not logged again
 
 	pendBuild, pendReason string // the game build whose data is not downloaded yet, and why
 	pendPublished         bool   // a release for it is known to exist
@@ -207,7 +207,7 @@ func (s *Server) checkDatasetUpdate(ctx context.Context) bool {
 	if err == nil && res.Build != "" {
 		cur := ""
 		if s.data.dir != "" {
-			cur = filepath.Base(s.data.dir)
+			cur = dataset.BuildOf(s.data.dir)
 		}
 		switch {
 		case cur != "" && dataset.BuildNewer(res.Build, cur):
@@ -231,12 +231,15 @@ func (s *Server) checkDatasetUpdate(ctx context.Context) bool {
 	}
 	s.data.mu.Unlock()
 	if err != nil {
-		log.Printf("wowc-advisor: dataset update check failed (keeping the cached dataset): %v", err)
+		if s.logFailure(err.Error()) {
+			log.Printf("wowc-advisor: dataset update check failed (keeping the cached dataset): %v", err)
+		}
 		if pendChanged {
 			s.refreshPlan() // the Notes line now says why the data is not downloaded
 		}
 		return false
 	}
+	s.logFailure("")
 	if pendChanged && !updated {
 		s.refreshPlan()
 	}
@@ -246,6 +249,16 @@ func (s *Server) checkDatasetUpdate(ctx context.Context) bool {
 		s.publish("game", s.snapshot())
 	}
 	return updated
+}
+
+// logFailure reports whether a failure with this text is new since the last one logged: the same
+// failure on every hourly check is logged once. "" records a success.
+func (s *Server) logFailure(msg string) bool {
+	s.data.mu.Lock()
+	defer s.data.mu.Unlock()
+	fresh := msg != "" && msg != s.data.logged
+	s.data.logged = msg
+	return fresh
 }
 
 // watchDataset checks for a republished dataset on start and then daily while running.

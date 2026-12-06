@@ -38,7 +38,8 @@ func autoDataset(ctx context.Context, cache, savedVariables string, stderr io.Wr
 		return ""
 	}
 	reportEnsure(stderr, res)
-	if !res.Downloaded && res.Offline == nil {
+	st.Prune() // directories an earlier update left because something held them
+	if !res.Downloaded && res.Offline == nil && !res.Fallback {
 		// A cached dataset is used as it is by Ensure, so a republish (new levels, entrances) would
 		// never reach a player whose companion is not running. Check once, briefly, and keep the
 		// cache on any error.
@@ -56,6 +57,8 @@ func autoDataset(ctx context.Context, cache, savedVariables string, stderr io.Wr
 
 func reportEnsure(w io.Writer, res dataset.Result) {
 	switch {
+	case res.Fallback:
+		fmt.Fprintf(w, "wowc-advisor: no dataset for the game's build; planning with dataset %s instead (checked again later)\n", res.Build)
 	case res.Downloaded:
 		fmt.Fprintf(w, "wowc-advisor: downloaded dataset %s to %s\n", res.Build, res.Dir)
 	case res.Offline != nil:

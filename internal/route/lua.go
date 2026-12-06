@@ -142,6 +142,9 @@ func (e Envelope) Lua() string {
 			continue
 		}
 		fmt.Fprintf(&b, "    [%s] = {\n", digest.Quote(p.Character))
+		if p.Notice == "" && len(p.Steps) == 0 {
+			p.Notice = EmptyNotice // a plan with no steps never goes out without saying so
+		}
 		if p.Notice != "" {
 			fmt.Fprintf(&b, "      notice = %s,\n", digest.Quote(p.Notice))
 		}

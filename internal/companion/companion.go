@@ -516,6 +516,9 @@ func (s *Server) reload() {
 			qx := questie.ForSavedVariables(s.cfg.Ask.SavedVariables)
 			if qx == nil && questie.Problem(s.cfg.Ask.SavedVariables) != "" {
 				s.planNotice = questie.Notice
+			} else if cl := f.ClientOf(c); s.planNotice == "" {
+				// No dataset for the game's build yet: the newest older one plans, and says so.
+				s.planNotice = dataset.MismatchNotice(dataset.BuildOf(dsDir), cl.Version, cl.Build)
 			}
 			var plan route.Plan
 			if qx != nil {

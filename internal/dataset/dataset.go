@@ -21,6 +21,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 )
 
 const (
@@ -35,6 +36,9 @@ const (
 
 // ErrNoDataset means no cached dataset satisfies the request and none could be downloaded.
 var ErrNoDataset = errors.New("no dataset available")
+
+// errNoRelease means the release list holds no dataset for the wanted build.
+var errNoRelease = errors.New("no published dataset")
 
 var buildRE = regexp.MustCompile(`^[0-9]+(\.[0-9]+)*$`)
 
@@ -87,8 +91,53 @@ func orDefault(v, d string) string {
 	return v
 }
 
-// Dir is where the dataset for a full build lives.
-func (s Store) Dir(build string) string { return filepath.Join(s.Root, build) }
+// Dir is where the dataset for a full build lives: the directory its pointer file names (an updated
+// revision, see download), else Root/<build>.
+func (s Store) Dir(build string) string {
+	if rev := s.revision(build); rev != "" {
+		return filepath.Join(s.Root, rev)
+	}
+	return filepath.Join(s.Root, build)
+}
+
+// revisionRE is the name of a revision directory: the build, then ".rev-" and a token.
+var revisionRE = regexp.MustCompile(`^([0-9]+(?:\.[0-9]+)*)\.rev-[A-Za-z0-9]+$`)
+
+const pointerExt = ".cur"
+
+// revision is the revision directory build's pointer file names, "" when there is no usable pointer.
+func (s Store) revision(build string) string {
+	data, err := os.ReadFile(filepath.Join(s.Root, build+pointerExt))
+	if err != nil {
+		return ""
+	}
+	name := strings.TrimSpace(string(data))
+	if m := revisionRE.FindStringSubmatch(name); m == nil || m[1] != build {
+		return ""
+	}
+	if fi, err := os.Stat(filepath.Join(s.Root, name)); err != nil || !fi.IsDir() {
+		return ""
+	}
+	return name
+}
+
+// BuildOf is the full build a dataset directory holds: its name without a revision suffix.
+func BuildOf(dir string) string {
+	name := filepath.Base(dir)
+	if m := revisionRE.FindStringSubmatch(name); m != nil {
+		return m[1]
+	}
+	return name
+}
+
+// MismatchNotice is the one-line warning for a dataset that is not the game's build, "" when it
+// matches or either build is unknown.
+func MismatchNotice(have, clientVersion, clientBuild string) string {
+	if have == "" || clientBuild == "" || Matches(have, clientVersion, clientBuild) {
+		return ""
+	}
+	return fmt.Sprintf("Dataset is build %s, game is %s; advice may miss changes from the patch", have, clientBuild)
+}
 
 // Matches reports whether a dataset's game build is the capture's client: the full
 // "<version>.<build>" or a dotted build ending in the client's build number.
@@ -129,15 +178,25 @@ func VerifyDir(dir string) (Manifest, error) {
 func (s Store) Cached() (good []string, bad map[string]error) {
 	bad = map[string]error{}
 	entries, _ := os.ReadDir(s.Root)
+	seen := map[string]bool{}
 	for _, e := range entries {
-		if !e.IsDir() || !buildRE.MatchString(e.Name()) {
+		name := e.Name()
+		switch {
+		case e.IsDir() && buildRE.MatchString(name):
+		case !e.IsDir() && strings.HasSuffix(name, pointerExt) && buildRE.MatchString(strings.TrimSuffix(name, pointerExt)):
+			name = strings.TrimSuffix(name, pointerExt)
+		default:
 			continue
 		}
-		if _, err := VerifyDir(filepath.Join(s.Root, e.Name())); err != nil {
-			bad[e.Name()] = err
+		if seen[name] {
 			continue
 		}
-		good = append(good, e.Name())
+		seen[name] = true
+		if _, err := VerifyDir(s.Dir(name)); err != nil {
+			bad[name] = err
+			continue
+		}
+		good = append(good, name)
 	}
 	sort.Slice(good, func(i, j int) bool { return buildLess(good[j], good[i]) })
 	return good, bad
@@ -161,6 +220,7 @@ type Result struct {
 	Build      string
 	Downloaded bool  // fetched by this call
 	Offline    error // set when the network failed and the cache was used instead
+	Fallback   bool  // no dataset exists for the wanted build; Build is the newest older one (or the newest cached)
 }
 
 // Ensure returns a verified dataset for want, a client build (a full "1.60.1.71037" or just the
@@ -184,9 +244,51 @@ func (s Store) Ensure(ctx context.Context, want string, update bool) (Result, er
 	if cached := pick(good, want); cached != "" {
 		return Result{Dir: s.Dir(cached), Build: cached, Offline: err}, nil
 	}
+	if want != "" {
+		if res, ok := s.fallback(ctx, good, want, err); ok {
+			return res, nil
+		}
+	}
 	return Result{}, fmt.Errorf("%w: %v", ErrNoDataset, err)
 }
 
+// fallback is the dataset to plan with when none exists for want: the newest published release for
+// an older build, else the newest cached dataset (an older one first, any other when none is older).
+// Never none while one is on disk. why is what stopped the wanted build's own dataset.
+func (s Store) fallback(ctx context.Context, good []string, want string, why error) (Result, bool) {
+	cached := ""
+	if limit := clientNumber(want); limit > 0 {
+		for _, b := range good {
+			if clientNumber(b) <= limit {
+				cached = b
+				break
+			}
+		}
+	}
+	if cached == "" && len(good) > 0 {
+		cached = good[0]
+	}
+	if errors.Is(why, errNoRelease) {
+		if pub, err := s.newestAtMost(ctx, want); err == nil && pub != "" && (cached == "" || BuildNewer(pub, cached)) {
+			if contains(good, pub) {
+				return Result{Dir: s.Dir(pub), Build: pub, Fallback: true}, true
+			}
+			if err := s.download(ctx, pub); err == nil {
+				return Result{Dir: s.Dir(pub), Build: pub, Downloaded: true, Fallback: true}, true
+			}
+		}
+	}
+	if cached != "" {
+		return Result{Dir: s.Dir(cached), Build: cached, Fallback: true, Offline: why}, true
+	}
+	return Result{}, false
+}
+
+// clientNumber is the client build number a build ends in ("1.60.1.71139" and "71139" give 71139).
+func clientNumber(b string) int {
+	n, _ := strconv.Atoi(b[strings.LastIndex(b, ".")+1:])
+	return n
+}
 func contains(l []string, v string) bool {
 	for _, x := range l {
 		if x == v {
@@ -242,7 +344,7 @@ func (s Store) resolve(ctx context.Context, want string) (string, error) {
 			return b, nil
 		}
 	}
-	return "", fmt.Errorf("no published dataset for build %s", want)
+	return "", fmt.Errorf("%w for build %s", errNoRelease, want)
 }
 
 func tagBuild(tag string) (string, error) {
@@ -289,8 +391,8 @@ func (s Store) open(ctx context.Context, u string) (*http.Response, error) {
 	return resp, nil
 }
 
-// download fetches, verifies and installs one build. The cache directory is only ever replaced by
-// a complete verified one, by a rename; on any failure the temporary directory is removed.
+// download fetches, verifies and installs one build. The cache only ever switches to a complete
+// verified directory (see install); on any failure the temporary directory is removed.
 func (s Store) download(ctx context.Context, build string) error {
 	manifest, err := s.get(ctx, s.assetURL(build, "manifest-"+build+".json"), maxManifest)
 	if err != nil {
@@ -322,24 +424,74 @@ func (s Store) download(ctx context.Context, build string) error {
 	if _, err := VerifyDir(tmp); err != nil {
 		return fmt.Errorf("dataset %s: %w", build, err)
 	}
+	return s.install(build, tmp)
+}
+
+// install puts the verified directory tmp in place for build. A first install is a rename of tmp to
+// Root/<build>. A replacement never renames the live directory (on Windows that fails while a file in
+// it is open: "Access is denied"): tmp becomes a fresh sibling Root/<build>.rev-<token> and the
+// pointer file Root/<build>.cur is switched to it. The superseded directories are removed afterwards,
+// and any that something still holds stay for the next prune.
+func (s Store) install(build, tmp string) error {
 	final := s.Dir(build)
-	old := ""
-	if _, err := os.Stat(final); err == nil {
-		old = tmp + ".old"
-		if err := os.Rename(final, old); err != nil {
+	if _, err := os.Stat(final); err != nil {
+		if err := os.Rename(tmp, final); err != nil {
 			return err
 		}
+		return nil
 	}
-	if err := os.Rename(tmp, final); err != nil {
-		if old != "" {
-			os.Rename(old, final)
-		}
+	rev := filepath.Join(s.Root, build+".rev-"+strconv.FormatInt(time.Now().UnixNano(), 36))
+	if err := os.Rename(tmp, rev); err != nil {
 		return err
 	}
-	if old != "" {
-		os.RemoveAll(old)
+	if err := s.point(build, filepath.Base(rev)); err != nil {
+		os.RemoveAll(rev)
+		return err
+	}
+	s.prune(build)
+	return nil
+}
+
+// point switches build's pointer file to the revision directory name.
+func (s Store) point(build, name string) error {
+	ptr := filepath.Join(s.Root, build+pointerExt)
+	tmp := ptr + ".tmp"
+	if err := os.WriteFile(tmp, []byte(name+"\n"), 0o644); err != nil {
+		return err
+	}
+	if err := os.Rename(tmp, ptr); err != nil {
+		// A reader may hold the pointer open on Windows: write it in place instead.
+		os.Remove(tmp)
+		return os.WriteFile(ptr, []byte(name+"\n"), 0o644)
 	}
 	return nil
+}
+
+// prune removes build's directories the pointer no longer names: the first-install directory and
+// older revisions. A directory something holds open is left for a later prune; nothing is logged or
+// returned, because the current dataset is already switched.
+func (s Store) prune(build string) {
+	cur := filepath.Base(s.Dir(build))
+	entries, _ := os.ReadDir(s.Root)
+	for _, e := range entries {
+		name := e.Name()
+		if !e.IsDir() || name == cur {
+			continue
+		}
+		if name == build || (revisionRE.MatchString(name) && BuildOf(name) == build) {
+			os.RemoveAll(filepath.Join(s.Root, name))
+		}
+	}
+}
+
+// Prune removes every superseded dataset directory in the cache, for the builds that have a pointer.
+func (s Store) Prune() {
+	entries, _ := os.ReadDir(s.Root)
+	for _, e := range entries {
+		if b := strings.TrimSuffix(e.Name(), pointerExt); !e.IsDir() && b != e.Name() && buildRE.MatchString(b) {
+			s.prune(b)
+		}
+	}
 }
 
 // ParseManifest decodes and checks manifest.json bytes: a game build and tables with safe paths and
@@ -397,7 +549,7 @@ func shaSet(m Manifest) string {
 
 // Refresh checks the published manifest for a cached build and, when it differs from the cached
 // one (a republish of the same build), downloads and verifies the new archive and replaces the
-// cache directory by a rename. want is a client build as for Ensure; "" means the newest release.
+// dataset by a fresh directory and a pointer switch (see install). want is a client build as for Ensure; "" means the newest release.
 // It returns the full build checked and whether the cache was replaced. A build that is not cached
 // is left to Ensure; on any error the cache is untouched.
 func (s Store) Refresh(ctx context.Context, want string) (build string, updated bool, err error) {
@@ -452,6 +604,7 @@ type SyncResult struct {
 // newer than the game's is used instead and Missing is set. It only ever adds or replaces cache
 // directories: older builds stay for a go-back, and the caller decides whether to switch.
 func (s Store) Sync(ctx context.Context, game string) (SyncResult, error) {
+	s.Prune() // directories an earlier switch left behind because something held them
 	if game == "" {
 		b, up, err := s.Refresh(ctx, "")
 		return SyncResult{Build: b, Updated: up}, err
@@ -462,7 +615,7 @@ func (s Store) Sync(ctx context.Context, game string) (SyncResult, error) {
 	target, err := s.resolve(ctx, game)
 	missing := false
 	if err != nil {
-		if strings.Count(game, ".") >= 3 || !strings.HasPrefix(err.Error(), "no published dataset") {
+		if strings.Count(game, ".") >= 3 || !errors.Is(err, errNoRelease) {
 			return SyncResult{}, err
 		}
 		if target, err = s.newestAtMost(ctx, game); err != nil {
@@ -493,15 +646,14 @@ func (s Store) newestAtMost(ctx context.Context, game string) (string, error) {
 	if err := json.Unmarshal(body, &rs); err != nil {
 		return "", fmt.Errorf("release list: %w", err)
 	}
-	limit, _ := strconv.Atoi(game[strings.LastIndex(game, ".")+1:])
+	limit := clientNumber(game)
 	best := ""
 	for _, r := range rs {
 		b, err := tagBuild(r.Tag)
 		if err != nil {
 			continue
 		}
-		n, _ := strconv.Atoi(b[strings.LastIndex(b, ".")+1:])
-		if n <= limit && (best == "" || buildLess(best, b)) {
+		if clientNumber(b) <= limit && (best == "" || buildLess(best, b)) {
 			best = b
 		}
 	}

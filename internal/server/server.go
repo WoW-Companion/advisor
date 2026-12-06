@@ -618,14 +618,10 @@ func WriteDigest(cfg Config, name string) (DigestOutput, error) {
 		}))
 	}
 	prev := lastResults()
-	var kept0 map[string]string // the characters' blocks of the Plan.lua already on disk, read only when there is no quest data
+	prior := &priorBlocks{path: digest.SiblingPath(path, route.File)} // the Plan.lua already on disk, read when a plan needs it
 	problem := ""
 	if qx == nil {
 		problem = questie.Problem(cfg.SavedVariables)
-		if problem != "" {
-			old, _ := os.ReadFile(digest.SiblingPath(path, route.File))
-			kept0 = route.Blocks(string(old))
-		}
 	}
 	shared := sharedKey(cfg, qx, ropt, datasetBuild, kept) + "|" + problem
 	fresh := make(map[string]result, len(kept))
@@ -636,7 +632,11 @@ func WriteDigest(cfg Config, name string) (DigestOutput, error) {
 		c := withTotals(cfg, profile.Attach(cfg.profilesPath(), kept[i]))
 		phases[PhaseMerge] += time.Since(t)
 		merged[i] = c
+		client := f.ClientOf(kept[i])
 		key, id := planKey(shared, c, ropt), resultID(kept[i])
+		if key != "" {
+			key += "|" + client.Version + "|" + client.Build
+		}
 		if r, ok := prev[id]; ok && key != "" && r.key == key && sameTrails(r.trails, ropt.Trails) {
 			fresh[id] = r
 			out.Plans = append(out.Plans, PlanTiming{Character: r.plan.Character, Reused: true})
@@ -645,10 +645,11 @@ func WriteDigest(cfg Config, name string) (DigestOutput, error) {
 			p := route.BuildWith(c, qx, ropt)
 			if problem != "" {
 				p.Notice = questie.Notice
-				if b, ok := kept0[route.KeyOf(p.Character)]; ok && route.Good(b) {
+				if b, ok := prior.get(p.Character); ok && route.Good(b) {
 					p.Raw = b // the last good plan stays, with the notice
 				}
 			}
+			guardPlan(&p, c, ds != nil, qx, client, datasetBuild, prior)
 			took := time.Since(t)
 			phases[PhasePlan] += took
 			fresh[id] = result{key: key, trails: trailStamps(p, ropt.Trails), plan: p}
