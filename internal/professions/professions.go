@@ -325,6 +325,10 @@ func Plan(c character.Character, ds store.DataStore, profession string) Leveling
 	if est {
 		p.Notes = append(p.Notes, fmt.Sprintf("Your %s skill is about %d, estimated from the recipe colours in your trade skill window.", p.Profession, *p.Skill))
 	}
+	if rule, bound := LevelBound(ds, p.Profession); bound {
+		p.Notes = append(p.Notes, LevelBoundLines(c, ds, rule, *p.Skill)...)
+		return p // no recipes: the skill rises by use, up to a cap of the level
+	}
 	recipes, err := Recipes(ds, p.Profession)
 	if err != nil {
 		p.Notes = append(p.Notes, "The dataset has no recipes for "+p.Profession+".")
