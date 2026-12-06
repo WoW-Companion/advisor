@@ -55,3 +55,27 @@ func TestDatasetNotDownloadedNote(t *testing.T) {
 		t.Errorf("note lacks the build in use:\n%s", b)
 	}
 }
+
+// A game build with no published dataset plans with the newest older one, and the panel's plan notice says
+// so; with a dataset for the game's build the notice goes.
+func TestDatasetFallbackShowsMismatchNotice(t *testing.T) {
+	rs := newRepublishServer(t) // publishes dataBuild (71037) only
+	s, _, _ := digestEnv(t, true, true)
+	s.cfg.Cache = rs.store
+	write(t, s.cfg.ForeverScribe, captureFor("71309"))
+	if reason := s.fetchDataset(context.Background()); reason != "" {
+		t.Fatalf("no fallback: %s", reason)
+	}
+	if s.datasetDir() != rs.store.Dir(dataBuild) {
+		t.Fatalf("dataset %q", s.datasetDir())
+	}
+	if got := s.snapshot().PlanNotice; got != "Dataset is build "+dataBuild+", game is 71309; advice may miss changes from the patch" {
+		t.Errorf("plan notice %q", got)
+	}
+	// The game build now has a dataset: no mismatch, no notice.
+	write(t, s.cfg.ForeverScribe, captureFor("71037"))
+	s.reload()
+	if got := s.snapshot().PlanNotice; got != "" {
+		t.Errorf("notice kept after the dataset matches: %q", got)
+	}
+}

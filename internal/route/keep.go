@@ -35,6 +35,9 @@ func Blocks(lua string) map[string]string {
 	return out
 }
 
+// EmptyNotice is the notice a plan with no steps and no other notice is written with.
+const EmptyNotice = "No steps planned"
+
 // Good reports whether a block holds at least one planned step.
 func Good(block string) bool {
 	_, rest, ok := strings.Cut(block, "      steps = {\n")

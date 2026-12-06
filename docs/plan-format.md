@@ -609,3 +609,9 @@ copies it for its contract test.
 
 A character's table may hold `notice = "..."`: the installed QuestieDB could not be read, so the plan is
 the last good one and may be stale (or empty when there was none). Addons may show it; absent means nothing.
+
+The notice has more causes than an unreadable QuestieDB. It is also set when no dataset exists for the
+game's build and the newest older one planned instead ("Dataset is build X, game is Y; advice may miss
+changes from the patch"), and on every plan with no steps: the reason it is empty, and, when the capture
+has quests or a position and Plan.lua already held steps for the character, that earlier plan kept as it
+was. A plan with no steps and no notice is never written.

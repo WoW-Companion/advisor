@@ -7,11 +7,13 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 	"sync/atomic"
@@ -302,5 +304,129 @@ func TestBuildNewer(t *testing.T) {
 		if got := BuildNewer(c.a, c.b); got != c.want {
 			t.Errorf("BuildNewer(%q,%q)=%v", c.a, c.b, got)
 		}
+	}
+}
+
+// With no dataset for the game's build, Ensure answers with the newest older one: cached first, else
+// the newest published older release, and says it is a fallback.
+func TestEnsureFallsBackToNewestOlder(t *testing.T) {
+	st := multiRepo(t, "1.60.1.71139")
+	if _, err := st.Ensure(context.Background(), "71139", false); err != nil {
+		t.Fatal(err)
+	}
+	res, err := st.Ensure(context.Background(), "71309", false)
+	if err != nil || !res.Fallback || res.Build != "1.60.1.71139" || res.Downloaded {
+		t.Fatalf("cached fallback: %+v %v", res, err)
+	}
+	st.ReleasesURL, st.APIURL = "http://127.0.0.1:1", "http://127.0.0.1:1" // and with the network gone
+	if res, err = st.Ensure(context.Background(), "71309", false); err != nil || !res.Fallback || res.Build != "1.60.1.71139" {
+		t.Fatalf("offline fallback: %+v %v", res, err)
+	}
+	pub := multiRepo(t, "1.60.1.71091", "1.60.1.71139", "1.60.1.71400") // nothing cached: the newest not past the game
+	res, err = pub.Ensure(context.Background(), "71309", false)
+	if err != nil || !res.Fallback || !res.Downloaded || res.Build != "1.60.1.71139" {
+		t.Fatalf("published fallback: %+v %v", res, err)
+	}
+	if _, err := multiRepo(t).Ensure(context.Background(), "71309", false); !errors.Is(err, ErrNoDataset) {
+		t.Fatalf("nothing anywhere: %v", err)
+	}
+}
+
+func TestMismatchNotice(t *testing.T) {
+	if got := MismatchNotice("1.60.1.71139", "1.60.1", "71309"); got != "Dataset is build 1.60.1.71139, game is 71309; advice may miss changes from the patch" {
+		t.Errorf("notice %q", got)
+	}
+	if MismatchNotice("1.60.1.71139", "1.60.1", "71139") != "" || MismatchNotice("", "", "71139") != "" || MismatchNotice("1.60.1.71139", "", "") != "" {
+		t.Error("a matching or unknown build has no notice")
+	}
+}
+
+// republished makes a fake whose served dataset differs from the first one.
+func republished(t *testing.T, f *fake) {
+	nf := map[string]string{"items.parquet": "new item bytes", "sub/spells.parquet": "spell bytes"}
+	f.manifest = manifestFor(build, nf)
+	e := map[string]string{build + "/manifest.json": string(f.manifest)}
+	for p, c := range nf {
+		e[build+"/"+p] = c
+	}
+	f.tarball = archive(t, build, e)
+}
+
+// An update puts the new revision in a fresh sibling directory and switches a pointer: the live
+// directory is never renamed, and when something holds it (here: it cannot be removed) the switch
+// still succeeds and the held directory is cleaned up by a later prune.
+func TestRefreshNeverRenamesLiveDirectory(t *testing.T) {
+	if os.Getuid() == 0 || runtime.GOOS == "windows" {
+		t.Skip("needs a directory that cannot be emptied")
+	}
+	f := newFake(t)
+	st := f.serve(t)
+	if _, err := st.Ensure(context.Background(), build, false); err != nil {
+		t.Fatal(err)
+	}
+	live := st.Dir(build)
+	held := filepath.Join(live, "sub")
+	if err := os.Chmod(held, 0o500); err != nil { // its files cannot be unlinked
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.Chmod(held, 0o755) })
+	republished(t, f)
+	b, updated, err := st.Refresh(context.Background(), build)
+	if err != nil || !updated || b != build {
+		t.Fatalf("refresh: %q %v %v", b, updated, err)
+	}
+	if got, _ := os.ReadFile(filepath.Join(st.Dir(build), "items.parquet")); string(got) != "new item bytes" || st.Dir(build) == live {
+		t.Fatalf("not switched: %q %s", got, st.Dir(build))
+	}
+	if BuildOf(st.Dir(build)) != build {
+		t.Errorf("BuildOf(%s)", st.Dir(build))
+	}
+	if _, err := os.Stat(held); err != nil {
+		t.Fatalf("the held directory was renamed or removed: %v", err)
+	}
+	if good, bad := st.Cached(); len(good) != 1 || len(bad) != 0 {
+		t.Fatalf("cached %v %v", good, bad)
+	}
+	os.Chmod(held, 0o755) // released
+	st.Prune()
+	if _, err := os.Stat(live); !os.IsNotExist(err) {
+		t.Errorf("old directory left after the prune: %v", err)
+	}
+	if good, _ := st.Cached(); len(good) != 1 || good[0] != build {
+		t.Errorf("cached after prune %v", good)
+	}
+}
+
+// A second update replaces the first revision too, and nothing but the current directory stays.
+func TestRefreshTwiceLeavesOneDirectory(t *testing.T) {
+	f := newFake(t)
+	st := f.serve(t)
+	if _, err := st.Ensure(context.Background(), build, false); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []string{"second", "third"} {
+		nf := map[string]string{"items.parquet": c, "sub/spells.parquet": "spell bytes"}
+		f.manifest = manifestFor(build, nf)
+		e := map[string]string{build + "/manifest.json": string(f.manifest)}
+		for p, v := range nf {
+			e[build+"/"+p] = v
+		}
+		f.tarball = archive(t, build, e)
+		if _, up, err := st.Refresh(context.Background(), build); err != nil || !up {
+			t.Fatalf("%s: %v %v", c, up, err)
+		}
+	}
+	var dirs []string
+	entries, _ := os.ReadDir(st.Root)
+	for _, e := range entries {
+		if e.IsDir() {
+			dirs = append(dirs, e.Name())
+		}
+	}
+	if len(dirs) != 1 || dirs[0] != filepath.Base(st.Dir(build)) {
+		t.Fatalf("cache holds %v", dirs)
+	}
+	if got, _ := os.ReadFile(filepath.Join(st.Dir(build), "items.parquet")); string(got) != "third" {
+		t.Fatalf("items %q", got)
 	}
 }
