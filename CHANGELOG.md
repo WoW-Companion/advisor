@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.127
+
+- Lockpicking advice names where to pick for your skill and the next step; cap is 5 × your level.
+- Lockboxes in your bags are sorted into those your skill opens now and those needing more.
+- When no game data is published for your game build yet, plans use the newest older data and say so.
+- A failed update never leaves an empty plan over a good one: the last plan stays, with a notice why.
+- Game data updates no longer fail on Windows with "Access is denied".
+
 ## 0.7.126
 
 - The world-question benchmark now checks the facts in each answer, not only that a web search ran.
