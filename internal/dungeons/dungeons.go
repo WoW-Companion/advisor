@@ -12,6 +12,7 @@ import (
 
 	"github.com/WoW-Companion/advisor/internal/brief"
 	"github.com/WoW-Companion/advisor/internal/character"
+	"github.com/WoW-Companion/advisor/internal/dungeonjournal"
 	"github.com/WoW-Companion/advisor/internal/gear"
 	"github.com/WoW-Companion/advisor/internal/questie"
 	"github.com/WoW-Companion/advisor/internal/quests"
@@ -33,6 +34,8 @@ type Drop struct {
 	Chance *float64 // percent of loot windows
 	// Questie is true when the drop comes from the player's QuestieDB, not the dataset.
 	Questie bool
+	// Journal is true when the drop comes from the player's DungeonJournal addon, not the dataset.
+	Journal bool
 }
 
 // Quest is an open quest of the capture linked to a dungeon.
@@ -47,6 +50,7 @@ type Pickup struct {
 	Title     string
 	Giver     string
 	Questie   bool // from the player's QuestieDB
+	Journal   bool // from the player's DungeonJournal addon
 	GiverSeen bool // the giver is one the player saw give the quest
 }
 
@@ -73,6 +77,8 @@ type DungeonPick struct {
 	EntranceX, EntranceY float64
 	HasEntranceXY        bool
 	EntranceFromQuestie  bool
+	// EntranceFromJournal is true when the entrance zone is the DungeonJournal addon's.
+	EntranceFromJournal bool
 	// WorldX and WorldY are the dataset's entrance position in game world units (entrance_x, entrance_y), not map percent.
 	WorldX, WorldY float64
 	HasWorldXY     bool
@@ -97,6 +103,11 @@ type DungeonPick struct {
 	Quests   []Quest
 	// Bosses are the dungeon's encounters by name, from the dataset.
 	Bosses []string
+	// Journal is true when the player's DungeonJournal addon knows this dungeon. JournalBosses are its
+	// bosses in the addon's order with the loot the character can use; JournalChains its quest lines.
+	Journal       bool
+	JournalBosses []JournalBoss
+	JournalChains []JournalChain
 	// ahead is set by Named: the pickups are not held to the character's level.
 	ahead bool
 	// UnlinkedBosses are the encounters the dataset cannot tie to a creature, so their drops are
@@ -249,6 +260,11 @@ func aliasOf(name string) string {
 // nil when no dungeon has that name, and an error naming the candidates when a part of a name fits
 // several dungeons (Blackrock, Zul): none of them is guessed.
 func Named(c character.Character, ds store.DataStore, qx *questie.Index, name string) (*DungeonPick, int, error) {
+	return NamedWith(c, ds, qx, nil, name)
+}
+
+// NamedWith is Named with the player's DungeonJournal addon data, when they have it (dj may be nil).
+func NamedWith(c character.Character, ds store.DataStore, qx *questie.Index, dj *dungeonjournal.Index, name string) (*DungeonPick, int, error) {
 	if ds == nil {
 		return nil, 0, errors.New("no dataset configured")
 	}
@@ -305,7 +321,7 @@ func Named(c character.Character, ds store.DataStore, qx *questie.Index, name st
 		}
 	}
 	best.ahead = true
-	fill(best, c, ds, cands, qx)
+	fill(best, c, ds, cands, qx, dj, group)
 	best.LevelUnknown = best.MinLevel == nil || best.MaxLevel == nil
 	togo := 0
 	if best.MinLevel != nil && c.Level != nil && *c.Level < *best.MinLevel {
@@ -335,6 +351,13 @@ func Plan(c character.Character, ds store.DataStore) (Result, error) {
 // dataset lacks (the entrance, the creatures inside, their drops and the dungeon quests). The
 // dataset always wins where both have an answer.
 func PlanWith(c character.Character, ds store.DataStore, qx *questie.Index) (Result, error) {
+	return PlanWithJournal(c, ds, qx, nil)
+}
+
+// PlanWithJournal is PlanWith with the player's DungeonJournal addon data, when they have it (dj may
+// be nil, which answers exactly as PlanWith does): it adds curated boss order and loot, upgrades the
+// dataset's drops lack, and dungeon quests the character could pick up from the addon's chains.
+func PlanWithJournal(c character.Character, ds store.DataStore, qx *questie.Index, dj *dungeonjournal.Index) (Result, error) {
 	var res Result
 	if ds == nil {
 		return res, errors.New("no dataset configured")
@@ -381,7 +404,7 @@ func PlanWith(c character.Character, ds store.DataStore, qx *questie.Index) (Res
 				p.Fit = level - *hi
 			}
 		}
-		fill(&p, c, ds, cands, qx)
+		fill(&p, c, ds, cands, qx, dj, group)
 		if p.LevelUnknown {
 			res.Unknown = append(res.Unknown, p)
 		} else {
@@ -414,7 +437,7 @@ func PlanWith(c character.Character, ds store.DataStore, qx *questie.Index) (Res
 		})
 		if len(all) > 0 && level < *all[0].MinLevel {
 			first := all[0]
-			fill(&first, c, ds, cands, qx)
+			fill(&first, c, ds, cands, qx, dj, group)
 			res.First, res.LevelsToGo = &first, *first.MinLevel-level
 			res.Meanwhile = meanwhile(c)
 		}
@@ -440,7 +463,7 @@ func meanwhile(c character.Character) string {
 }
 
 // fill adds the boss drops that are upgrades, and the linked open quests, to a pick.
-func fill(p *DungeonPick, c character.Character, ds store.DataStore, cands map[int64]gear.Candidate, qx *questie.Index) {
+func fill(p *DungeonPick, c character.Character, ds store.DataStore, cands map[int64]gear.Candidate, qx *questie.Index, dj *dungeonjournal.Index, spec string) {
 	bosses, _ := ds.Filter("instance_bosses", store.Range{Column: "map_id", Min: p.MapID, Max: p.MapID})
 	bosses = standardEncounters(bosses)
 	named := map[string]bool{}
@@ -487,6 +510,9 @@ func fill(p *DungeonPick, c character.Character, ds store.DataStore, cands map[i
 		p.fromQuestie(in)
 		p.questieDrops(qx, d, cands, items)
 		p.questiePickups(qx, in, c)
+	}
+	if d := dj.FindDungeon(int(p.MapID), p.Name); d != nil {
+		p.fromJournal(d, dj, c, ds, cands, items, spec)
 	}
 	p.Upgrades = len(items)
 	sort.SliceStable(p.Drops, func(i, j int) bool {
