@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/WoW-Companion/advisor/internal/character"
+	"github.com/WoW-Companion/advisor/internal/dungeonjournal"
 )
 
 // maxDrops is how many drops a rendered pick lists.
@@ -22,6 +23,9 @@ func (d Drop) String() string {
 	s := fmt.Sprintf("%s (%s, %s) from %s", name, d.Slot, gain, d.Boss)
 	if d.Questie {
 		s += " (from your Questie database)"
+	}
+	if d.Journal {
+		s += " (" + dungeonjournal.Credit + ")"
 	}
 	if d.Chance != nil {
 		s += ", drops " + percent(*d.Chance) + " of kills"
@@ -126,7 +130,11 @@ func (p DungeonPick) describe(b *strings.Builder, n int) {
 		meta = append(meta, l)
 	}
 	if p.EntranceZone != "" {
-		meta = append(meta, "entrance in "+p.EntranceZone+p.coords())
+		e := "entrance in " + p.EntranceZone + p.coords()
+		if p.EntranceFromJournal {
+			e += " (" + dungeonjournal.Credit + ")"
+		}
+		meta = append(meta, e)
 	} else if p.EntranceGuess != "" {
 		meta = append(meta, "entrance not verified")
 	}
@@ -150,6 +158,9 @@ func (p DungeonPick) describe(b *strings.Builder, n int) {
 			}
 			if q.Questie {
 				line += " [from your Questie database]"
+			}
+			if q.Journal {
+				line += " [" + dungeonjournal.Credit + "]"
 			}
 			b.WriteString(line + "\n")
 		}
@@ -191,6 +202,9 @@ func Render(c character.Character, r Result, limit int) string {
 				line := "  " + q.Title
 				if q.Giver != "" {
 					line += " (from " + q.Giver + giverMark(q) + ")"
+				}
+				if q.Journal {
+					line += " [" + dungeonjournal.Credit + "]"
 				}
 				b.WriteString(line + "\n")
 			}
@@ -254,6 +268,7 @@ func RenderNamed(c character.Character, p DungeonPick, togo int) string {
 	if len(p.Bosses) > 0 {
 		b.WriteString("       All bosses: " + strings.Join(p.Bosses, ", ") + "\n")
 	}
+	p.journalLines(&b)
 	if p.levels() == "" {
 		// the dataset gives some maps a group size and no level: say so rather than leave the level out
 		b.WriteString("       Entry level: not known yet\n")

@@ -14,6 +14,7 @@ import (
 	"github.com/WoW-Companion/advisor/internal/brief"
 	"github.com/WoW-Companion/advisor/internal/character"
 	"github.com/WoW-Companion/advisor/internal/dataset"
+	"github.com/WoW-Companion/advisor/internal/dungeonjournal"
 	"github.com/WoW-Companion/advisor/internal/dungeons"
 	"github.com/WoW-Companion/advisor/internal/questie"
 	"github.com/WoW-Companion/advisor/internal/stats"
@@ -179,6 +180,8 @@ type Options struct {
 	PendingReason    string
 	PendingPublished bool
 	Questie          *questie.Index // the player's own QuestieDB; nil when they have none
+	// Journal is the player's own DungeonJournal addon data; nil when they have none. It is read in memory only.
+	Journal *dungeonjournal.Index
 	// PrevLevel is the character's level at the last capture, 0 when unknown. Training then covers
 	// the levels after it; with 0 it covers the character's own level only.
 	PrevLevel int
@@ -373,7 +376,7 @@ func Build(c character.Character, ds store.DataStore, opt Options) Digest {
 			d.Sections = append(d.Sections, s)
 		}
 	}
-	d.Dungeons = dungeonLines(c, ds)
+	d.Dungeons = dungeonLines(c, ds, opt.Journal)
 	d.Talents = talentLines(c, ds)
 	if sc.Needs == "" && len(sc.Insights) > 0 {
 		d.Stats = &StatsEntry{Insights: sc.Insights, Profile: sc.Profile, Asks: asksOf("Which stat matters most for my play style?", sc.Asks...)}
@@ -405,8 +408,8 @@ func Select(chars []character.Character) (kept, skipped []character.Character) {
 }
 
 // dungeonLines is the top MaxDungeons dungeons of dungeons.Plan that have an upgrade to show.
-func dungeonLines(c character.Character, ds store.DataStore) []DungeonLine {
-	res, err := dungeons.Plan(c, ds)
+func dungeonLines(c character.Character, ds store.DataStore, dj *dungeonjournal.Index) []DungeonLine {
+	res, err := dungeons.PlanWithJournal(c, ds, nil, dj)
 	if err != nil {
 		return nil
 	}

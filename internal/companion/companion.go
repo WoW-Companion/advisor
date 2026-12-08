@@ -27,6 +27,7 @@ import (
 	"github.com/WoW-Companion/advisor/internal/character"
 	"github.com/WoW-Companion/advisor/internal/dataset"
 	"github.com/WoW-Companion/advisor/internal/digest"
+	"github.com/WoW-Companion/advisor/internal/dungeonjournal"
 	"github.com/WoW-Companion/advisor/internal/profile"
 	"github.com/WoW-Companion/advisor/internal/provider"
 	"github.com/WoW-Companion/advisor/internal/questie"
@@ -524,7 +525,7 @@ func (s *Server) reload() {
 			if qx != nil {
 				plan = route.BuildWith(c, qx, route.OptionsFor(s.cfg.Ask.SavedVariables, ds))
 			}
-			d := digest.Build(c, ds, digest.Options{Now: time.Now(), Client: f.ClientOf(c), Questie: qx, Unlocks: route.UnlockNotes(plan), Order: route.QuestOrder(plan)})
+			d := digest.Build(c, ds, digest.Options{Now: time.Now(), Client: f.ClientOf(c), Questie: qx, Journal: dungeonjournal.ForSavedVariables(s.cfg.Ask.SavedVariables), Unlocks: route.UnlockNotes(plan), Order: route.QuestOrder(plan)})
 			ci.NextLines = nextFrom(d)
 			ci.Entries = entriesOf(d)
 			ci.Next = nextTexts(ci.NextLines)

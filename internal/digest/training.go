@@ -7,6 +7,7 @@ import (
 
 	"github.com/WoW-Companion/advisor/internal/advice"
 	"github.com/WoW-Companion/advisor/internal/character"
+	"github.com/WoW-Companion/advisor/internal/dungeonjournal"
 	"github.com/WoW-Companion/advisor/internal/dungeons"
 	"github.com/WoW-Companion/advisor/internal/gear"
 	"github.com/WoW-Companion/advisor/internal/levelup"
@@ -532,6 +533,9 @@ func dungeonContext(c character.Character, p dungeons.DungeonPick, d dungeons.Dr
 	case d.Item != "":
 		det = append(det, "Best upgrade: "+d.Item)
 	}
+	if t := journalPickups(p); t != "" {
+		det = append(det, "Quests to pick up first: "+t+" ("+dungeonjournal.Credit+")")
+	}
 	if d.Slot != "" && d.Item != "" {
 		det = append(det, "It fits your "+wording.Slot(d.Slot)+" slot")
 	}
@@ -539,6 +543,18 @@ func dungeonContext(c character.Character, p dungeons.DungeonPick, d dungeons.Dr
 		det = append(det, wording.Count(n, "of your open quests leads", "of your open quests lead")+" here")
 	}
 	return finishDetails(det)
+}
+
+// journalPickups names the dungeon quests the player's DungeonJournal addon says they could take before a run:
+// at most two, "" when it names none.
+func journalPickups(p dungeons.DungeonPick) string {
+	var names []string
+	for _, q := range p.Pickups {
+		if q.Journal && len(names) < 2 {
+			names = append(names, q.Title)
+		}
+	}
+	return strings.Join(names, ", ")
 }
 
 // upgradeContext is the details of an upgrades entry: the item, its source and the gain.
