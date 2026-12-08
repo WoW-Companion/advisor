@@ -522,33 +522,34 @@ func Load(st Status) (*Index, error) {
 		return nil, err
 	}
 	if cf != "" {
-		writeCache(cf, ix)
+		writeCache(cf, ix, "index-*.gob")
 		setMemoIndex(cf, ix)
 	}
 	return ix, nil
 }
 
-// The last index loaded stays in memory under its cache file name, which already changes with the
-// install's files, so a long-running advisor decodes the index once and not on every save. Callers
-// only read an Index.
+// The last few indexes loaded stay in memory under their cache file names, which already change with the
+// source and its files, so a long-running advisor decodes an index once and not on every save. Callers only
+// read an Index.
 var memo struct {
 	sync.Mutex
-	file string
-	ix   *Index
+	files map[string]*Index
 }
+
+const memoKeep = 4
 
 func memoIndex(file string) *Index {
 	memo.Lock()
 	defer memo.Unlock()
-	if memo.file == file {
-		return memo.ix
-	}
-	return nil
+	return memo.files[file]
 }
 
 func setMemoIndex(file string, ix *Index) {
 	memo.Lock()
-	memo.file, memo.ix = file, ix
+	if memo.files == nil || len(memo.files) >= memoKeep {
+		memo.files = map[string]*Index{}
+	}
+	memo.files[file] = ix
 	memo.Unlock()
 }
 
@@ -565,12 +566,14 @@ func readCache(path string) *Index {
 	return &ix
 }
 
-func writeCache(path string, ix *Index) {
+// writeCache stores the index at path and removes the files matching stale (an older build's index of the
+// same source) from its folder.
+func writeCache(path string, ix *Index, stale string) {
 	dir := filepath.Dir(path)
 	if os.MkdirAll(dir, 0o700) != nil {
 		return
 	}
-	old, _ := filepath.Glob(filepath.Join(dir, "index-*.gob"))
+	old, _ := filepath.Glob(filepath.Join(dir, stale))
 	for _, o := range old {
 		os.Remove(o) // an older QuestieDB build's index
 	}
@@ -587,19 +590,12 @@ func writeCache(path string, ix *Index) {
 	}
 }
 
-// OpenGame probes the game folder and loads its index. A nil index with a non-nil Status is the
-// normal "no Questie" or "unreadable" case.
+// OpenGame loads the quest data index for the game folder: the player's installed QuestieDB, or the
+// downloaded copy when there is none, it is older, or it cannot be read (see Choose). A nil index with a
+// non-nil Status is the normal "no quest data yet" or "unreadable" case; the Status is the install's.
 func OpenGame(game string) (*Index, Status) {
-	st := Probe(game)
-	if !st.Readable {
-		return nil, st
-	}
-	ix, err := Load(st)
-	if err != nil {
-		st.Readable, st.Reason = false, "could not read it ("+err.Error()+")"
-		return nil, st
-	}
-	return ix, st
+	ix, c := Open(game)
+	return ix, c.Local
 }
 
 // GameFromSavedVariables derives the game folder from a ForeverScribe.lua path,
@@ -619,8 +615,16 @@ func GameFromSavedVariables(sv string) string {
 // there is no readable Questie there (the normal case). It never fails.
 func ForSavedVariables(sv string) *Index {
 	if g := GameFromSavedVariables(sv); g != "" {
-		ix, st := OpenGame(g)
-		noteProblem(sv, st)
+		ix, c := Open(g)
+		noteSource(sv, c)
+		switch {
+		case c.Source != "":
+			setProblem(sv, "") // an index answered: nothing to warn about
+		case c.Err != "":
+			setProblem(sv, c.Err)
+		default:
+			noteProblem(sv, c.Local)
+		}
 		return ix
 	}
 	return nil
@@ -638,6 +642,10 @@ func noteProblem(sv string, st Status) {
 	if !st.Readable && (st.DB != "" || st.Questie != "") {
 		_, why = st.Describe()
 	}
+	setProblem(sv, why)
+}
+
+func setProblem(sv, why string) {
 	problems.Lock()
 	if problems.last == nil {
 		problems.last = map[string]string{}

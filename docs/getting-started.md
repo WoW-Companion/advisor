@@ -74,9 +74,12 @@ About 15 minutes. Most of that is installing one AI client and signing in. It's 
 8. **Type `/reload` once in the game.** That makes WoW save the file the WoW Companion addon wrote. The app can then read your character.
    *You'll see your character's name in the app, with a small green dot next to it.*
 
-**Questie is optional, and recommended.** Questie is a popular quest addon. With Questie and QuestieDB
-installed, the app suggests quests you have not picked up and shows where to get them. It reads them on your
-own PC. Without them, the app uses the addon's data alone. See [Questie interop](design/questie-interop.md).
+**Questie is optional.** Questie is a popular quest addon, and its quest data comes from
+[QuestieDB](https://github.com/Questie/QuestieDB) (GPLv3). The app suggests quests you have not picked up and
+shows where to get them from that data. If you have QuestieDB installed, the app reads it on your own PC, as
+long as it is as new as the copy the app downloads. Without one, or when yours is older or cannot be read, the
+app downloads its own copy (about 2 MB, checked once a day) and reads that. The Setup row says which one it is
+using. See [Questie interop](design/questie-interop.md).
 With Questie, the app also builds a numbered **Plan** under **Next**. It puts your pick-ups, objectives and
 turn-ins in an efficient order.
 

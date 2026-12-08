@@ -48,6 +48,7 @@ var (
 func init() {
 	// Once per change of the reason, so a save every few minutes never repeats it.
 	questie.OnProblem = func(reason string) { fmt.Fprintln(os.Stderr, "wowc-advisor: QuestieDB not read: "+reason) }
+	questie.OnSource = func(text string) { fmt.Fprintln(os.Stderr, "wowc-advisor: "+text) }
 }
 
 // result is one character's plan and digest, kept from one rebuild to the next.

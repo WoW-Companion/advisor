@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"github.com/WoW-Companion/advisor/internal/dataset"
+	"github.com/WoW-Companion/advisor/internal/questie"
+	"github.com/WoW-Companion/advisor/internal/questiedata"
 	"github.com/WoW-Companion/advisor/internal/server"
 )
 
@@ -32,6 +34,9 @@ func autoDataset(ctx context.Context, cache, savedVariables string, stderr io.Wr
 	}
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
 	defer cancel()
+	if cache == "" { // the per-user cache: a run given its own cache folder stays offline of this
+		syncQuestieData(ctx, stderr)
+	}
 	res, err := st.Ensure(ctx, server.CaptureClient(savedVariables).Build, false)
 	if err != nil {
 		fmt.Fprintln(stderr, "wowc-advisor: no dataset:", err)
@@ -53,6 +58,34 @@ func autoDataset(ctx context.Context, cache, savedVariables string, stderr io.Wr
 		}
 	}
 	return res.Dir
+}
+
+// questieStore is the downloaded copy of QuestieDB's data in the per-user cache (%LOCALAPPDATA%\wowc\questie on
+// Windows), where the advisor reads it from; nil when there is no cache folder.
+func questieStore() *questiedata.Store {
+	root := questie.DownloadRoot()
+	if root == "" {
+		return nil
+	}
+	return &questiedata.Store{Root: root}
+}
+
+// syncQuestieData downloads or refreshes the copy of QuestieDB's data, briefly: a failure keeps the last good
+// copy and says so.
+func syncQuestieData(ctx context.Context, stderr io.Writer) {
+	st := questieStore()
+	if st == nil {
+		return
+	}
+	ctx, cancel := context.WithTimeout(ctx, time.Minute)
+	defer cancel()
+	res, err := st.Sync(ctx)
+	switch {
+	case err != nil:
+		fmt.Fprintln(stderr, "wowc-advisor: quest data update check failed (keeping the last good copy):", err)
+	case res.Updated:
+		fmt.Fprintf(stderr, "wowc-advisor: downloaded quest data (QuestieDB %s)\n", res.Version)
+	}
 }
 
 func reportEnsure(w io.Writer, res dataset.Result) {

@@ -135,6 +135,7 @@ func install(t *testing.T, hdr string, rows []row) string {
 	write(filepath.Join(zones, "areaIdToUiMapId.lua"), areas)
 	write(filepath.Join(add, "Questie", "Questie_Forever.toc"), "## Title: Questie\n## Version: 1.2.3\n")
 	CacheDir = func() string { return filepath.Join(game, "cache") }
+	DownloadRoot = func() string { return "" } // no downloaded copy unless a test makes one
 	return game
 }
 

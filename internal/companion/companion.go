@@ -30,6 +30,7 @@ import (
 	"github.com/WoW-Companion/advisor/internal/profile"
 	"github.com/WoW-Companion/advisor/internal/provider"
 	"github.com/WoW-Companion/advisor/internal/questie"
+	"github.com/WoW-Companion/advisor/internal/questiedata"
 	"github.com/WoW-Companion/advisor/internal/release"
 	"github.com/WoW-Companion/advisor/internal/route"
 	"github.com/WoW-Companion/advisor/internal/server"
@@ -54,13 +55,14 @@ const ErrNoAgent = "No AI client set up yet: install Claude Code, Codex or Antig
 
 // Config is one companion's settings.
 type Config struct {
-	ForeverScribe string        // ForeverScribe.lua, polled for game data
-	Ask           ask.Config    // the agent; SavedVariables and AnswersPath serve in-game questions
-	Stream        bool          // the agent command is Claude's and can print stream-json
-	LAN           bool          // listening on all interfaces
-	App           bool          // the desktop app's webview is the client: its origins pass, and the token may come in a header or query
-	Dataset       string        // dataset directory, for each character's next quests (empty: none until Setup downloads it)
-	Cache         dataset.Store // where the Setup row looks for and downloads the dataset (Root empty: the per-user cache)
+	ForeverScribe string             // ForeverScribe.lua, polled for game data
+	Ask           ask.Config         // the agent; SavedVariables and AnswersPath serve in-game questions
+	Stream        bool               // the agent command is Claude's and can print stream-json
+	LAN           bool               // listening on all interfaces
+	App           bool               // the desktop app's webview is the client: its origins pass, and the token may come in a header or query
+	Dataset       string             // dataset directory, for each character's next quests (empty: none until Setup downloads it)
+	Cache         dataset.Store      // where the Setup row looks for and downloads the dataset (Root empty: the per-user cache)
+	QuestieData   *questiedata.Store // where the downloaded copy of QuestieDB's data is kept and fetched from, checked on start and daily (nil: never downloaded)
 	Poll          time.Duration
 	NoUsage       bool                                                                        // start with the usage line off
 	AutoDigest    bool                                                                        // rewrite the in-game digest when ForeverScribe saves
@@ -314,6 +316,7 @@ func (s *Server) Serve(ctx context.Context, ln net.Listener) error {
 	s.reload()
 	go s.watch(ctx)
 	go s.watchDataset(ctx)
+	go s.watchQuestieData(ctx)
 	srv := &http.Server{Handler: s.Handler(), ReadHeaderTimeout: 10 * time.Second}
 	go func() {
 		<-ctx.Done()
