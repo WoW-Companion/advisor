@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"testing"
 
 	"github.com/WoW-Companion/advisor/internal/questiedata"
 )
@@ -20,8 +21,12 @@ const (
 	SourceDownload = "download" // the downloaded questie-forever release
 )
 
-// DownloadRoot is the folder the downloaded copies live in; "" means none. Tests point it at a temp folder.
+// DownloadRoot is the folder the downloaded copies live in; "" means none. Tests point it at a temp folder; a
+// test binary that does not says none, so no test reads (or fetches into) the cache of the machine it runs on.
 var DownloadRoot = func() string {
+	if testing.Testing() {
+		return ""
+	}
 	r, err := questiedata.DefaultRoot()
 	if err != nil {
 		return ""
