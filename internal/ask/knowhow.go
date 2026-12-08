@@ -424,15 +424,18 @@ func ground(cc loaded, q Question) Grounding {
 	var b strings.Builder
 	switch cl.Topic {
 	case TopicDungeon:
-		p, togo, err := dungeons.Named(cc.c, cc.ds, cc.qx, cl.Subject)
+		p, togo, err := dungeons.NamedWith(cc.c, cc.ds, cc.qx, cc.dj, cl.Subject)
 		if err == nil && p != nil {
 			g.Levels = p.MinLevel != nil && p.MaxLevel != nil
-			g.Bosses = len(p.Bosses) > 0 || len(p.Inside) > 0
+			g.Bosses = len(p.Bosses) > 0 || len(p.Inside) > 0 || len(p.JournalBosses) > 0
 			g.Quests = len(p.Pickups) > 0
 			g.Drops = len(p.Drops) > 0
 			b.WriteString(dungeons.RenderNamed(cc.c, *p, togo))
-			if len(p.Bosses) > 0 || len(p.Inside) > 0 {
+			if len(p.Bosses) > 0 || len(p.Inside) > 0 || len(p.JournalBosses) > 0 {
 				b.WriteString("Attach tactics only to the bosses and creatures listed above.\n")
+			}
+			if p.Journal {
+				b.WriteString(dungeons.JournalRule + "\n")
 			}
 		}
 	case TopicClass:

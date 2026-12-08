@@ -13,6 +13,7 @@ import (
 
 	"github.com/WoW-Companion/advisor/internal/character"
 	"github.com/WoW-Companion/advisor/internal/digest"
+	"github.com/WoW-Companion/advisor/internal/dungeonjournal"
 	"github.com/WoW-Companion/advisor/internal/questie"
 	"github.com/WoW-Companion/advisor/internal/route"
 	"github.com/WoW-Companion/advisor/internal/unlock"
@@ -42,6 +43,8 @@ type PlanTiming struct {
 // in the first's place and watch the second.
 var (
 	questieFor = questie.ForSavedVariables
+	// journalFor is the player's DungeonJournal data, nil when they have none.
+	journalFor = dungeonjournal.ForSavedVariables
 	writeFile  = digest.WriteFile
 )
 
@@ -49,6 +52,10 @@ func init() {
 	// Once per change of the reason, so a save every few minutes never repeats it.
 	questie.OnProblem = func(reason string) { fmt.Fprintln(os.Stderr, "wowc-advisor: QuestieDB not read: "+reason) }
 	questie.OnSource = func(text string) { fmt.Fprintln(os.Stderr, "wowc-advisor: "+text) }
+	// A DungeonJournal file that cannot be read is told once per addon version; the debug notes (a file that read
+	// to nothing, a disagreement with the dataset) go to the same log and never into an answer.
+	dungeonjournal.Skip = func(msg string) { fmt.Fprintln(os.Stderr, "wowc-advisor: "+msg) }
+	dungeonjournal.Debug = func(msg string) { fmt.Fprintln(os.Stderr, "wowc-advisor: "+msg) }
 }
 
 // result is one character's plan and digest, kept from one rebuild to the next.

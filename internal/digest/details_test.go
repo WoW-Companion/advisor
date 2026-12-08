@@ -2,11 +2,13 @@ package digest
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/WoW-Companion/advisor/internal/advice"
 	"github.com/WoW-Companion/advisor/internal/character"
+	"github.com/WoW-Companion/advisor/internal/dungeonjournal"
 	"github.com/WoW-Companion/advisor/internal/dungeons"
 	"github.com/WoW-Companion/advisor/internal/gear"
 	"github.com/WoW-Companion/advisor/internal/wording"
@@ -117,5 +119,26 @@ func TestTalentPointsPlural(t *testing.T) {
 		if !strings.HasPrefix(r.details[0], wording.Count(points, "talent point", "talent points")) {
 			t.Errorf("%d: details %q", points, r.details)
 		}
+	}
+}
+
+// With the player's DungeonJournal addon, a dungeon line also names the dungeon quests to take before a run; without it, nothing changes.
+func TestDungeonLineNamesJournalQuests(t *testing.T) {
+	dj := &dungeonjournal.Index{
+		Dungeons: []dungeonjournal.Dungeon{{Name: "Wolf Den", QuestIDs: []int{8801}}},
+		Quests:   map[int]*dungeonjournal.Quest{8801: {ID: 8801, Name: "Den Errand", Level: 10}},
+	}
+	ds := synthStore(t)
+	with := Build(synthChar(), ds, Options{Now: synthOpt.Now, Client: synthOpt.Client, DatasetBuild: synthOpt.DatasetBuild, Journal: dj})
+	without := Build(synthChar(), ds, synthOpt)
+	if len(with.Dungeons) != 1 || len(without.Dungeons) != 1 {
+		t.Fatalf("dungeons %+v / %+v", with.Dungeons, without.Dungeons)
+	}
+	want := "Quests to pick up first: Den Errand (from your DungeonJournal addon)"
+	if !slices.Contains(with.Dungeons[0].Details, want) {
+		t.Errorf("details %q lack %q", with.Dungeons[0].Details, want)
+	}
+	if strings.Contains(strings.Join(without.Dungeons[0].Details, "|"), "DungeonJournal") {
+		t.Errorf("details without the addon: %q", without.Dungeons[0].Details)
 	}
 }

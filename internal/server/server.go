@@ -23,6 +23,7 @@ import (
 	"github.com/WoW-Companion/advisor/internal/dataset"
 	"github.com/WoW-Companion/advisor/internal/digest"
 	"github.com/WoW-Companion/advisor/internal/doctor"
+	"github.com/WoW-Companion/advisor/internal/dungeonjournal"
 	"github.com/WoW-Companion/advisor/internal/dungeons"
 	"github.com/WoW-Companion/advisor/internal/farm"
 	"github.com/WoW-Companion/advisor/internal/gather"
@@ -623,7 +624,8 @@ func WriteDigest(cfg Config, name string) (DigestOutput, error) {
 	if qx == nil {
 		problem = questie.Problem(cfg.SavedVariables)
 	}
-	shared := sharedKey(cfg, qx, ropt, datasetBuild, kept) + "|" + problem
+	dj := journalFor(cfg.SavedVariables) // nil without the addon; its key changes when the addon's data does
+	shared := sharedKey(cfg, qx, ropt, datasetBuild, kept) + "|" + problem + "|" + dj.KeyString()
 	fresh := make(map[string]result, len(kept))
 	merged := make([]character.Character, len(kept))
 	planned := make([]bool, len(kept))
@@ -713,7 +715,7 @@ func WriteDigest(cfg Config, name string) (DigestOutput, error) {
 		dk := digestKey(r.key, cfg, f.ClientOf(c), datasetBuild, now)
 		if dk == "" || r.digKey != dk {
 			t = time.Now()
-			r.dig = digest.Build(c, ds, digest.Options{Now: now, Client: f.ClientOf(c), DatasetBuild: datasetBuild, PendingBuild: cfg.PendingBuild, PendingReason: cfg.PendingReason, PendingPublished: cfg.PendingPublished, Questie: qx, Unlocks: route.UnlockNotes(r.plan), Order: route.QuestOrder(r.plan)})
+			r.dig = digest.Build(c, ds, digest.Options{Now: now, Client: f.ClientOf(c), DatasetBuild: datasetBuild, PendingBuild: cfg.PendingBuild, PendingReason: cfg.PendingReason, PendingPublished: cfg.PendingPublished, Questie: qx, Journal: dj, Unlocks: route.UnlockNotes(r.plan), Order: route.QuestOrder(r.plan)})
 			phases[PhaseDigest] += time.Since(t)
 			r.digKey = dk
 			fresh[id] = r
@@ -1189,6 +1191,7 @@ func New(cfg Config) *mcp.Server {
 		Name: "dungeon_plan",
 		Description: "Which dungeons suit one captured character (by name; omit if only one; optional limit, default 3). " +
 			"Pass dungeon (a name) to describe that one dungeon whatever the character's level (planning ahead): level range, entrance, every boss, the quests and the drops. " +
+			"Lines marked \"from your DungeonJournal addon\" (bosses in order, loot per boss, quest chains and breadcrumbs) are the player's own game data: give them as facts and credit the addon. " +
 			"Below every dungeon it says so, names the first one with its level range and entrance zone, and the levels to go. " +
 			"In range it lists up to 3 dungeons ranked by level fit and upgrade value, each with level range, entrance zone, the dungeon quests to pick up first (with givers) and the boss drops that are upgrades for the class and spec. " +
 			"Answer from its text directly: lead with the answer; ranges marked \"about\" are typical ranges.",
@@ -1213,7 +1216,7 @@ func New(cfg Config) *mcp.Server {
 			}
 		}
 		if strings.TrimSpace(in.Dungeon) != "" {
-			p, togo, err := dungeons.Named(c, store.NewDir(cfg.Dataset), questie.ForSavedVariables(cfg.SavedVariables), in.Dungeon)
+			p, togo, err := dungeons.NamedWith(c, store.NewDir(cfg.Dataset), questie.ForSavedVariables(cfg.SavedVariables), dungeonjournal.ForSavedVariables(cfg.SavedVariables), in.Dungeon)
 			if err != nil {
 				return toolError("Could not plan dungeons: " + err.Error()), none, nil
 			}
@@ -1226,7 +1229,7 @@ func New(cfg Config) *mcp.Server {
 			}
 			return nil, DungeonOutput{name, []dungeons.DungeonPick{*p}, nil, dungeons.RenderNamed(c, *p, togo)}, nil
 		}
-		res, err := dungeons.PlanWith(c, store.NewDir(cfg.Dataset), questie.ForSavedVariables(cfg.SavedVariables))
+		res, err := dungeons.PlanWithJournal(c, store.NewDir(cfg.Dataset), questie.ForSavedVariables(cfg.SavedVariables), dungeonjournal.ForSavedVariables(cfg.SavedVariables))
 		if err != nil {
 			return toolError("Could not plan dungeons: " + err.Error()), none, nil
 		}
