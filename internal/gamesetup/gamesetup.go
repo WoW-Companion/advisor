@@ -480,11 +480,12 @@ func oneLine(s string) string {
 	return s
 }
 
-// questieItem reports the player's own Questie, which the advisor reads when present. It is never
-// an error: without it, quest suggestions come from ForeverScribe's saved data alone.
+// questieItem reports where the quest data comes from: the player's own QuestieDB when it is installed and
+// not older than the downloaded copy, else the copy the advisor downloads. It is never an error: with neither,
+// quest suggestions come from ForeverScribe's saved data alone.
 func questieItem(game string) Item {
 	it := Item{ID: IDQuestie, Title: "Questie (optional)", Optional: true}
-	ok, detail := questie.Probe(game).Describe()
+	ok, detail := questie.Choose(game).Describe()
 	it.Detail = detail
 	if ok {
 		it.Status = OK

@@ -1,12 +1,13 @@
 # Questie interop (optional)
 
-The advisor uses your installed Questie, if present, to answer "what should I pick up" and "where do
-I go", reading its files on your own PC at runtime.
+The advisor uses QuestieDB's quest data to answer "what should I pick up" and "where do I go". The data comes
+from your installed QuestieDB, read on your own PC at runtime, or from the app's own downloaded copy (below).
 
 ## What it does
 
-- **Setup row.** "Questie (optional)" says `Questie vX with QuestieDB vY` found, not installed, or
-  `QuestieDB unreadable (vY)`. None is an error.
+- **Setup row.** "Questie (optional)" says which data is in use: `Quest data: QuestieDB 1.1.11 (downloaded)`
+  or `Quest data: QuestieDB 1.1.11 (your Questie install)`, with the reason when an install was passed over
+  (`downloaded; your QuestieDB 1.1.9 is older`, `... could not be read`). With neither it says so. None is an error.
 - **Pick-ups.** Quests not in the log or completed, within two levels, allowed for the character's race
   and class, with prerequisites done (per ForeverScribe's completed quests) and a giver on their last
   known map. Quests needing a skill, reputation, spell or special flag, and DNT or deprecated names,
@@ -15,6 +16,32 @@ I go", reading its files on your own PC at runtime.
   as `Name, Subzone (x, y)` in map percent.
 - **Fallback.** No Questie, an unreadable build or no known position: the dataset's pick-ups are used
   and no locations added. Answering never fails because of Questie.
+
+## Where the data comes from
+
+Per index build, in this order (`internal/questie/source.go`):
+
+1. **Your QuestieDB**, when it is installed, readable and the same version as the downloaded copy or newer.
+2. **The downloaded copy**: the newest verified `questie-forever-<version>` release of the data repository
+   (`internal/questiedata`), cached in `%LOCALAPPDATA%\wowc\questie\<version>` (the per-user cache on other
+   systems). Used when there is no QuestieDB, yours is older, or yours cannot be read (a format change falls
+   back to the download, not to the notice-and-empty path).
+3. Nothing: the notice-and-empty path above.
+
+The copy is looked for on start and once a day. A release is downloaded and unpacked to a temporary folder, every
+file's sha256 is checked against its manifest, and only then does the cache switch to it (a first copy is renamed
+into place; a replacement is a new folder behind a pointer file, never a rename of a live folder). A failed download
+or a bad sha256 leaves the previous copy in use; the two newest copies are kept. The choice is logged once per change
+and shown in Setup.
+
+The copy's Parquet tables (`quests`, `npcs`, `objects`, `items`, `areas`, `npc_flag_bits`) build the same `Index` as
+an install does, so the planner, guides, trainers, finishers, landmarks and zones do not know which source they have.
+Cached under the source and the version (`download-*.gob`, schema 17). What the tables do not carry:
+
+- the dungeon list (`dungeons.lua`), so `dungeon_plan` has no Questie entrance, creatures, drops or quests from the
+  download (`DungeonReason`);
+- the quest requirement fields (skill, reputation, spell, special flags) and the elite tag, so a quest that needs
+  one is not marked restricted or elite, and the quest field 36 "disabled while in the log".
 
 ## What it reads
 
@@ -29,15 +56,19 @@ When the install is there but unreadable, Plan.lua keeps each character's last g
 
 ## Licence boundary
 
-Questie and QuestieDB are GPL-3.0, read at runtime on the player's machine only.
+Questie and QuestieDB are GPL-3.0. The advisor (MIT) reads them at runtime only, from the player's install or from
+the separate GPL-3.0 `questie-forever-<version>` release the data repository publishes (with its LICENSE, NOTICE and
+manifest). The app downloads that release to the player's cache and never embeds it in the binary or in this
+repository; the Setup and settings credits name QuestieDB and its GPLv3 licence with a link.
 
 - No Questie code or data is copied, vendored or derived into any repo, release, dataset, fixture or
   test. Fixtures are hand-written in the same shape with invented ids and names. A test fails if a file
   under `testdata/` holds over 40 characters found in a Questie checkout (`WOWC_QUESTIE_SOURCE`;
   skipped otherwise).
 - The parsed index lives only in the player's local cache (`os.UserCacheDir()/wowc-advisor/questie`),
-  keyed by the install's TOC path, size, time and version, and is rebuilt from their install.
-- The app shows Questie's name only in the checklist.
+  keyed by the install's TOC path, size, time and version (or, for the download, the source, version and
+  manifest hash), and is rebuilt from that data.
+- The app shows QuestieDB's name and licence in the checklist, the settings and Getting Started.
 
 ## Quest lines and quest facts (`quest_chain`)
 

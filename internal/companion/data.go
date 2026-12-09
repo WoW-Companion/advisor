@@ -272,3 +272,47 @@ func (s *Server) watchDataset(ctx context.Context) {
 		}
 	}
 }
+
+// checkQuestieData looks for a newer published copy of QuestieDB's data (the app's own copy, used when
+// the player has no QuestieDB, or an older or unreadable one), downloads and verifies it, then rewrites the
+// plan so the new data is used. On a failure, or offline, the last good copy stays in use and one line is
+// logged. It reports whether a copy installed and whether the check failed.
+func (s *Server) checkQuestieData(ctx context.Context) (updated bool, err error) {
+	st := s.cfg.QuestieData
+	if st == nil {
+		return false, nil
+	}
+	cctx, cancel := context.WithTimeout(ctx, downloadTimeout)
+	res, err := st.Sync(cctx)
+	cancel()
+	if err != nil {
+		if s.logFailure("quest data: " + err.Error()) {
+			log.Printf("wowc-advisor: quest data update check failed (keeping the last good copy): %v", err)
+		}
+		return false, err
+	}
+	s.logFailure("")
+	if res.Updated {
+		log.Printf("wowc-advisor: quest data: QuestieDB %s downloaded", res.Version)
+		s.reload()
+		s.refreshPlan() // no addon folder is not an error here: there is nothing to rewrite
+		s.publish("game", s.snapshot())
+	}
+	return res.Updated, nil
+}
+
+// watchQuestieData checks for the downloaded quest data on start and then daily while running (hourly
+// after a failure, such as being offline).
+func (s *Server) watchQuestieData(ctx context.Context) {
+	for {
+		wait := updateEvery
+		if _, err := s.checkQuestieData(ctx); err != nil {
+			wait = time.Hour
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(wait):
+		}
+	}
+}

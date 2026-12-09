@@ -320,24 +320,27 @@ func (s Store) resolve(ctx context.Context, want string) (string, error) {
 	if strings.Count(want, ".") >= 3 {
 		return want, nil
 	}
-	endpoint := s.api() + "/latest"
-	if want != "" {
-		endpoint = s.api() + "?per_page=100"
-	}
-	body, err := s.get(ctx, endpoint, maxManifest)
+	// The release list, not /latest: this repository also publishes the questie-forever-* releases, and
+	// /latest is whichever release came out last, whatever its name.
+	body, err := s.get(ctx, s.api()+"?per_page=100", maxManifest)
 	if err != nil {
 		return "", err
-	}
-	if want == "" {
-		var r release
-		if err := json.Unmarshal(body, &r); err != nil {
-			return "", fmt.Errorf("latest release: %w", err)
-		}
-		return tagBuild(r.Tag)
 	}
 	var rs []release
 	if err := json.Unmarshal(body, &rs); err != nil {
 		return "", fmt.Errorf("release list: %w", err)
+	}
+	if want == "" {
+		best := ""
+		for _, r := range rs {
+			if b, err := tagBuild(r.Tag); err == nil && (best == "" || buildLess(best, b)) {
+				best = b
+			}
+		}
+		if best == "" {
+			return "", fmt.Errorf("%w: no dataset release", errNoRelease)
+		}
+		return best, nil
 	}
 	for _, r := range rs {
 		if b, err := tagBuild(r.Tag); err == nil && strings.HasSuffix(b, "."+want) {

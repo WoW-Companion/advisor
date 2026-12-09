@@ -46,32 +46,54 @@ func nameKind(name string) string {
 	return ""
 }
 
+// nodeItem is an item that sits in objects: what a node yields.
+type nodeItem struct {
+	ID      int
+	Name    string
+	Level   int
+	Objects []int
+}
+
 // linkNodes builds Nodes from the object rows and the items whose objectDrops name them. A missing
 // object section, or one no item points to, leaves NodesReason and no nodes.
 func (ix *Index) linkNodes(lay Layout, objects, itemRows map[int]rawRow) {
+	var items []nodeItem
+	for id, row := range itemRows {
+		if objs := ints(row[lay.at("item", "objectDrops")]); len(objs) > 0 {
+			items = append(items, nodeItem{id, text(row.scalars()[lay.sc("item", "name")]), num(row.scalars()[lay.sc("item", "requiredLevel")]), objs})
+		}
+	}
+	ix.linkNodesFrom(len(objects), func(id int) (Entity, bool) {
+		row, ok := objects[id]
+		if !ok {
+			return Entity{}, false
+		}
+		return buildEntity(row, lay, "object"), true
+	}, items)
+}
+
+// linkNodesFrom is linkNodes over any source: nObjects object rows, entity to look one up, and the items that
+// sit in objects.
+func (ix *Index) linkNodesFrom(nObjects int, entity func(id int) (Entity, bool), items []nodeItem) {
 	ix.Nodes = map[int]Node{}
-	if len(objects) == 0 {
+	if nObjects == 0 {
 		ix.NodesReason = "no object rows in the database"
 		return
 	}
 	yields := map[int][]Yield{}
-	for id, row := range itemRows {
-		objs := ints(row[lay.at("item", "objectDrops")])
-		if len(objs) == 0 {
+	for _, it := range items {
+		if it.Name == "" {
 			continue
 		}
-		y := Yield{Item: id, Name: text(row.scalars()[lay.sc("item", "name")]), Level: num(row.scalars()[lay.sc("item", "requiredLevel")])}
-		if y.Name == "" {
-			continue
-		}
-		for _, o := range objs {
-			if _, ok := objects[o]; ok {
+		y := Yield{Item: it.ID, Name: it.Name, Level: it.Level}
+		for _, o := range it.Objects {
+			if _, ok := entity(o); ok {
 				yields[o] = append(yields[o], y)
 			}
 		}
 	}
 	for id, ys := range yields {
-		e := buildEntity(objects[id], lay, "object")
+		e, _ := entity(id)
 		if e.Name == "" || len(e.Spawns) == 0 {
 			continue
 		}

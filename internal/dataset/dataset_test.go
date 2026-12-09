@@ -430,3 +430,16 @@ func TestRefreshTwiceLeavesOneDirectory(t *testing.T) {
 		t.Fatalf("items %q", got)
 	}
 }
+
+// The data repository also publishes questie-forever-* releases: the newest dataset is found among them,
+// not taken from whichever release came out last.
+func TestResolveNewestIgnoresOtherReleases(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `[{"tag_name":"questie-forever-1.1.11"},{"tag_name":"dataset-1.60.1.71309"},{"tag_name":"dataset-1.60.1.71139"}]`)
+	}))
+	defer srv.Close()
+	got, err := Store{APIURL: srv.URL}.resolve(context.Background(), "")
+	if err != nil || got != "1.60.1.71309" {
+		t.Fatalf("got %q %v", got, err)
+	}
+}
