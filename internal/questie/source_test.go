@@ -174,8 +174,21 @@ func TestNewerLocalInstallWins(t *testing.T) {
 	}
 }
 
+// brokenInstall is an install of the given contract whose rows do not decode.
+func brokenInstall(t *testing.T, version, contract string) string {
+	t.Helper()
+	game := localInstall(t, version, contract)
+	hdr := strings.Replace(strings.Replace(header, "9.9.9", version, 1), "Contract-Version: 4", "Contract-Version: "+contract, 1)
+	garbage := "## X-Quest-1-S: !!not base64!!\n## X-Quest-2-S: !!not base64!!\n"
+	p := filepath.Join(game, "Interface", "AddOns", "QuestieDB", "QuestieDB_Forever.toc")
+	if err := os.WriteFile(p, []byte(hdr+garbage), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return game
+}
+
 func TestUnreadableLocalInstallFallsBackToTheDownload(t *testing.T) {
-	game := localInstall(t, "1.1.12", "77") // a storage contract this reader does not know
+	game := brokenInstall(t, "1.1.12", "7") // a newer contract whose storage does not decode
 	withDownload(t, "1.1.11")
 	ix, c := Open(game)
 	if ix == nil || c.Source != SourceDownload || c.Skipped != "unreadable" {
@@ -185,11 +198,49 @@ func TestUnreadableLocalInstallFallsBackToTheDownload(t *testing.T) {
 	if got := ForSavedVariables(sv); got == nil || Problem(sv) != "" {
 		t.Fatalf("the notice-and-empty path was taken: index %v, problem %q", got != nil, Problem(sv))
 	}
-	if _, text := c.Describe(); !strings.Contains(text, "downloaded; your QuestieDB 1.1.12 could not be read") {
+	if _, text := c.Describe(); !strings.Contains(text, "downloaded; your QuestieDB 1.1.12 could not be read (contract 7 decoded badly") {
 		t.Fatalf("%q", text)
+	}
+	if _, text := Choose(game).Describe(); !strings.Contains(text, "could not be read") {
+		t.Fatalf("Setup says %q", text)
 	}
 	withDownload(t, "") // and with no download either, the old notice stays
 	if ix, c := Open(game); ix != nil || c.Source != "" {
+		t.Fatalf("%+v", c)
+	}
+}
+
+func TestNewerContractThatDecodesIsUsedAndFlagged(t *testing.T) {
+	game := localInstall(t, "1.1.14", "7")
+	withDownload(t, "1.1.11")
+	const want = "Quest data: QuestieDB 1.1.14 (your Questie install, newer format than this app knows: checked OK)"
+	if ok, text := Choose(game).Describe(); !ok || text != want {
+		t.Fatalf("Setup says %q", text)
+	}
+	ix, c := Open(game)
+	if ix == nil || c.Source != SourceLocal || !c.Local.Newer {
+		t.Fatalf("choice %+v", c)
+	}
+	var heard []string
+	OnSource = func(s string) { heard = append(heard, s) }
+	t.Cleanup(func() { OnSource = nil })
+	sv := filepath.Join(game, "WTF", "Account", "A", "SavedVariables", "ForeverScribe.lua")
+	for range 2 {
+		ForSavedVariables(sv)
+	}
+	if len(heard) != 1 || heard[0] != want {
+		t.Fatalf("heard %q", heard)
+	}
+	if _, c := Open(localInstall(t, "1.1.6", "6")); c.Local.Newer {
+		t.Fatal("contract 6 is flagged as newer than known")
+	}
+}
+
+// An older local install that decodes still beats no data at all.
+func TestOlderLocalInstallBeatsNoData(t *testing.T) {
+	game := localInstall(t, "1.1.9", "6")
+	withDownload(t, "")
+	if ix, c := Open(game); ix == nil || c.Source != SourceLocal {
 		t.Fatalf("%+v", c)
 	}
 }
