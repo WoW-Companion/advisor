@@ -7,6 +7,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -190,7 +191,8 @@ func TestProbe(t *testing.T) {
 		detail string
 	}{
 		{"readable", header, true, "Found Questie v1.2.3 (QuestieDB v9.9.9)"},
-		{"unknown contract", strings.Replace(header, "Contract-Version: 4", "Contract-Version: 77", 1), false, "unreadable (v9.9.9)"},
+		{"too old a contract", strings.Replace(header, "Contract-Version: 4", "Contract-Version: 3", 1), false, "unreadable (v9.9.9): storage contract \"3\", expected 4 to 6"},
+		{"newer contract that decodes", strings.Replace(header, "Contract-Version: 4", "Contract-Version: 77", 1), true, "Found Questie v1.2.3"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -499,11 +501,34 @@ func TestBakedContract5(t *testing.T) {
 	}
 }
 
-// A newer contract is refused by name, never read as the old layout.
-func TestBakedNewerContractRefused(t *testing.T) {
-	h := strings.Replace(header, "Contract-Version: 4", "Contract-Version: 6", 1)
+// Contracts 4, 5 and 6 build the same index from the same rows, and so does a newer one whose storage decodes.
+func TestContractsBuildTheSameIndex(t *testing.T) {
+	var want *Index
+	for _, c := range []string{"4", "5", "6", "7"} {
+		h := strings.Replace(header, "Contract-Version: 4", "Contract-Version: "+c, 1)
+		ix, st := OpenGame(install(t, h, bakedRows()))
+		if ix == nil {
+			t.Fatalf("contract %s unreadable: %+v", c, st)
+		}
+		if st.Newer != (c == "7") {
+			t.Fatalf("contract %s: Newer = %v", c, st.Newer)
+		}
+		if want == nil {
+			want = ix
+			continue
+		}
+		if !reflect.DeepEqual(want.Quests, ix.Quests) || !reflect.DeepEqual(want.Npcs, ix.Npcs) ||
+			!reflect.DeepEqual(want.Objects, ix.Objects) || !reflect.DeepEqual(want.Items, ix.Items) {
+			t.Fatalf("contract %s built a different index", c)
+		}
+	}
+}
+
+// A contract below 4 is refused with its range, and no index is built.
+func TestBakedOlderContractRefused(t *testing.T) {
+	h := strings.Replace(header, "Contract-Version: 4", "Contract-Version: 3", 1)
 	ix, st := OpenGame(install(t, h, bakedRows()))
-	if ix != nil || st.Readable || !strings.Contains(st.Reason, "contract 6 is newer") {
+	if ix != nil || st.Readable || !strings.Contains(st.Reason, "expected 4 to 6") {
 		t.Fatalf("%+v", st)
 	}
 	if _, text := st.Describe(); !strings.Contains(text, "unreadable") {

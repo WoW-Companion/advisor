@@ -17,15 +17,18 @@ import (
 	"strings"
 )
 
-// The QuestieDB baked-storage contracts this reader understands (the TOC's X-Contract-Version).
-// 4 and 5 share the row shape read here (base64 CBOR lines, "~N~" chunks, scalar "S" rows); the
-// field numbers come from the install's own meta files. A higher contract is refused by name.
+// The QuestieDB contracts this reader knows (the TOC's X-Contract-Version). Upstream's number is its Lua
+// consumer API version, not a storage version: 4, 5 and 6 share the row shape read here (base64 CBOR
+// lines, "~N~" chunks, scalar "S" rows); the field numbers come from the install's own meta files. A
+// contract below MinContract is refused. One above MaxContract is read anyway and accepted only when
+// the decode passes the checks Parse applies (Status.Newer says so); a decode failure then falls back
+// to the downloaded copy.
 const (
 	MinContract = 4
-	MaxContract = 5
+	MaxContract = 6
 )
 
-// SupportedContract is the newest contract this reader understands.
+// SupportedContract is the newest contract this reader was written against.
 const SupportedContract = MaxContract
 
 // Status is what is installed. Readable is true only when the database is in a format this reader
@@ -36,6 +39,9 @@ type Status struct {
 	Flavor   string
 	TOC      string // path of the QuestieDB TOC that holds the data
 	Contract int    // the TOC's X-Contract-Version, 0 when absent
+	// Newer is set when Contract is above MaxContract: Readable then means "worth trying to decode", and
+	// Load decides.
+	Newer    bool
 	Readable bool
 	Reason   string
 }
@@ -140,12 +146,11 @@ func Probe(game string) Status {
 	switch {
 	case h["X-Mode"] != "baked":
 		s.Reason = "not a generated (baked) build"
-	case contract > MaxContract:
-		s.Reason = fmt.Sprintf("storage contract %d is newer than this app understands (up to %d); update the advisor", contract, MaxContract)
 	case contract < MinContract:
 		s.Reason = fmt.Sprintf("storage contract %q, expected %d to %d", h["X-Contract-Version"], MinContract, MaxContract)
 	default:
 		s.Readable = true
+		s.Newer = contract > MaxContract
 	}
 	return s
 }

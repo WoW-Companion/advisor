@@ -50,7 +50,23 @@ type Choice struct {
 // downloaded copy, else the downloaded copy, else nothing. It reads only headers and the cache's pointers.
 func Choose(game string) Choice {
 	c, ok := downloaded()
-	return choose(Probe(game), c, ok)
+	return choose(verifyNewer(Probe(game)), c, ok)
+}
+
+// verifyNewer decodes an install whose contract is newer than MaxContract, so a choice never calls it
+// readable on its header alone. A decode that fails marks it unreadable with the reason; the index it
+// builds is cached, so the Load that follows costs nothing. Other installs pass through untouched.
+func verifyNewer(st Status) Status {
+	if st.Readable && st.Newer {
+		if _, err := Load(st); err != nil {
+			st.Readable, st.Reason = false, unreadableReason(st, err)
+		}
+	}
+	return st
+}
+
+func unreadableReason(st Status, err error) string {
+	return fmt.Sprintf("contract %d decoded badly (%s)", st.Contract, strings.TrimPrefix(err.Error(), ErrUnreadable.Error()+": "))
 }
 
 func downloaded() (questiedata.Copy, bool) {
@@ -84,6 +100,9 @@ func choose(st Status, dl questiedata.Copy, haveDL bool) Choice {
 func (c Choice) Describe() (ok bool, text string) {
 	switch c.Source {
 	case SourceLocal:
+		if c.Local.Newer {
+			return true, "Quest data: QuestieDB" + versionSuffix(c.Version) + " (your Questie install, newer format than this app knows: checked OK)"
+		}
 		return true, "Quest data: QuestieDB" + versionSuffix(c.Version) + " (your Questie install)"
 	case SourceDownload:
 		note := ""
@@ -92,6 +111,9 @@ func (c Choice) Describe() (ok bool, text string) {
 			note = "; your QuestieDB" + versionSuffix(c.Local.DB) + " is older"
 		case "unreadable":
 			note = "; your QuestieDB" + versionSuffix(c.Local.DB) + " could not be read"
+			if c.Local.Reason != "" {
+				note += " (" + c.Local.Reason + ")"
+			}
 		}
 		return true, "Quest data: QuestieDB" + versionSuffix(c.Version) + " (downloaded" + note + ")"
 	}
@@ -121,7 +143,7 @@ func Open(game string) (*Index, Choice) {
 			return ix, c
 		}
 		st := c.Local
-		st.Readable, st.Reason = false, "could not read it ("+err.Error()+")"
+		st.Readable, st.Reason = false, unreadableReason(st, err)
 		c = choose(st, dl, haveDL)
 	}
 	if c.Source == SourceDownload {

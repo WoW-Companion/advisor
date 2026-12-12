@@ -216,7 +216,7 @@ func TestUnreadableQuestieKeepsLastPlan(t *testing.T) {
 	if err != nil || !strings.Contains(string(good), "{ n = 1,") || strings.Contains(string(good), "notice =") {
 		t.Fatalf("first plan: %v", err)
 	}
-	// Now an install whose contract this app does not know.
+	// Now an install of a newer contract whose storage does not decode.
 	db := filepath.Join(game, "Interface", "AddOns", "QuestieDB")
 	os.MkdirAll(db, 0o755)
 	os.WriteFile(filepath.Join(db, "QuestieDB_Forever.toc"), []byte("## Version: 9.9.9\n## X-Contract-Version: 99\n## X-Mode: baked\n"), 0o644)
@@ -230,7 +230,7 @@ func TestUnreadableQuestieKeepsLastPlan(t *testing.T) {
 	if !strings.Contains(string(kept), `notice = "`+questie.Notice+`"`) || strings.Count(string(kept), "{ n = ") != strings.Count(string(good), "{ n = ") {
 		t.Fatalf("plan not kept with a notice:\n%.600s", kept)
 	}
-	if !strings.Contains(questie.Problem(cfg.SavedVariables), "newer") {
+	if !strings.Contains(questie.Problem(cfg.SavedVariables), "contract 99 decoded badly") {
 		t.Errorf("reason %q", questie.Problem(cfg.SavedVariables))
 	}
 }
