@@ -9,6 +9,7 @@ import (
 	"github.com/WoW-Companion/advisor/internal/brief"
 	"github.com/WoW-Companion/advisor/internal/character"
 	"github.com/WoW-Companion/advisor/internal/gear"
+	"github.com/WoW-Companion/advisor/internal/mount"
 	"github.com/WoW-Companion/advisor/internal/paths"
 	"github.com/WoW-Companion/advisor/internal/questie"
 	"github.com/WoW-Companion/advisor/internal/stats"
@@ -158,7 +159,20 @@ func upgradeLines(c character.Character, ds store.DataStore, planQuests map[int]
 			}
 		}
 	}
-	return groupShopping(c, lines, shops), nil, link
+	lines = groupShopping(c, lines, shops)
+	if mount.DipsAuction(c) { // an Auction House suggestion names no price: a typical one is assumed
+		for i := range lines {
+			if lines[i].PathKind == paths.Auction {
+				markDip(&lines[i])
+			}
+		}
+	}
+	return lines, nil, link
+}
+
+// markDip says first in the line's details that buying it dips into the mount savings. The suggestion stays.
+func markDip(l *Line) {
+	l.Details = finishDetails(append([]string{mount.DipNote}, l.Details...))
 }
 
 // upgradeLine is one entry, in plain words: no item levels, no ids.
@@ -190,6 +204,9 @@ func upgradeLine(c character.Character, slot string, cd gear.Candidate, best pat
 	}
 	l.Asks, l.Ref = upgradeAsks(cd.Item.Name, name, whoOf(c), best, mats), itemRef(int(cd.Item.ID))
 	l.Why = upgradeWhy(c, slot, cd, short)
+	if best.Offer != nil && mount.Dips(c, int(best.Offer.PriceCopper)) {
+		markDip(&l)
+	}
 	return l
 }
 
