@@ -667,6 +667,7 @@ func planWith(c character.Character, src source, opt Options) Plan {
 		}
 		p.Steps = append(p.Steps, st)
 	}
+	addMountErrand(&p, c, src, opt, cur, known)
 
 	// A ready turn-in on another map is worth a trip when its town can be reached: one leg per town
 	// names every turn-in there. The generic travel step then goes to the map with the most other stops.

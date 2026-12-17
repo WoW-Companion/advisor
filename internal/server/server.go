@@ -652,6 +652,7 @@ func WriteDigest(cfg Config, name string) (DigestOutput, error) {
 				}
 			}
 			guardPlan(&p, c, ds != nil, qx, client, datasetBuild, prior)
+			route.AddMountGoal(&p, c, ropt.Others)
 			took := time.Since(t)
 			phases[PhasePlan] += took
 			fresh[id] = result{key: key, trails: trailStamps(p, ropt.Trails), plan: p}
